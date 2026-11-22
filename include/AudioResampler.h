@@ -168,6 +168,7 @@ public:
 	/**
 	 * @brief Sets the input buffer for the resampler.
 	 * If @a final is set to @c true, future calls to this function will be ignored.
+	 * @a final is set to @c true by default.
 	 *
 	 * @param input The input buffer.
 	 * @param final @c true if @a input is the last input buffer to be processed by the resampler, @c false otherwise.
@@ -176,7 +177,13 @@ public:
 	{
 		if (m_data.end_of_input) { return; }
 
-		assert(m_data.input_frames == 0 && "input still available, risk of dropped input data");
+#ifdef LMMS_DEBUG
+		if (m_data.input_frames > 0)
+		{
+			std::cerr << "[AudioResampler::setInputBuffer]: " << "Input still available, dropping current input data\n";
+		}
+#endif
+
 		m_data.data_in = input.data();
 		m_data.input_frames = input.frames();
 		m_data.end_of_input = final;
