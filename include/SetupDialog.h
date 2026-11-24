@@ -36,6 +36,7 @@
 
 class QCheckBox;
 class QComboBox;
+class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QSlider;
@@ -189,6 +190,7 @@ private:
 	QLabel * m_bufferSizeWarnLbl;
 	bool m_mixSanitization;
 	int m_sampleRate;
+	QGroupBox* m_sampleRateBox;
 	QSlider* m_sampleRateSlider;
 
 	// MIDI settings widgets.

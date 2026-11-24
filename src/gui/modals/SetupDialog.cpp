@@ -568,7 +568,11 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 
 	connect(m_audioInterfaces, &QComboBox::textActivated, this, &SetupDialog::audioInterfaceChanged);
 
-	auto sampleRateBox = new QGroupBox{tr("Sample rate"), audio_w};
+	m_sampleRateBox = new QGroupBox{tr("Sample rate"), audio_w};
+#ifdef LMMS_HAVE_JACK
+	// JACK uses the sample rate of the server
+	m_sampleRateBox->setVisible(audioDevName != AudioJack::name());
+#endif
 
 	m_sampleRateSlider = new QSlider{Qt::Horizontal};
 	m_sampleRateSlider->setRange(0, SUPPORTED_SAMPLERATES.size() - 1);
@@ -581,8 +585,8 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 	sampleRateSubLayout->addWidget(m_sampleRateSlider);
 	sampleRateSubLayout->addWidget(sampleRateResetButton);
 
-	auto sampleRateLabel = new QLabel{sampleRateBox};
-	auto sampleRateLayout = new QVBoxLayout{sampleRateBox};
+	auto sampleRateLabel = new QLabel{m_sampleRateBox};
+	auto sampleRateLayout = new QVBoxLayout{m_sampleRateBox};
 	sampleRateLayout->addLayout(sampleRateSubLayout);
 	sampleRateLayout->addWidget(sampleRateLabel);
 
@@ -654,7 +658,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 	// Audio layout ordering.
 	audio_layout->addWidget(audioInterfaceBox);
 	audio_layout->addWidget(as_w);
-	audio_layout->addWidget(sampleRateBox);
+	audio_layout->addWidget(m_sampleRateBox);
 	audio_layout->addWidget(bufferSizeBox);
 	audio_layout->addWidget(otherBox);
 	audio_layout->addStretch();
@@ -1238,6 +1242,10 @@ void SetupDialog::audioInterfaceChanged(const QString & iface)
 	}
 
 	m_audioIfaceSetupWidgets[m_audioIfaceNames[iface]]->show();
+
+#ifdef LMMS_HAVE_JACK
+	m_sampleRateBox->setVisible(m_audioIfaceNames[iface] != AudioJack::name());
+#endif
 }
 
 
