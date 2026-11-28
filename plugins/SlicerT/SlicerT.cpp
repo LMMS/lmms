@@ -371,7 +371,7 @@ void SlicerT::loadSettings(const QDomElement& element)
 			if (buffer && sampleThumbnailCache)
 			{
 				m_originalSample = Sample{std::move(buffer)};
-				m_sampleThumbnailCache = SampleCache::instance().fetchThumbnailCache(path);
+				m_sampleThumbnailCache = std::move(sampleThumbnailCache);
 			}
 			else
 			{
