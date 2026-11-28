@@ -188,8 +188,8 @@ void SampleClip::setSampleFile(const QString& sf)
 		auto thumbnailCache = SampleCache::instance().fetchThumbnailCache(path);
 		if (!thumbnailCache) { return; }
 
-		// Remove any prior offset in the clip
-		setStartTimeOffset(0);
+		// Keep the trim of a manually resized clip
+		if (getAutoResize()) { setStartTimeOffset(0); }
 
 		m_sample = Sample{std::move(buffer)};
 		m_sampleThumbnailCache = std::move(thumbnailCache);
