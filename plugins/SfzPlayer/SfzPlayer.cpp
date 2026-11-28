@@ -74,8 +74,9 @@ SfzPlayer::SfzPlayer(InstrumentTrack* instrumentTrack)
 
 	// When a user loads a new SFZ file, the main thread prepares the new data to be swapped out by the audio thread, but the main thread
 	// needs to delete the old data afterwards, so here we connect some kind of run-loop so that the main thread gets a chance to check after the audio thread acts
-	connect(lmms::gui::getGUI()->mainWindow(), SIGNAL(periodicUpdate()), this, SLOT(mainThreadUpdateAfterDataSwap())); // I really don't like this. Would it be better to use our own QTimer, not LMMS's gui's?
-
+	QTimer* swapTimer = new QTimer(this);
+	connect(swapTimer, &QTimer::timeout, this, &SfzPlayer::mainThreadUpdateAfterDataSwap);
+	swapTimer->start(50);
 	// If the user enables preloading all samples, load all the samples immediately
 	connect(&m_preloadAllSamplesModel, &BoolModel::dataChanged, [&](){ if (m_preloadAllSamplesModel.value()) { preloadAllSamples(); }});
 
@@ -310,7 +311,18 @@ void SfzPlayer::preloadAllSamples()
 	// To prevent the main gui thread from freezing while all the samples are loaded, start up a separate thread to handle loading everything
 	m_currentlyLoadingSamples = true;
 	if (m_sampleLoadingTask.valid()) { m_sampleLoadingTask.get(); } // Reset the previous thread if it is active
-	m_sampleLoadingTask = ThreadPool::instance().enqueue(&SfzPlayer::sampleLoadingThreadFunction, this);
+
+	if (lmms::gui::getGUI() != nullptr)
+	{
+		// If LMMS is running as normal with a GUI, spawn the thread so that the user interfaces doesn't freeze.
+		m_sampleLoadingTask = ThreadPool::instance().enqueue(&SfzPlayer::sampleLoadingThreadFunction, this);
+	}
+	else
+	{
+		// However, if LMMS is running in headless mode, rendering a track from the command line, block the main thread while the samples load to prevent any audio from rendering until it's ready.
+		// Otherwise, LMMS will start rendering the song before the samples have all loaded, and there will be silence at the start.
+		sampleLoadingThreadFunction();
+	}
 }
 
 void SfzPlayer::sampleLoadingThreadFunction()
@@ -408,6 +420,16 @@ void SfzPlayer::loadSettings(const QDomElement& element)
 	{
 		loadSfzFile(m_sfzFilePath, false); // Passing false to leave the user-set midi CC knobs alone, since they were loaded by the InstrumentTrack and shouldn't be reset to the SFZ's defaults.
 	} // TODO add error handling, if path doesn't exist
+
+	// If LMMS is running in headless mode (rendering from command line) and "Preload All Samples" is enabled, all the samples have to be loaded now, before any rendering occurs, or else some notes may be missed.
+	if (lmms::gui::getGUI() == nullptr && m_preloadAllSamplesModel.value())
+	{
+		// Manually call the thread's functions and fake the buffer counter increasing to ensure everything happens right now
+		audioThreadHandleNewSfzData();
+		m_bufferCounter += 3;
+		mainThreadUpdateAfterDataSwap();
+		preloadAllSamples();
+	}
 }
 
 QString SfzPlayer::nodeName() const
