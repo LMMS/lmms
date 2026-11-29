@@ -34,6 +34,7 @@
 #include "SlicerT.h"
 #include "SlicerTView.h"
 #include "embed.h"
+#include "lmms_math.h"
 
 namespace lmms {
 
@@ -122,8 +123,8 @@ void SlicerTWaveform::drawSeekerWaveform()
 	if (m_slicerTParent->m_sampleThumbnailCache)
 	{
 		const auto param = SampleThumbnailRenderer::VisualizeParameters{
-			.sampleStart = static_cast<double>(sample.startFrame()) / sample.sampleSize(),
-			.sampleEnd = static_cast<double>(sample.endFrame()) / sample.sampleSize(),
+			.sampleStart = normalizePosition(sample.startFrame(), sample.sampleSize()),
+			.sampleEnd = normalizePosition(sample.endFrame(), sample.sampleSize()),
 			.amplification = sample.amplification(),
 			.reversed = sample.reversed()
 		};
@@ -189,8 +190,8 @@ void SlicerTWaveform::drawEditorWaveform()
 		const auto& sample = m_slicerTParent->m_originalSample;
 		const auto param = SampleThumbnailRenderer::VisualizeParameters{
 			.rect = QRect(0, zoomOffset, m_editorWidth, static_cast<long>(m_zoomLevel * m_editorHeight)),
-			.sampleStart = static_cast<double>(startFrame) / sample.sampleSize(),
-			.sampleEnd = static_cast<double>(endFrame) / sample.sampleSize(),
+			.sampleStart = normalizePosition(startFrame, sample.sampleSize()),
+			.sampleEnd = normalizePosition(endFrame, sample.sampleSize()),
 			.amplification = sample.amplification(),
 			.reversed = sample.reversed(),
 		};

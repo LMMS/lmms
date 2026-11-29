@@ -155,6 +155,7 @@ public:
 	 * @param width The requested thumbnail width.
 	 * @pre @a width is in the range [1, N] where N is the number of frames in the original buffer.
 	 * @note This function is not thread safe.
+	 * @returns @c nullptr when the associated buffer is empty.
 	 */
 	auto nearestThumbnailForWidth(f_cnt_t width) const -> const Thumbnail*;
 
@@ -165,7 +166,7 @@ private:
 	// Thumbnails are to be in descending order (highest to lowest resolution, or longest to shortest width)
 	// These thumbnails are representative of the entire sample
 	std::vector<Thumbnail> m_thumbnails;
-	f_cnt_t m_sampleCount;
+	f_cnt_t m_sampleCount{};
 };
 
 } // namespace lmms

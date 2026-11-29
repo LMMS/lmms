@@ -31,6 +31,7 @@
 #include "DeprecationHelper.h"
 #include "SampleThumbnailRenderer.h"
 #include "FontHelper.h"
+#include "lmms_math.h"
 
 
 #include <QPainter>
@@ -352,8 +353,8 @@ void AudioFileProcessorWaveView::updateGraph()
 	{
 		const auto param = SampleThumbnailRenderer::VisualizeParameters{
 			.rect = m_graph.rect(),
-			.sampleStart = static_cast<double>(m_from) / m_sample->sampleSize(),
-			.sampleEnd = static_cast<double>(m_to) / m_sample->sampleSize(),
+			.sampleStart = normalizePosition(m_from, m_sample->sampleSize()),
+			.sampleEnd = normalizePosition(m_to, m_sample->sampleSize()),
 			.amplification = m_sample->amplification(),
 			.reversed = m_sample->reversed(),
 		};

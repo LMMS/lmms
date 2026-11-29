@@ -57,6 +57,7 @@
 #include "TextFloat.h"
 #include "TimeLineWidget.h"
 #include "embed.h"
+#include "lmms_math.h"
 
 namespace lmms::gui
 {
@@ -1216,8 +1217,8 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 				const auto& sample = m_ghostSample->sample();
 				const auto param = SampleThumbnailRenderer::VisualizeParameters{
 					.rect = QRect(startPos, yOffset, sampleWidth, sampleHeight),
-					.sampleStart = static_cast<double>(sample.startFrame()) / sample.sampleSize(),
-					.sampleEnd = static_cast<double>(sample.endFrame()) / sample.sampleSize(),
+					.sampleStart = normalizePosition(sample.startFrame(), sample.sampleSize()),
+					.sampleEnd = normalizePosition(sample.endFrame(), sample.sampleSize()),
 					.amplification = sample.amplification(),
 					.reversed = sample.reversed()
 				};
