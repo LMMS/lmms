@@ -200,8 +200,8 @@ Sf2Instrument::Sf2Instrument( InstrumentTrack * _instrument_track ) :
 
 	connect( &m_bankNum, SIGNAL( dataChanged() ), this, SLOT( updatePatch() ) );
 	connect( &m_patchNum, SIGNAL( dataChanged() ), this, SLOT( updatePatch() ) );
-	connect(&m_bankNum, &gui::LcdSpinBoxModel::automated, this, &Sf2Player::disableDynamicSampleLoading);
-	connect(&m_patchNum, &gui::LcdSpinBoxModel::automated, this, &Sf2Player::disableDynamicSampleLoading);
+	connect(&m_bankNum, &gui::LcdSpinBoxModel::automated, this, &Sf2Instrument::disableDynamicSampleLoading);
+	connect(&m_patchNum, &gui::LcdSpinBoxModel::automated, this, &Sf2Instrument::disableDynamicSampleLoading);
 
 	connect(Engine::audioEngine(), SIGNAL(sampleRateChanged()), this, SLOT(reloadSynth()));
 
