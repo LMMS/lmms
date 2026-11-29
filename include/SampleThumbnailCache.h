@@ -141,11 +141,6 @@ public:
 	};
 
 	/**
-	 * @brief Constructs an uninitialized, empty thumbnail cache.
-	 */
-	SampleThumbnailCache() = default;
-
-	/**
 	 * @brief Constructs a cache and populates its multi-resolution levels from a sample buffer.
 	 * @param buffer The sample buffer to downsample and analyze.
 	 */
