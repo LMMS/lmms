@@ -169,7 +169,7 @@ void SfzPlayer::processTrigger(const SfzTrigger& trigger)
 			}
 			// Loop through array to find open position
 			bool foundOpenPosition = false;
-			for (size_t i = 0; i <= m_voices.size(); ++i)
+			for (size_t i = 0; i < m_voices.size(); ++i)
 			{
 				auto& regionPlayState = m_voices[i];
 				if (!regionPlayState.active())

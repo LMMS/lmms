@@ -208,20 +208,21 @@ float SfzRegionPlayState::interpolatedSample(const float index, const size_t cha
 {
 	if (index < 0 || index >= m_sampleObject->size()) { return 0.0f; }
 
-	const f_cnt_t indexFloor = static_cast<f_cnt_t>(index);
+	const std::int64_t indexFloor = static_cast<std::int64_t>(index);
 
 	float frac = index - indexFloor;
 
-	f_cnt_t i0 = indexFloor - 1;
-	f_cnt_t i1 = indexFloor;
-	f_cnt_t i2 = indexFloor + 1;
-	f_cnt_t i3 = indexFloor + 2;
+	// Use a signed data type like std::int64_t rather than f_cnt_t to prevent -1 causing it to underflow around to some huge number.
+	const std::int64_t i0 = indexFloor - 1;
+	const std::int64_t i1 = indexFloor;
+	const std::int64_t i2 = indexFloor + 1;
+	const std::int64_t i3 = indexFloor + 2;
 
 	// If any of the indices are outside of the sample data range, have their values be zero.
 	float v0 = i0 < 0 ? 0 : m_sampleObject->data()[i0][channel];
 	float v1 = m_sampleObject->data()[i1][channel];
-	float v2 = i2 > m_sampleObject->size() - 1 ? 0 : m_sampleObject->data()[i2][channel];
-	float v3 = i3 > m_sampleObject->size() - 1 ? 0 : m_sampleObject->data()[i3][channel];
+	float v2 = i2 > static_cast<std::int64_t>(m_sampleObject->size()) - 1 ? 0 : m_sampleObject->data()[i2][channel];
+	float v3 = i3 > static_cast<std::int64_t>(m_sampleObject->size()) - 1 ? 0 : m_sampleObject->data()[i3][channel];
 
 	return hermiteInterpolate(v0, v1, v2, v3, frac);
 }
