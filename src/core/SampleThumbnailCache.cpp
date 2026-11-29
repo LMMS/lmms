@@ -84,7 +84,7 @@ auto SampleThumbnailCache::Thumbnail::compress(f_cnt_t outputWidth) const -> Thu
 	for (f_cnt_t out = 0; out < outputWidth; ++out)
 	{
 		const auto start = m_peaks.begin() + static_cast<f_cnt_t>(std::floor(out * factor));
-		const auto end = m_peaks.begin() + static_cast<f_cnt_t>(std::floor((out + 1) * factor));
+		const auto end = m_peaks.begin() + static_cast<f_cnt_t>(std::ceil((out + 1) * factor));
 		compressedThumbnail[out] = std::accumulate(start, end, Peak{});
 	}
 

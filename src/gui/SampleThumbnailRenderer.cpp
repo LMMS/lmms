@@ -47,7 +47,7 @@ void SampleThumbnailRenderer::visualize(
 	// Draw a line in the middle representing silence when there are no samples
 	if (cache.sampleCount() == 0)
 	{
-		painter.drawLine(parameters.rect.x(), yCenter, parameters.rect.width(), yCenter);
+		painter.drawLine(parameters.rect.left(), yCenter, parameters.rect.right(), yCenter);
 		return;
 	}
 
@@ -61,18 +61,29 @@ void SampleThumbnailRenderer::visualize(
 	// However, it needs to cover the full sample
 	const auto nearestThumbnail = cache.nearestThumbnailForWidth(std::round(cache.sampleCount() / samplesPerPixel));
 
-	// Calculate how far along we should be in the thumbnail based on where we begin and end in the sample
+	// It should only be null when the associated buffer is empty, which was already handled
+	assert(nearestThumbnail);
+
+	// Get the sample range to draw with
 	const auto nearestThumbnailStart = parameters.sampleStart * nearestThumbnail->size();
 	const auto nearestThumbnailEnd = parameters.sampleEnd * nearestThumbnail->size();
-	const auto nearestThumbnailRange = nearestThumbnailEnd - nearestThumbnailStart;
+
+	// Get the pixel range to draw in
+	const auto drawStart = parameters.rect.x();
+	const auto drawEnd = drawStart + std::min(numSamples, parameters.rect.width());
 
 	painter.save();
 	painter.setRenderHint(QPainter::Antialiasing, true);
 
-	for (double out = 0; out < parameters.rect.width(); ++out)
+	for (double out = drawStart; out < drawEnd; ++out)
 	{
-		const auto peakStart = nearestThumbnailStart + (out / parameters.rect.width()) * nearestThumbnailRange;
-		const auto peakEnd = nearestThumbnailStart + ((out + 1) / parameters.rect.width()) * nearestThumbnailRange;
+		const auto progressStart = (out - drawStart) / (drawEnd - drawStart);
+		const auto peakStart
+			= static_cast<f_cnt_t>(std::floor(std::lerp(nearestThumbnailStart, nearestThumbnailEnd, progressStart)));
+
+		const auto progressEnd = (out - drawStart + 1) / (drawEnd - drawStart);
+		const auto peakEnd
+			= static_cast<f_cnt_t>(std::ceil(std::lerp(nearestThumbnailStart, nearestThumbnailEnd, progressEnd)));
 
 		const auto peak = parameters.reversed
 			? std::accumulate(nearestThumbnail->rbegin() + peakStart, nearestThumbnail->rbegin() + peakEnd,
@@ -82,8 +93,13 @@ void SampleThumbnailRenderer::visualize(
 
 		const auto yMin = yCenter - peak.min * yScale;
 		const auto yMax = yCenter - peak.max * yScale;
-		const auto x = parameters.rect.x() + out;
-		painter.drawLine(x, yMin, x, yMax);
+		painter.drawLine(out, yMin, out, yMax);
+	}
+
+	// Draw silence for the remainder of the rectangle
+	if (drawEnd < parameters.rect.right())
+	{
+		painter.drawLine(drawEnd, yCenter, parameters.rect.right(), yCenter);
 	}
 
 	painter.restore();
