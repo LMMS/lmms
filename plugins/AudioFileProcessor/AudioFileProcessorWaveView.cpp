@@ -31,6 +31,7 @@
 #include "DeprecationHelper.h"
 #include "SampleThumbnailRenderer.h"
 #include "FontHelper.h"
+#include "lmms_math.h"
 
 
 #include <QPainter>
@@ -314,7 +315,6 @@ void AudioFileProcessorWaveView::paintEvent(QPaintEvent * pe)
 
 void AudioFileProcessorWaveView::updateGraph()
 {
-	if (m_sample->buffer().empty()) return;
 	if (m_to == 1)
 	{
 		setTo(m_sample->sampleSize() * 0.7);
@@ -348,17 +348,17 @@ void AudioFileProcessorWaveView::updateGraph()
 	QPainter p(&m_graph);
 	p.setPen(QColor(255, 255, 255));
 
-	const auto param = SampleThumbnailRenderer::VisualizeParameters{
-		.cache
-		= static_cast<AudioFileProcessorView*>(parent())->castModel<AudioFileProcessor>()->sampleThumbnailCache(),
+	const auto model = static_cast<AudioFileProcessorView*>(parent())->castModel<AudioFileProcessor>();
+	const auto param = SampleThumbnailRenderer::VisualizationParameters{
+		.cache = model->sampleThumbnailCache(),
 		.rect = m_graph.rect(),
-		.sampleStart = static_cast<double>(m_from) / m_sample->sampleSize(),
-		.sampleEnd = static_cast<double>(m_to) / m_sample->sampleSize(),
+		.sampleStart = normalizePosition(m_from, m_sample->sampleSize()),
+		.sampleEnd = normalizePosition(m_to, m_sample->sampleSize()),
 		.amplification = m_sample->amplification(),
 		.reversed = m_sample->reversed(),
 	};
 
-	SampleThumbnailRenderer::visualize(param, p);
+	SampleThumbnailRenderer::visualize(p, param);
 }
 
 void AudioFileProcessorWaveView::zoom(const bool out)
