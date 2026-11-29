@@ -1212,19 +1212,17 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 
 			p.setPen(m_ghostSampleColor);
 
-			if (m_ghostSample->sampleThumbnailCache())
-			{
-				const auto& sample = m_ghostSample->sample();
-				const auto param = SampleThumbnailRenderer::VisualizeParameters{
-					.rect = QRect(startPos, yOffset, sampleWidth, sampleHeight),
-					.sampleStart = normalizePosition(sample.startFrame(), sample.sampleSize()),
-					.sampleEnd = normalizePosition(sample.endFrame(), sample.sampleSize()),
-					.amplification = sample.amplification(),
-					.reversed = sample.reversed()
-				};
+			const auto& sample = m_ghostSample->sample();
+			const auto param = SampleThumbnailRenderer::VisualizeParameters{
+				.cache = m_ghostSample->sampleThumbnailCache(),
+				.rect = QRect(startPos, yOffset, sampleWidth, sampleHeight),
+				.sampleStart = normalizePosition(sample.startFrame(), sample.sampleSize()),
+				.sampleEnd = normalizePosition(sample.endFrame(), sample.sampleSize()),
+				.amplification = sample.amplification(),
+				.reversed = sample.reversed()
+			};
 
-				SampleThumbnailRenderer::visualize(p, *m_ghostSample->sampleThumbnailCache(), param);
-			}
+			SampleThumbnailRenderer::visualize(p, param);
 		}
 
 		// draw ghost notes

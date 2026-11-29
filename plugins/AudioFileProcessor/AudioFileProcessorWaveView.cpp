@@ -348,20 +348,17 @@ void AudioFileProcessorWaveView::updateGraph()
 	QPainter p(&m_graph);
 	p.setPen(QColor(255, 255, 255));
 
-	if (const auto model = static_cast<AudioFileProcessorView*>(parent())->castModel<AudioFileProcessor>();
-		model->sampleThumbnailCache())
-	{
-		const auto param = SampleThumbnailRenderer::VisualizeParameters{
-			.rect = m_graph.rect(),
-			.sampleStart = normalizePosition(m_from, m_sample->sampleSize()),
-			.sampleEnd = normalizePosition(m_to, m_sample->sampleSize()),
-			.amplification = m_sample->amplification(),
-			.reversed = m_sample->reversed(),
-		};
+	const auto model = static_cast<AudioFileProcessorView*>(parent())->castModel<AudioFileProcessor>();
+	const auto param = SampleThumbnailRenderer::VisualizeParameters{
+		.cache = model->sampleThumbnailCache(),
+		.rect = m_graph.rect(),
+		.sampleStart = normalizePosition(m_from, m_sample->sampleSize()),
+		.sampleEnd = normalizePosition(m_to, m_sample->sampleSize()),
+		.amplification = m_sample->amplification(),
+		.reversed = m_sample->reversed(),
+	};
 
-		SampleThumbnailRenderer::visualize(p, *model->sampleThumbnailCache(), param);
-	}
-
+	SampleThumbnailRenderer::visualize(p, param);
 }
 
 void AudioFileProcessorWaveView::zoom(const bool out)

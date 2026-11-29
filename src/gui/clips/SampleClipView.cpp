@@ -351,19 +351,13 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 	float sampleLength = m_clip->sampleLength() * ppb / ticksPerBar;
 
 	const auto& sample = m_clip->m_sample;
-
 	const auto sampleRextX = static_cast<int>(offsetStart) - m_paintPixmapXPosition;
+	const auto param = SampleThumbnailRenderer::VisualizeParameters{.cache = m_clip->sampleThumbnailCache(),
+		.rect = QRect(sampleRextX, spacing, sampleLength, height() - spacing),
+		.amplification = sample.amplification(),
+		.reversed = sample.reversed()};
 
-	if (m_clip->sampleThumbnailCache())
-	{
-		const auto param = SampleThumbnailRenderer::VisualizeParameters{
-			.rect = QRect(sampleRextX, spacing, sampleLength, height() - spacing),
-			.amplification = sample.amplification(),
-			.reversed = sample.reversed()
-		};
-
-		SampleThumbnailRenderer::visualize(p, *m_clip->sampleThumbnailCache(), param);
-	}
+	SampleThumbnailRenderer::visualize(p, param);
 
 	if (!m_inRename) // Otherwise replaced by renaming QLineEdit
 	{

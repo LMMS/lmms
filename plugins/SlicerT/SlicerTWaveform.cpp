@@ -119,18 +119,15 @@ void SlicerTWaveform::drawSeekerWaveform()
 	brush.setPen(s_waveformColor);
 
 	const auto& sample = m_slicerTParent->m_originalSample;
+	const auto param = SampleThumbnailRenderer::VisualizeParameters{
+		.cache = m_slicerTParent->m_sampleThumbnailCache.get(),
+		.sampleStart = normalizePosition(sample.startFrame(), sample.sampleSize()),
+		.sampleEnd = normalizePosition(sample.endFrame(), sample.sampleSize()),
+		.amplification = sample.amplification(),
+		.reversed = sample.reversed()
+	};
 
-	if (m_slicerTParent->m_sampleThumbnailCache)
-	{
-		const auto param = SampleThumbnailRenderer::VisualizeParameters{
-			.sampleStart = normalizePosition(sample.startFrame(), sample.sampleSize()),
-			.sampleEnd = normalizePosition(sample.endFrame(), sample.sampleSize()),
-			.amplification = sample.amplification(),
-			.reversed = sample.reversed()
-		};
-
-		SampleThumbnailRenderer::visualize(brush, *m_slicerTParent->m_sampleThumbnailCache, param);
-	}
+	SampleThumbnailRenderer::visualize(brush, param);
 
 	// increase brightness in inner color
 	QBitmap innerMask = m_seekerWaveform.createMaskFromColor(s_waveformMaskColor, Qt::MaskMode::MaskOutColor);
@@ -185,19 +182,17 @@ void SlicerTWaveform::drawEditorWaveform()
 	brush.setPen(s_waveformColor);
 	long zoomOffset = (m_editorHeight - m_zoomLevel * m_editorHeight) / 2;
 
-	if (m_slicerTParent->m_sampleThumbnailCache)
-	{
-		const auto& sample = m_slicerTParent->m_originalSample;
-		const auto param = SampleThumbnailRenderer::VisualizeParameters{
-			.rect = QRect(0, zoomOffset, m_editorWidth, static_cast<long>(m_zoomLevel * m_editorHeight)),
-			.sampleStart = normalizePosition(startFrame, sample.sampleSize()),
-			.sampleEnd = normalizePosition(endFrame, sample.sampleSize()),
-			.amplification = sample.amplification(),
-			.reversed = sample.reversed(),
-		};
+	const auto& sample = m_slicerTParent->m_originalSample;
+	const auto param = SampleThumbnailRenderer::VisualizeParameters{
+		.cache = m_slicerTParent->m_sampleThumbnailCache.get(),
+		.rect = QRect(0, zoomOffset, m_editorWidth, static_cast<long>(m_zoomLevel * m_editorHeight)),
+		.sampleStart = normalizePosition(startFrame, sample.sampleSize()),
+		.sampleEnd = normalizePosition(endFrame, sample.sampleSize()),
+		.amplification = sample.amplification(),
+		.reversed = sample.reversed(),
+	};
 
-		SampleThumbnailRenderer::visualize(brush, *m_slicerTParent->m_sampleThumbnailCache, param);
-	}
+	SampleThumbnailRenderer::visualize(brush, param);
 
 	// increase brightness in inner color
 	QBitmap innerMask = m_editorWaveform.createMaskFromColor(s_waveformMaskColor, Qt::MaskMode::MaskOutColor);

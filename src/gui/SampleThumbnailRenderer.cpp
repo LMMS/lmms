@@ -32,34 +32,34 @@
 
 namespace lmms::gui {
 
-void SampleThumbnailRenderer::visualize(
-	QPainter& painter, const SampleThumbnailCache& cache, VisualizeParameters parameters)
+void SampleThumbnailRenderer::visualize(QPainter& painter, VisualizeParameters parameters)
 {
 	assert(parameters.sampleStart >= 0 && parameters.sampleStart <= 1 && "invalid sample range");
 	assert(parameters.sampleEnd >= 0 && parameters.sampleEnd <= 1 && "invalid sample range");
 	assert(parameters.sampleStart <= parameters.sampleEnd && "invalid sample range");
 
-	if (parameters.rect.width() == 0) { return; }
+	if (!parameters.cache || parameters.rect.width() == 0) { return; }
 
 	const auto yScale = parameters.rect.height() / 2 * parameters.amplification;
 	const auto yCenter = parameters.rect.center().y();
 
 	// Draw a line in the middle representing silence when there are no samples
-	if (cache.sampleCount() == 0)
+	if (parameters.cache->sampleCount() == 0)
 	{
 		painter.drawLine(parameters.rect.left(), yCenter, parameters.rect.right(), yCenter);
 		return;
 	}
 
 	// Get the number of samples that will be drawn in this rectangle
-	const auto numSamples = (parameters.sampleEnd - parameters.sampleStart) * cache.sampleCount();
+	const auto numSamples = (parameters.sampleEnd - parameters.sampleStart) * parameters.cache->sampleCount();
 
 	// For our rectangle, how many samples each pixel has
 	const auto samplesPerPixel = std::max(1., numSamples / parameters.rect.width());
 
 	// We want a thumbnail that has the same SPP as our own rectangle
 	// However, it needs to cover the full sample
-	const auto nearestThumbnail = cache.nearestThumbnailForWidth(std::round(cache.sampleCount() / samplesPerPixel));
+	const auto nearestThumbnail
+		= parameters.cache->nearestThumbnailForWidth(std::round(parameters.cache->sampleCount() / samplesPerPixel));
 
 	// It should only be null when the associated buffer is empty, which was already handled
 	assert(nearestThumbnail);
