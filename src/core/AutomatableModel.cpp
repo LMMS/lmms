@@ -218,8 +218,9 @@ void AutomatableModel::loadSettings( const QDomElement& element, const QString& 
 		}
 		if( thisConnection.isElement() )
 		{
-			setControllerConnection(new ControllerConnection(nullptr));
-			m_controllerConnection->loadSettings( thisConnection.toElement() );
+			auto connection = new ControllerConnection(nullptr);
+			connection->loadSettings(thisConnection.toElement());
+			setControllerConnection(connection);
 			//m_controllerConnection->setTargetName( displayName() );
 		}
 	}
