@@ -25,6 +25,7 @@
 #include "AutomatableModel.h"
 
 #include <QRegularExpression>
+#include <utility>
 
 #include "lmms_math.h"
 
@@ -506,6 +507,18 @@ void AutomatableModel::setControllerConnection( ControllerConnection* c )
 		m_valueChanged = true;
 		emit dataChanged();
 	}
+}
+
+
+
+
+void AutomatableModel::removeControllerConnection()
+{
+	if (!m_controllerConnection) { return; }
+
+	delete std::exchange(m_controllerConnection, nullptr);
+	m_valueChanged = true;
+	emit dataChanged();
 }
 
 

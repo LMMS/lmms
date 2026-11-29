@@ -899,6 +899,12 @@ void Song::clearProject()
 		getGUI()->pianoRoll()->reset();
 	}
 
+	m_tempoModel.removeControllerConnection();
+	m_masterVolumeModel.removeControllerConnection();
+	m_masterPitchModel.removeControllerConnection();
+	m_timeSigModel.numeratorModel().removeControllerConnection();
+	m_timeSigModel.denominatorModel().removeControllerConnection();
+
 	m_tempoModel.reset();
 	m_masterVolumeModel.reset();
 	m_masterPitchModel.reset();
