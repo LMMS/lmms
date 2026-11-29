@@ -37,7 +37,7 @@ SampleThumbnailCache::SampleThumbnailCache(const SampleBuffer& buffer)
 	if (buffer.empty()) { return; }
 
 	auto highestResolutionThumbnail = Thumbnail{m_sampleCount};
-	for (f_cnt_t i = 0; i < highestResolutionThumbnail.width(); ++i)
+	for (f_cnt_t i = 0; i < highestResolutionThumbnail.size(); ++i)
 	{
 		const auto value = buffer.data()[i].average();
 		highestResolutionThumbnail[i] = Thumbnail::Peak{value, value};
@@ -47,9 +47,9 @@ SampleThumbnailCache::SampleThumbnailCache(const SampleBuffer& buffer)
 	m_thumbnails.emplace_back(std::move(highestResolutionThumbnail));
 
 	// The thumbnails after it are increasingly compressed via the peaks being aggregated
-	while (m_thumbnails.back().width() >= AggregationPerZoomStep)
+	while (m_thumbnails.back().size() >= AggregationPerZoomStep)
 	{
-		auto thumbnail = m_thumbnails.back().compress(m_thumbnails.back().width() / AggregationPerZoomStep);
+		auto thumbnail = m_thumbnails.back().compress(m_thumbnails.back().size() / AggregationPerZoomStep);
 		m_thumbnails.emplace_back(std::move(thumbnail));
 	}
 }
@@ -65,10 +65,10 @@ auto SampleThumbnailCache::nearestThumbnailForWidth(f_cnt_t width) const -> cons
 	// This is the same as finding the first element smaller than the requested width and moving back one
 	// If not found, then the requested width is smaller than (ordered after) all the others cached 
 	const auto it = std::lower_bound(m_thumbnails.begin(), m_thumbnails.end(), width,
-		[](const Thumbnail& thumbnail, f_cnt_t width) { return thumbnail.width() > width; });
+		[](const Thumbnail& thumbnail, f_cnt_t width) { return thumbnail.size() > width; });
 
 	// Check if the one we found is equal before moving back
-	if (it != m_thumbnails.end() && it->width() == width) { return &*it; }
+	if (it != m_thumbnails.end() && it->size() == width) { return &*it; }
 
 	// Move back by one to get the nearest larger thumbnail
 	return &*std::prev(it);
@@ -76,9 +76,9 @@ auto SampleThumbnailCache::nearestThumbnailForWidth(f_cnt_t width) const -> cons
 
 auto SampleThumbnailCache::Thumbnail::compress(f_cnt_t outputWidth) const -> Thumbnail
 {
-	assert(outputWidth <= width() && "output width cannot be greater than this thumbnail's width");
+	assert(outputWidth <= size() && "output width cannot be greater than this thumbnail's width");
 
-	const auto factor = static_cast<double>(width()) / outputWidth;
+	const auto factor = static_cast<double>(size()) / outputWidth;
 	auto compressedThumbnail = Thumbnail{outputWidth};
 
 	for (f_cnt_t out = 0; out < outputWidth; ++out)

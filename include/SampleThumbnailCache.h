@@ -134,7 +134,7 @@ public:
 		auto rend() const { return m_peaks.rend(); }
 
 		//! @returns The number of peaks stored inside this thumbnail.
-		auto width() const -> f_cnt_t { return m_peaks.size(); }
+		auto size() const -> f_cnt_t { return m_peaks.size(); }
 
 	private:
 		std::vector<Peak> m_peaks;

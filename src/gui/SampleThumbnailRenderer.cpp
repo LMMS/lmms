@@ -35,8 +35,9 @@ namespace lmms::gui {
 void SampleThumbnailRenderer::visualize(
 	QPainter& painter, const SampleThumbnailCache& cache, VisualizeParameters parameters)
 {
-	assert(0 <= parameters.sampleStart && parameters.sampleStart < parameters.sampleEnd && parameters.sampleEnd <= 1
-		&& "invalid sample range");
+	assert(parameters.sampleStart >= 0 && parameters.sampleStart <= 1 && "invalid sample range");
+	assert(parameters.sampleEnd >= 0 && parameters.sampleEnd <= 1 && "invalid sample range");
+	assert(parameters.sampleStart <= parameters.sampleEnd && "invalid sample range");
 
 	if (parameters.rect.width() == 0) { return; }
 
@@ -61,8 +62,8 @@ void SampleThumbnailRenderer::visualize(
 	const auto nearestThumbnail = cache.nearestThumbnailForWidth(std::round(cache.sampleCount() / samplesPerPixel));
 
 	// Calculate how far along we should be in the thumbnail based on where we begin and end in the sample
-	const auto nearestThumbnailStart = parameters.sampleStart * nearestThumbnail->width();
-	const auto nearestThumbnailEnd = parameters.sampleEnd * nearestThumbnail->width();
+	const auto nearestThumbnailStart = parameters.sampleStart * nearestThumbnail->size();
+	const auto nearestThumbnailEnd = parameters.sampleEnd * nearestThumbnail->size();
 	const auto nearestThumbnailRange = nearestThumbnailEnd - nearestThumbnailStart;
 
 	painter.save();
