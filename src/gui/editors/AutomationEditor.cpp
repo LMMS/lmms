@@ -52,11 +52,12 @@
 #include "PianoRoll.h"
 #include "ProjectJournal.h"
 #include "SampleClip.h"
-#include "SampleThumbnail.h"
+#include "SampleThumbnailRenderer.h"
 #include "StringPairDrag.h"
 #include "TextFloat.h"
 #include "TimeLineWidget.h"
 #include "embed.h"
+#include "lmms_math.h"
 
 namespace lmms::gui
 {
@@ -1021,7 +1022,6 @@ void AutomationEditor::setGhostSample(SampleClip* newGhostSample)
 	// Expects a pointer to a Sample buffer or nullptr.
 	m_ghostSample = newGhostSample;
 	m_renderSample = true;
-	m_sampleThumbnail = SampleThumbnail{newGhostSample->sample()};
 }
 
 void AutomationEditor::paintEvent(QPaintEvent * pe )
@@ -1213,17 +1213,16 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 			p.setPen(m_ghostSampleColor);
 
 			const auto& sample = m_ghostSample->sample();
-
-			const auto param = SampleThumbnail::VisualizeParameters{
-				.sampleRect = QRect(startPos, yOffset, sampleWidth, sampleHeight),
-				.viewportRect = rect(),
+			const auto param = SampleThumbnailRenderer::VisualizationParameters{
+				.cache = m_ghostSample->sampleThumbnailCache(),
+				.rect = QRect(startPos, yOffset, sampleWidth, sampleHeight),
+				.sampleStart = normalizePosition(sample.startFrame(), sample.sampleSize()),
+				.sampleEnd = normalizePosition(sample.endFrame(), sample.sampleSize()),
 				.amplification = sample.amplification(),
-				.sampleStart = static_cast<float>(sample.startFrame()) / sample.sampleSize(),
-				.sampleEnd = static_cast<float>(sample.endFrame()) / sample.sampleSize(),
 				.reversed = sample.reversed()
 			};
 
-			m_sampleThumbnail.visualize(param, p);
+			SampleThumbnailRenderer::visualize(p, param);
 		}
 
 		// draw ghost notes
@@ -1912,18 +1911,6 @@ void AutomationEditor::updateTopBottomLevels()
 
 
 
-/**
- * @brief Given a mouse coordinate, returns a timeMap::iterator that points to
- *        the first node inside a square of side "r" pixels from those
- *        coordinates. In simpler terms, returns the automation node on those
- *        coordinates.
- * @param Int X coordinate
- * @param Int Y coordinate
- * @param Boolean. True to check if the outValue of the node was clicked instead
- *        (defaults to false)
- * @param Int R distance in pixels
- * @return timeMap::iterator with the clicked node, or timeMap.end() if none was clicked.
- */
 AutomationEditor::timeMap::iterator AutomationEditor::getNodeAt(int x, int y, bool outValue /* = false */, int r /* = 5 */)
 {
 	// Remove the VALUES_WIDTH from the x position, so we have the actual viewport x

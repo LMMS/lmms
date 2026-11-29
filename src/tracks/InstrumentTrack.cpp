@@ -134,8 +134,6 @@ bool InstrumentTrack::keyRangeImport() const
 }
 
 
-/** \brief Check if there is a valid mapping for the given key and it is within defined of range.
- */
 bool InstrumentTrack::isKeyMapped(int physicalKey) const
 {
 	if (physicalKey < firstKey() || physicalKey > lastKey()) {return false;}
@@ -148,9 +146,6 @@ bool InstrumentTrack::isKeyMapped(int physicalKey) const
 }
 
 
-/** \brief Return first mapped key, based on currently selected keymap or user selection.
- *	\return Number ranging from 0 to NumKeys -1
- */
 int InstrumentTrack::firstKey() const
 {
 	if (keyRangeImport())
@@ -164,9 +159,6 @@ int InstrumentTrack::firstKey() const
 }
 
 
-/** \brief Return last mapped key, based on currently selected keymap or user selection.
- *	\return Number ranging from 0 to NumKeys -1
- */
 int InstrumentTrack::lastKey() const
 {
 	if (keyRangeImport())
@@ -180,9 +172,6 @@ int InstrumentTrack::lastKey() const
 }
 
 
-/** \brief Return base key number, based on currently selected keymap or user selection.
- *	\return Number ranging from 0 to NumKeys -1
- */
 int InstrumentTrack::baseNote() const
 {
 	if (keyRangeImport())
@@ -196,9 +185,6 @@ int InstrumentTrack::baseNote() const
 }
 
 
-/** \brief Return frequency assigned to the base key, based on currently selected keymap.
- *	\return Frequency in Hz
- */
 float InstrumentTrack::baseFreq() const
 {
 	if (m_microtuner.enabled())
@@ -216,9 +202,12 @@ float InstrumentTrack::baseFreq() const
 InstrumentTrack::~InstrumentTrack()
 {
 	// De-assign midi device
-	if (m_hasAutoMidiDev)
+	if (s_autoAssignedTrack == this)
 	{
-		autoAssignMidiDevice(false);
+		if (m_hasAutoMidiDev)
+		{
+			autoAssignMidiDevice(false);
+		}
 		s_autoAssignedTrack = nullptr;
 	}
 
@@ -1075,10 +1064,6 @@ Instrument * InstrumentTrack::loadInstrument(const QString & _plugin_name,
 
 InstrumentTrack *InstrumentTrack::s_autoAssignedTrack = nullptr;
 
-/*! \brief Automatically assign a midi controller to this track, based on the midiautoassign setting
- *
- *  \param assign set to true to connect the midi device, set to false to disconnect
- */
 void InstrumentTrack::autoAssignMidiDevice(bool assign)
 {
 	if (assign)
@@ -1094,6 +1079,7 @@ void InstrumentTrack::autoAssignMidiDevice(bool assign)
 	if ( Engine::audioEngine()->midiClient()->isRaw() && device != "none" )
 	{
 		m_midiPort.setReadable( assign );
+		m_hasAutoMidiDev = assign;
 		return;
 	}
 
