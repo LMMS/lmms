@@ -352,7 +352,7 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 
 	const auto& sample = m_clip->m_sample;
 	const auto sampleRextX = static_cast<int>(offsetStart) - m_paintPixmapXPosition;
-	const auto param = SampleThumbnailRenderer::VisualizeParameters{.cache = m_clip->sampleThumbnailCache(),
+	const auto param = SampleThumbnailRenderer::VisualizationParameters{.cache = m_clip->sampleThumbnailCache(),
 		.rect = QRect(sampleRextX, spacing, sampleLength, height() - spacing),
 		.amplification = sample.amplification(),
 		.reversed = sample.reversed()};

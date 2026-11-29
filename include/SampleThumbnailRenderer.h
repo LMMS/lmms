@@ -44,7 +44,7 @@ namespace lmms::gui {
 class LMMS_EXPORT SampleThumbnailRenderer
 {
 public:
-	struct VisualizeParameters
+	struct VisualizationParameters
 	{
 		//!< The thumbnail cache to use.
 		const SampleThumbnailCache* cache = nullptr;
@@ -67,7 +67,7 @@ public:
 	};
 
 	//! Visualize sample thumbnails with the given @a painter and visualization @a parameters.
-	static void visualize(QPainter& painter, VisualizeParameters parameters);
+	static void visualize(QPainter& painter, VisualizationParameters parameters);
 };
 
 } // namespace lmms::gui

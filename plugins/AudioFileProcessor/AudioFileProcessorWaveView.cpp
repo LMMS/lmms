@@ -349,7 +349,7 @@ void AudioFileProcessorWaveView::updateGraph()
 	p.setPen(QColor(255, 255, 255));
 
 	const auto model = static_cast<AudioFileProcessorView*>(parent())->castModel<AudioFileProcessor>();
-	const auto param = SampleThumbnailRenderer::VisualizeParameters{
+	const auto param = SampleThumbnailRenderer::VisualizationParameters{
 		.cache = model->sampleThumbnailCache(),
 		.rect = m_graph.rect(),
 		.sampleStart = normalizePosition(m_from, m_sample->sampleSize()),

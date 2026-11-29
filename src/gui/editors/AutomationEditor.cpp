@@ -1213,7 +1213,7 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 			p.setPen(m_ghostSampleColor);
 
 			const auto& sample = m_ghostSample->sample();
-			const auto param = SampleThumbnailRenderer::VisualizeParameters{
+			const auto param = SampleThumbnailRenderer::VisualizationParameters{
 				.cache = m_ghostSample->sampleThumbnailCache(),
 				.rect = QRect(startPos, yOffset, sampleWidth, sampleHeight),
 				.sampleStart = normalizePosition(sample.startFrame(), sample.sampleSize()),

@@ -119,7 +119,7 @@ void SlicerTWaveform::drawSeekerWaveform()
 	brush.setPen(s_waveformColor);
 
 	const auto& sample = m_slicerTParent->m_originalSample;
-	const auto param = SampleThumbnailRenderer::VisualizeParameters{
+	const auto param = SampleThumbnailRenderer::VisualizationParameters{
 		.cache = m_slicerTParent->m_sampleThumbnailCache.get(),
 		.sampleStart = normalizePosition(sample.startFrame(), sample.sampleSize()),
 		.sampleEnd = normalizePosition(sample.endFrame(), sample.sampleSize()),
@@ -183,7 +183,7 @@ void SlicerTWaveform::drawEditorWaveform()
 	long zoomOffset = (m_editorHeight - m_zoomLevel * m_editorHeight) / 2;
 
 	const auto& sample = m_slicerTParent->m_originalSample;
-	const auto param = SampleThumbnailRenderer::VisualizeParameters{
+	const auto param = SampleThumbnailRenderer::VisualizationParameters{
 		.cache = m_slicerTParent->m_sampleThumbnailCache.get(),
 		.rect = QRect(0, zoomOffset, m_editorWidth, static_cast<long>(m_zoomLevel * m_editorHeight)),
 		.sampleStart = normalizePosition(startFrame, sample.sampleSize()),

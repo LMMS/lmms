@@ -32,7 +32,7 @@
 
 namespace lmms::gui {
 
-void SampleThumbnailRenderer::visualize(QPainter& painter, VisualizeParameters parameters)
+void SampleThumbnailRenderer::visualize(QPainter& painter, VisualizationParameters parameters)
 {
 	assert(parameters.sampleStart >= 0 && parameters.sampleStart <= 1 && "invalid sample range");
 	assert(parameters.sampleEnd >= 0 && parameters.sampleEnd <= 1 && "invalid sample range");
