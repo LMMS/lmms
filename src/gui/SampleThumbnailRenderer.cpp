@@ -38,9 +38,9 @@ void SampleThumbnailRenderer::visualize(QPainter& painter, VisualizationParamete
 	assert(parameters.sampleEnd >= 0 && parameters.sampleEnd <= 1 && "invalid sample range");
 	assert(parameters.sampleStart <= parameters.sampleEnd && "invalid sample range");
 
-	if (!parameters.cache || parameters.rect.width() == 0) { return; }
+	if (parameters.viewport.isNull()) { parameters.viewport = parameters.rect; }
+	if (!parameters.cache || parameters.rect.width() == 0 || parameters.viewport.isEmpty()) { return; }
 
-	const auto yScale = parameters.rect.height() / 2 * parameters.amplification;
 	const auto yCenter = parameters.rect.center().y();
 
 	// Draw a line in the middle representing silence when there are no samples
@@ -49,6 +49,9 @@ void SampleThumbnailRenderer::visualize(QPainter& painter, VisualizationParamete
 		painter.drawLine(parameters.rect.left(), yCenter, parameters.rect.right(), yCenter);
 		return;
 	}
+
+	const auto drawRect = parameters.rect.intersected(parameters.viewport);
+	if (drawRect.isEmpty()) { return; }
 
 	// Get the number of samples that will be drawn in this rectangle
 	const auto numSamples = (parameters.sampleEnd - parameters.sampleStart) * parameters.cache->sampleCount();
@@ -71,11 +74,14 @@ void SampleThumbnailRenderer::visualize(QPainter& painter, VisualizationParamete
 	// Get the pixel range to draw in
 	const auto drawStart = parameters.rect.x();
 	const auto drawEnd = drawStart + std::min(numSamples, parameters.rect.width());
+	const auto viewportDrawStart = drawRect.x();
+	const auto viewportDrawEnd = viewportDrawStart + std::min(drawRect.width(), drawEnd);
 
 	painter.save();
 	painter.setRenderHint(QPainter::Antialiasing, true);
 
-	for (double out = drawStart; out < drawEnd; ++out)
+	const auto yScale = parameters.rect.height() / 2 * parameters.amplification;
+	for (double out = viewportDrawStart; out < viewportDrawEnd; ++out)
 	{
 		const auto progressStart = (out - drawStart) / (drawEnd - drawStart);
 		const auto peakStart
@@ -97,9 +103,9 @@ void SampleThumbnailRenderer::visualize(QPainter& painter, VisualizationParamete
 	}
 
 	// Draw silence for the remainder of the rectangle
-	if (drawEnd < parameters.rect.right())
+	if (viewportDrawEnd < drawRect.x() + drawRect.width())
 	{
-		painter.drawLine(drawEnd, yCenter, parameters.rect.right(), yCenter);
+		painter.drawLine(viewportDrawEnd, yCenter, drawRect.x() + drawRect.width(), yCenter);
 	}
 
 	painter.restore();
