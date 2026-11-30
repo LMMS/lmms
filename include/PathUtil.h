@@ -2,7 +2,7 @@
  * PathUtil.h
  *
  * Copyright (c) 2019-2022 Spekular <Spekularr@gmail.com>
- * Copyright (c) 2025      Dalton Messmer <messmer.dalton/at/gmail.com>
+ * Copyright (c) 2026      Dalton Messmer <messmer.dalton/at/gmail.com>
  *
  * This file is part of LMMS - https://lmms.io
  *
@@ -34,15 +34,13 @@
 
 #include "lmms_export.h"
 
-//! Every std::string and std::string_view used by PathUtil is UTF-8 encoded
+//! @note Every std::string and std::string_view used by PathUtil is UTF-8 encoded
 namespace lmms::PathUtil
 {
-	/**
-	 * Each of the following represents a different base directory. A base directory
-	 * has a prefix string (see `basePrefix`) which, when combined with a path relative
-	 * to that base directory, forms a portable and flexible file path representation
-	 * appropriate for storing in project files.
-	 */
+	//! Each of the following represents a different base directory. A base directory
+	//! has a prefix string (see `basePrefix`) which, when combined with a path relative
+	//! to that base directory, forms a portable and flexible file path representation
+	//! appropriate for storing in project files.
 	enum class Base
 	{
 		//! Just a full filepath, no prefix
@@ -69,10 +67,8 @@ namespace lmms::PathUtil
 		Internal
 	};
 
-	/**
-	 * @returns The directory associated with the given base,
-	 *          or std::nullopt if the prefix could not be resolved
-	 */
+	//! @returns The directory associated with the given base,
+	//!          or std::nullopt if the prefix could not be resolved
 	LMMS_EXPORT auto baseLocation(Base base) -> std::optional<std::string>;
 
 	//! @returns The prefix used to denote this base in path strings
@@ -81,13 +77,11 @@ namespace lmms::PathUtil
 	//! @returns Whether `path` uses the `base` prefix
 	LMMS_EXPORT auto hasBase(std::string_view path, Base base) -> bool;
 
-	/**
-	 * @brief Parses a path by checking if it contains any known base prefix
-	 *
-	 * @param path A prefixed or absolute path
-	 * @returns The base prefix + the path with the prefix stripped off.
-	 *          If the base prefix cannot be determined, assumes the path is absolute.
-	 */
+	//! @brief Parses a path by checking if it contains any known base prefix
+	//!
+	//! @param path A prefixed or absolute path
+	//! @returns The base prefix + the path with the prefix stripped off.
+	//!          If the base prefix cannot be determined, assumes the path is absolute.
 	LMMS_EXPORT auto parsePath(std::string_view path) -> std::pair<Base, std::string_view>;
 
 	//! @returns The extensionless base name (stem) of the given path
@@ -96,50 +90,45 @@ namespace lmms::PathUtil
 	//! @returns The extensionless base name (stem) of the given path
 	LMMS_EXPORT auto cleanName(std::string_view path) -> std::string;
 
-	/**
-	 * @brief Converts a path to an absolute path
-	 *
-	 * @param input A prefixed path, absolute path, or a (legacy) non-prefixed relative path
-	 * @param error For optional error reporting
-	 * @returns An absolute path if successful, else an empty string
-	 */
+	//! @brief Converts a path to an absolute path
+	//!
+	//! @param input A prefixed path, absolute path, or a (legacy) non-prefixed relative path
+	//! @param error For optional error reporting
+	//! @returns An absolute path if successful, else an empty string
 	LMMS_EXPORT auto toAbsolute(const QString& input, bool* error = nullptr) -> QString;
 
-	/**
-	 * @brief Converts a path to an absolute path
-	 *
-	 * @param input A prefixed path, absolute path, or a (legacy) non-prefixed relative path
-	 * @returns An absolute path if successful, else std::nullopt
-	 */
+	//! @brief Converts a path to an absolute path
+	//!
+	//! @param input A prefixed path, absolute path, or a (legacy) non-prefixed relative path
+	//! @returns An absolute path if successful, else std::nullopt
 	LMMS_EXPORT auto toAbsolute(std::string_view input) -> std::optional<std::string>;
 
-	/**
-	 * @brief Makes this path relative to any base, choosing the shortest path if there
-	 *        are multiple options.
-	 *
-	 * @param input Any path
-	 * @param allowLocal Whether local paths (the project file's directory) should be considered
-	 * @returns The shortest relative path if successful. If all bases fail, returns an absolute path.
-	 *          And if the absolute path conversion fails, returns the input unchanged.
-	 */
+	//! @brief Makes this path relative to any base, choosing the shortest path if there
+	//!        are multiple options.
+	//!
+	//! @param input Any path
+	//! @param allowLocal Whether local paths (the project file's directory) should be considered
+	//! @returns The shortest relative path if successful. If all bases fail, returns an absolute path.
+	//!          And if the absolute path conversion fails, returns the input unchanged.
 	LMMS_EXPORT auto toShortestRelative(const QString& input, bool allowLocal = false) -> QString;
 
-	/**
-	 * @brief Makes this path relative to any base, choosing the shortest path if there
-	 *        are multiple options.
-	 *
-	 * @param input Any path
-	 * @param allowLocal Whether local paths (the project file's directory) should be considered
-	 * @returns The shortest relative path if successful. If all bases fail, returns an absolute path.
-	 *          And if the absolute path conversion fails, returns the input unchanged.
-	 */
+	//! @brief Makes this path relative to any base, choosing the shortest path if there
+	//!        are multiple options.
+	//!
+	//! @param input Any path
+	//! @param allowLocal Whether local paths (the project file's directory) should be considered
+	//! @returns The shortest relative path if successful. If all bases fail, returns an absolute path.
+	//!          And if the absolute path conversion fails, returns the input unchanged.
 	LMMS_EXPORT auto toShortestRelative(std::string_view input, bool allowLocal = false) -> std::string;
 
-	//! Converts std::u8string_view to std::string
+	//! Converts std::u8string_view to std::string TODO: Remove?
 	LMMS_EXPORT auto toStdString(std::u8string_view input) -> std::string;
 
-	//! Converts std::u8string_view to std::string_view
+	//! Converts std::u8string_view to std::string_view TODO: Remove?
 	LMMS_EXPORT auto toStdStringView(std::u8string_view input) -> std::string_view;
+
+	//! Converts a UTF-8 encoded string to std::filesystem::path
+	LMMS_EXPORT auto stringToPath(std::string_view path) -> std::filesystem::path;
 
 	//! Converts QString to std::filesystem::path
 	LMMS_EXPORT auto stringToPath(const QString& path) -> std::filesystem::path;
@@ -147,8 +136,8 @@ namespace lmms::PathUtil
 	//! Converts std::filesystem::path to a UTF-8 encoded std::string
 	LMMS_EXPORT auto pathToString(const std::filesystem::path& path) -> std::string;
 
-	//! Warning-free replacement for the deprecated std::filesystem::u8path function
-	LMMS_EXPORT auto u8path(std::string_view path) -> std::filesystem::path;
+	//! Converts std::filesystem::path to QString
+	LMMS_EXPORT auto pathToQString(const std::filesystem::path& path) -> QString;
 } // namespace lmms::PathUtil
 
 #endif // LMMS_PATHUTIL_H

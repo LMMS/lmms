@@ -2,7 +2,7 @@
  * PathUtil.cpp
  *
  * Copyright (c) 2019-2022 Spekular <Spekularr@gmail.com>
- * Copyright (c) 2025      Dalton Messmer <messmer.dalton/at/gmail.com>
+ * Copyright (c) 2026      Dalton Messmer <messmer.dalton/at/gmail.com>
  *
  * This file is part of LMMS - https://lmms.io
  *
@@ -33,6 +33,8 @@
 
 #include "ConfigManager.h"
 #include "Engine.h"
+#include "lmmsconfig.h" // IWYU pragma: keep
+#include "IoHelper.h" // IWYU pragma: keep
 #include "Song.h"
 
 namespace lmms::PathUtil
@@ -58,10 +60,9 @@ namespace lmms::PathUtil
 		};
 
 		//! Adds a prefix to a old non-prefixed relative path
-		auto oldRelativeUpgrade(std::string_view input) -> std::string
+		void oldRelativeUpgrade(std::string& input)
 		{
-			auto inputStr = std::string{input};
-			if (input.empty()) { return inputStr; }
+			if (input.empty()) { return; }
 
 			// Start by assuming that the file is a user sample
 			auto assumedBase = Base::UserSample;
@@ -69,7 +70,7 @@ namespace lmms::PathUtil
 			// Check if it's a factory sample
 			if (auto factorySampleDir = baseLocation(Base::FactorySample))
 			{
-				const auto potentialPath = u8path(*factorySampleDir + inputStr);
+				const auto potentialPath = stringToPath(*factorySampleDir + input);
 				if (std::error_code ec; std::filesystem::exists(potentialPath, ec))
 				{
 					assumedBase = Base::FactorySample;
@@ -79,15 +80,15 @@ namespace lmms::PathUtil
 			// Check if it's a VST
 			if (auto userVstDir = baseLocation(Base::UserVST))
 			{
-				const auto potentialPath = u8path(*userVstDir + inputStr);
+				const auto potentialPath = stringToPath(*userVstDir + input);
 				if (std::error_code ec; std::filesystem::exists(potentialPath, ec))
 				{
 					assumedBase = Base::UserVST;
 				}
 			}
 
-			// Assume we've found the correct base location, return the full path
-			return std::string{basePrefix(assumedBase)} + inputStr;
+			// Assume we've found the correct base location and prepend it
+			input.insert(0, basePrefix(assumedBase));
 		}
 
 		//! Return the directory associated with a given base as a std::filesystem::path.
@@ -101,10 +102,37 @@ namespace lmms::PathUtil
 
 			if (auto loc = baseLocation(base))
 			{
-				return u8path(*loc);
+				return stringToPath(*loc);
 			}
 
 			return std::nullopt;
+		}
+
+		//! Enforce forward slashes for cross-platform compatibility due to limitations
+		//! of QDir::fromNativeSeparators, see #8107.
+		auto serializePath(const QString& input) -> QString
+		{
+			if (input.isEmpty()) { return input; }
+
+			return QString(input).replace("\\", "/");
+		}
+
+		//! Enforce forward slashes for cross-platform compatibility due to limitations
+		//! of QDir::fromNativeSeparators, see #8107.
+		void serializePath(std::string& input)
+		{
+			if (input.empty()) { return; }
+
+			constexpr auto needle = std::string_view{"\\"};
+			constexpr auto replacement = std::string_view{"/"};
+
+			auto start = std::size_t{0};
+			auto pos = input.find(needle, start);
+			for (; pos != std::string::npos; pos = input.find(needle, start))
+			{
+				input.replace(pos, needle.size(), replacement);
+				start += pos + needle.size();
+			}
 		}
 	} // namespace
 
@@ -222,12 +250,28 @@ namespace lmms::PathUtil
 
 	auto cleanName(const QString& path) -> QString
 	{
-		return QString::fromStdString(cleanName(path.toStdString()));
+		if (path.isEmpty()) { return path; }
+
+		const auto stripPrefix = [](const QString& input) -> QString {
+			if (input.isEmpty()) { return input; }
+
+			auto inputStr = input.toStdString();
+			serializePath(inputStr);
+			
+			return input.mid(basePrefix(parsePath(inputStr).first).length());
+		};
+
+		QString serialized = serializePath(path);
+		return stripPrefix(QFileInfo(serialized).completeBaseName());
 	}
 
 	auto cleanName(std::string_view path) -> std::string
 	{
-		auto stem = pathToString(u8path(path).stem());
+		if (path.empty()) { return std::string{}; }
+
+		auto serializedPath = std::string{path};
+		serializePath(serializedPath);
+		auto stem = pathToString(stringToPath(serializedPath).stem());
 
 		// If the path has no base name and is all extension (for example, "/path/.ext"),
 		// the stem will be the entire filename and start with "." or "..".
@@ -258,7 +302,7 @@ namespace lmms::PathUtil
 
 		// 3) Return absolute path if it is already absolute
 		auto inputStr = std::string{input};
-		if (u8path(input).is_absolute())
+		if (stringToPath(input).is_absolute())
 		{
 			return inputStr;
 		}
@@ -267,7 +311,7 @@ namespace lmms::PathUtil
 		if (input.find(':') == std::string_view::npos)
 		{
 			// Upgrade to prefixed relative path
-			inputStr = oldRelativeUpgrade(input);
+			oldRelativeUpgrade(inputStr);
 		}
 
 		// 5) Get the base prefix
@@ -284,7 +328,7 @@ namespace lmms::PathUtil
 			// Append relative path to create absolute path
 			loc->append(noPrefix.data(), noPrefix.size());
 
-			if (u8path(*loc).is_absolute())
+			if (stringToPath(*loc).is_absolute())
 			{
 				// Successful conversion
 				return *loc;
@@ -385,44 +429,44 @@ namespace lmms::PathUtil
 			: std::string_view{};
 	}
 
+	auto stringToPath(std::string_view path) -> std::filesystem::path
+	{
+#if defined(LMMS_BUILD_WIN32)
+		return toWString(path).get();
+#else
+		// Assume UTF-8 is the narrow encoding on non-Windows
+		return path;
+#endif
+	}
+
 	auto stringToPath(const QString& path) -> std::filesystem::path
 	{
-#ifdef _WIN32
-		return path.toStdWString();
+#if defined(LMMS_BUILD_WIN32)
+		// Cast QString's UTF-16 encoded unsigned short* to wchar_t*
+		return reinterpret_cast<const wchar_t*>(toAbsolute(path).utf16());
 #else
-		return path.toStdString();
+		// Convert to UTF-8, which we assume is the narrow encoding on non-Windows
+		return toAbsolute(path).toStdString();
 #endif
 	}
 
 	auto pathToString(const std::filesystem::path& path) -> std::string
 	{
-#ifdef _WIN32
-		const auto utf8String = path.generic_u8string();
+#if defined(LMMS_BUILD_WIN32)
+		const auto utf8String = path.u8string();
 		return {reinterpret_cast<const char*>(utf8String.c_str()), utf8String.size()};
 #else
-		// Assume UTF-8 encoding on non-Windows
+		// Assume UTF-8 is the narrow encoding on non-Windows
 		return path.string();
 #endif
 	}
 
-	auto u8path(std::string_view path) -> std::filesystem::path
+	auto pathToQString(const std::filesystem::path& path) -> QString
 	{
-		// Disable decrecation warnings temporarily
-#if defined(__GNUC__) || defined(__clang__)
-#	pragma GCC diagnostic push
-#	pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#elif defined(_MSC_VER)
-#	pragma warning(push)
-#	pragma warning(disable: 4996)
-#endif
-
-		return std::filesystem::u8path(path);
-
-		// Restore deprecation warnings
-#if defined(__GNUC__) || defined(__clang__)
-#	pragma GCC diagnostic pop
-#elif defined(__MSC_VER)
-#	pragma warning(pop)
+#if defined(LMMS_BUILD_WIN32)
+		return QString::fromStdWString(path.native());
+#else
+		return QString::fromStdString(path.native());
 #endif
 	}
 
