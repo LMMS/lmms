@@ -89,6 +89,9 @@ void ProcessWatcher::run()
 {
 	auto& process = m_plugin->m_process;
 	process.start(m_plugin->m_exec, m_plugin->m_args);
+#ifdef SHM_SEMAPHORES
+	m_plugin->doorbell().remoteStarted();
+#endif
 
 #ifdef LMMS_BUILD_WIN32
 	// Add the process to our job so it is killed if we crash
@@ -277,7 +280,14 @@ bool RemotePlugin::init(const QString &pluginExecutable,
 #endif
 	args << extraArgs;
 #ifndef DEBUG_REMOTE_PLUGIN
+#ifdef SHM_SEMAPHORES
+	// stdin and stdout are the doorbell's pipes, see ProcessDoorbell
+	m_process.setStandardInputFile(QString{"/dev/fd/%1"}.arg(doorbell().remoteInput()));
+	m_process.setStandardOutputFile(QString{"/dev/fd/%1"}.arg(doorbell().remoteOutput()));
+	m_process.setProcessChannelMode(QProcess::ForwardedErrorChannel);
+#else
 	m_process.setProcessChannelMode( QProcess::ForwardedChannels );
+#endif
 	m_process.setWorkingDirectory( QCoreApplication::applicationDirPath() );
 	m_exec = exec;
 	m_args = args;

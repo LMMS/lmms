@@ -35,17 +35,19 @@
 
 #include "lmmsconfig.h"
 
-#if !(defined(LMMS_HAVE_SYS_IPC_H) && defined(LMMS_HAVE_SEMAPHORE_H))
+// The VST bridge runs under Wine on macOS and can't use POSIX IPC.
+#ifdef LMMS_BUILD_APPLE
 #define SYNC_WITH_SHM_FIFO
-
-#ifdef LMMS_HAVE_PROCESS_H
-#include <process.h>
+#define SHM_SEMAPHORES
+#elif !(defined(LMMS_HAVE_SYS_IPC_H) && defined(LMMS_HAVE_SEMAPHORE_H))
+#define SYNC_WITH_SHM_FIFO
 #endif
-#else // !(LMMS_HAVE_SYS_IPC_H && LMMS_HAVE_SEMAPHORE_H)
-#ifdef LMMS_HAVE_UNISTD_H
+
+#if defined(SYNC_WITH_SHM_FIFO) && defined(LMMS_HAVE_PROCESS_H)
+#include <process.h>
+#elif defined(LMMS_HAVE_UNISTD_H)
 #include <unistd.h>
 #endif
-#endif // !(LMMS_HAVE_SYS_IPC_H && LMMS_HAVE_SEMAPHORE_H)
 
 #ifdef LMMS_HAVE_PTHREAD_H
 #include <pthread.h>
@@ -74,8 +76,13 @@
 
 #ifdef SYNC_WITH_SHM_FIFO
 #include "SharedMemory.h"
+#ifdef SHM_SEMAPHORES
+#include <memory>
+#include "ProcessSharedSemaphore.h"
+#else
 #include "SystemSemaphore.h"
 #endif
+#endif // SYNC_WITH_SHM_FIFO
 
 namespace lmms
 {
@@ -97,6 +104,9 @@ class shmFifo
 	union sem32_t
 	{
 		int semKey;
+#ifdef SHM_SEMAPHORES
+		ProcessSharedSemaphore sem;
+#endif
 		char fill[32];
 	} ;
 	struct shmData
@@ -119,13 +129,18 @@ public:
 	{
 		m_data.create();
 		m_data->startPtr = m_data->endPtr = 0;
+#ifdef SHM_SEMAPHORES
+		m_data->dataSem.sem.init(1);
+		m_data->messageSem.sem.init(0);
+#else
 		static int k = 0;
 		m_data->dataSem.semKey = ( getpid()<<10 ) + ++k;
 		m_data->messageSem.semKey = ( getpid()<<10 ) + ++k;
 		m_dataSem = SystemSemaphore{std::to_string(m_data->dataSem.semKey), 1u};
 		m_messageSem = SystemSemaphore{std::to_string(m_data->messageSem.semKey), 0u};
-	}
 #endif
+	}
+#endif // BUILD_REMOTE_PLUGIN_CLIENT
 
 	// constructor for remote-/client-side - use _shm_key for making up
 	// the connection to master
@@ -135,8 +150,10 @@ public:
 		m_lockDepth( 0 )
 	{
 		m_data.attach(shmKey);
+#ifndef SHM_SEMAPHORES
 		m_dataSem = SystemSemaphore{std::to_string(m_data->dataSem.semKey)};
 		m_messageSem = SystemSemaphore{std::to_string(m_data->messageSem.semKey)};
+#endif
 	}
 
 	inline bool isInvalid() const
@@ -148,6 +165,14 @@ public:
 	{
 		m_invalid = true;
 	}
+
+#ifdef SHM_SEMAPHORES
+	void setDoorbell(ProcessDoorbell* doorbell)
+	{
+		m_dataSem = {&m_data->dataSem.sem, doorbell};
+		m_messageSem = {&m_data->messageSem.sem, doorbell};
+	}
+#endif
 
 	// do we act as master (i.e. not as remote-process?)
 	inline bool isMaster() const
@@ -304,8 +329,20 @@ private:
 	volatile bool m_invalid;
 	bool m_master;
 	SharedMemory<shmData> m_data;
+#ifdef SHM_SEMAPHORES
+	struct Semaphore
+	{
+		ProcessSharedSemaphore* semaphore;
+		ProcessDoorbell* doorbell;
+		void acquire() { semaphore->acquire(*doorbell); }
+		void release() { semaphore->release(*doorbell); }
+	};
+	Semaphore m_dataSem;
+	Semaphore m_messageSem;
+#else
 	SystemSemaphore m_dataSem;
 	SystemSemaphore m_messageSem;
+#endif
 	std::atomic_int m_lockDepth;
 };
 #endif // SYNC_WITH_SHM_FIFO
@@ -438,8 +475,14 @@ public:
 		delete m_out;
 		m_in = in;
 		m_out = out;
-	}
+#ifdef SHM_SEMAPHORES
+		// New pipes for the new remote plugin
+		m_doorbell = std::make_unique<ProcessDoorbell>();
+		m_in->setDoorbell(m_doorbell.get());
+		m_out->setDoorbell(m_doorbell.get());
 #endif
+	}
+#endif // SYNC_WITH_SHM_FIFO
 
 	int sendMessage( const message & _m );
 	message receiveMessage();
@@ -546,6 +589,13 @@ protected:
 	}
 #endif
 
+#ifdef SHM_SEMAPHORES
+	ProcessDoorbell& doorbell()
+	{
+		return *m_doorbell;
+	}
+#endif
+
 	inline void invalidate()
 	{
 #ifdef SYNC_WITH_SHM_FIFO
@@ -575,6 +625,9 @@ private:
 #ifdef SYNC_WITH_SHM_FIFO
 	shmFifo * m_in;
 	shmFifo * m_out;
+#ifdef SHM_SEMAPHORES
+	std::unique_ptr<ProcessDoorbell> m_doorbell;
+#endif
 #else
 	void read( void * _buf, int _len )
 	{

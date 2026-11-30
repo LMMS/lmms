@@ -4,6 +4,10 @@ set(COMMON_SRCS
 	SystemSemaphore.cpp
 )
 
+if(LMMS_BUILD_APPLE)
+	list(APPEND COMMON_SRCS ProcessSharedSemaphore.cpp)
+endif()
+
 foreach(SRC ${COMMON_SRCS})
 	list(APPEND LMMS_COMMON_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/${SRC}")
 endforeach()
