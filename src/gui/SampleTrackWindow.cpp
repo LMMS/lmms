@@ -39,7 +39,6 @@
 #include "MainWindow.h"
 #include "MixerChannelLcdSpinBox.h"
 #include "SampleTrackView.h"
-#include "Song.h"
 #include "SubWindow.h"
 #include "TrackLabelButton.h"
 
@@ -218,7 +217,6 @@ void SampleTrackWindow::updateName()
 void SampleTrackWindow::textChanged(const QString& new_name)
 {
 	m_track->setName(new_name);
-	Engine::getSong()->setModified();
 }
 
 
