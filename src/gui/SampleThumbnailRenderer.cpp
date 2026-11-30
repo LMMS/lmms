@@ -84,18 +84,18 @@ void SampleThumbnailRenderer::visualize(QPainter& painter, VisualizationParamete
 	for (double out = viewportDrawStart; out < viewportDrawEnd; ++out)
 	{
 		const auto progressStart = (out - drawStart) / (drawEnd - drawStart);
-		const auto peakStart
-			= static_cast<f_cnt_t>(std::floor(std::lerp(nearestThumbnailStart, nearestThumbnailEnd, progressStart)));
+		const auto peakStart = std::lerp(nearestThumbnailStart, nearestThumbnailEnd, progressStart);
+		const auto peakStartIndex = static_cast<f_cnt_t>(std::floor(peakStart));
 
 		const auto progressEnd = (out - drawStart + 1) / (drawEnd - drawStart);
-		const auto peakEnd
-			= static_cast<f_cnt_t>(std::ceil(std::lerp(nearestThumbnailStart, nearestThumbnailEnd, progressEnd)));
+		const auto peakEnd = std::lerp(nearestThumbnailStart, nearestThumbnailEnd, progressEnd);
+		const auto peakEndIndex = static_cast<f_cnt_t>(std::ceil(peakEnd));
 
-		const auto peak = parameters.reversed
-			? std::accumulate(nearestThumbnail->rbegin() + peakStart, nearestThumbnail->rbegin() + peakEnd,
-				  SampleThumbnailCache::Thumbnail::Peak{})
-			: std::accumulate(nearestThumbnail->begin() + peakStart, nearestThumbnail->begin() + peakEnd,
-				  SampleThumbnailCache::Thumbnail::Peak{});
+		constexpr auto initialPeak = SampleThumbnailCache::Thumbnail::Peak{};
+		const auto peak = parameters.reversed ? std::accumulate(nearestThumbnail->rbegin() + peakStartIndex,
+													nearestThumbnail->rbegin() + peakEndIndex, initialPeak)
+											  : std::accumulate(nearestThumbnail->begin() + peakStartIndex,
+													nearestThumbnail->begin() + peakEndIndex, initialPeak);
 
 		const auto yMin = yCenter - peak.min * yScale;
 		const auto yMax = yCenter - peak.max * yScale;
