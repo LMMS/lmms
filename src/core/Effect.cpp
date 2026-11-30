@@ -156,8 +156,7 @@ QDomElement Effect::savePresetState(QDomDocument& doc, QDomElement& parent)
 	effectElement.setAttribute("pluginname", pluginName);
 	effectElement.setAttribute("displayname", displayName());
 
-	// Save guivisible as 1 so the GUI VSTs show when they load
-	// There's similar logic in restorePresetState if the user tries changing something
+	// Set every guivisible in vsteffectcontrols to 1.
 	const auto vstControls = effectElement.elementsByTagName("vsteffectcontrols");
 	for (int i = 0; i < vstControls.size(); ++i)
 	{
@@ -172,6 +171,8 @@ QDomElement Effect::savePresetState(QDomDocument& doc, QDomElement& parent)
 void Effect::restorePresetState(const QDomElement& effectElement)
 {
 	auto state = effectElement;
+
+	// Set every guivisible in vsteffectcontrols to 1.
 	const auto vstControls = effectElement.elementsByTagName("vsteffectcontrols");
 	for (int i = 0; i < vstControls.size(); ++i)
 	{

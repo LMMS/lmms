@@ -145,22 +145,23 @@ public:
 		Descriptor::SubPluginFeatures::Key* key);
 
 	/**
-	 * Saves the state of the effect in preset format to the parent
+	 * A saveState equivalent for effect presets.
+	 * Saves all the necessary preset metadata.
 	 */
 	QDomElement savePresetState(QDomDocument& doc, QDomElement& parent);
 
 	/**
-	 * A restoreState for presets
-	 * This only checks guivisible and sets it to 1
-	 * because otherwise VST GUIs don't draw
+	 * A restoreState equivalent for effect presets.
+	 * TODO: This method is used only to set guivisible in all instances
+	 *       of vsteffectcontrols to 1. Remove this as soon as you figure out
+	 *       why the VST display is broken when guivisible is set to 0.
 	 */
 	void restorePresetState(const QDomElement& effectElement);
 
 	/**
-	 * Instantiate an Effect object based on the provided QDomElement
-	 * If it can be properly instantiated, apply the effect to the provided parent effect chain
-	 *
-	 * If it can't be instantiated, returns nullptr
+	 * Instantiate an Effect object based on effectElement and
+	 * and apply the effect to the provided parent effect chain.
+	 * If it can't be instantiated, returns nullptr.
 	 */
 	static Effect* createFromPresetState(const QDomElement& effectElement, EffectChain* parent);
 
