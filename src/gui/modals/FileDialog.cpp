@@ -42,13 +42,20 @@
 namespace lmms::gui
 {
 
-// Definitions after FileDialog functions
 class LMMSFileIconProvider : public QFileIconProvider
 {
 public:
-	LMMSFileIconProvider();
-	
-	QIcon icon(const QFileInfo& info) const;
+	LMMSFileIconProvider() : QFileIconProvider(),
+		m_directoryIcon(embed::getIconPixmap("folder"))
+	{}
+
+	QIcon icon(const QFileInfo& info) const
+	{
+		// Piggyback the info detection in FileItem
+		if (info.isDir()) { return m_directoryIcon; }
+		FileItem fileItem = FileItem(info.fileName(), info.dir().path());
+		return fileItem.icon(0);
+	}
 
 private:
 	QIcon m_directoryIcon;
@@ -213,17 +220,6 @@ QString FileDialog::openWaveformFile(const QString& previousFile)
 {
 	return openAudioFile(
 		previousFile.isEmpty() ? ConfigManager::inst()->factorySamplesDir() + "waveforms/10saw.flac" : previousFile);
-}
-
-LMMSFileIconProvider::LMMSFileIconProvider() : QFileIconProvider(),
-	m_directoryIcon(embed::getIconPixmap("folder"))
-{}
-
-QIcon LMMSFileIconProvider::icon(const QFileInfo& info) const
-{
-	if (info.isDir()) { return m_directoryIcon; }
-	FileItem fileItem = FileItem(info.fileName(), info.dir().path());
-	return fileItem.icon(0);
 }
 
 } // namespace lmms::gui
