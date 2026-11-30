@@ -521,33 +521,29 @@ void TrackContentWidget::paintEvent( QPaintEvent * pe )
 	m_backgroundKey = backgroundKey;
 	QPainter pmp{&m_background};
 
-	pmp.fillRect( 0, 0, w, h, darkerColor() );
-	pmp.fillRect( w, 0, w , h, lighterColor() );
+	pmp.fillRect(0, 0, w, h, darkerColor());
+	pmp.fillRect(w, 0, w, h, lighterColor());
 
 	// draw lines
 	// draw fine grid
-	pmp.setPen( QPen( fineGridColor(), fineGridWidth() ) );
 	for (float x = 0; x < w * 2; x += ppb * fineGridResolution)
 	{
-		pmp.drawLine( QLineF( x, 0.0, x, h ) );
+		pmp.fillRect(x, 0, 1, h, fineGridColor());
 	}
 
 	// draw coarse grid
-	pmp.setPen( QPen( coarseGridColor(), coarseGridWidth() ) );
 	for (float x = 0; x <= w * 2; x += ppb * coarseGridResolution)
 	{
-		pmp.drawLine( QLineF( x, 0.0, x, h ) );
+		pmp.fillRect(x, 0, 1, h, coarseGridColor());
 	}
 
-	pmp.setPen( QPen( embossColor(), embossWidth() ) );
 	for (float x = (coarseGridWidth() + embossOffset()); x < w * 2; x += ppb * coarseGridResolution)
 	{
-		pmp.drawLine( QLineF( x, 0.0, x, h ) );
+		pmp.fillRect(x, 0, 1, h, embossColor());
 	}
 
 	// draw horizontal line
-	pmp.setPen( QPen( horizontalColor(), horizontalWidth() ) );
-	pmp.drawLine(0, h - (horizontalWidth() + 1) / 2, w * 2, h - (horizontalWidth() + 1) / 2);
+	pmp.fillRect(0, h - (horizontalWidth() + 1) / 2, w * 2, 1, horizontalColor());
 
 	pmp.end();
 	p.drawTiledPixmap(rect(), m_background, pos);
