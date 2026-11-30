@@ -176,12 +176,14 @@ protected:
 
 	void mouseReleaseEvent( QMouseEvent * me ) override;
 
-	//! @brief Repaint the trackContentWidget on command
-	//!
-	//!	Updates the background tile pixmap if needed.
-	//! 
+	//! @brief Redraws the background tile pixmap.
 	//! @param pe The Paint Event to respond to
 	void paintEvent(QPaintEvent* pe) override;
+
+	//! @brief Updates the widget on size changes.
+	//! @param re The resize event to pass to base class
+	//! @see update()
+	void resizeEvent(QResizeEvent* re) override;
 
 	QString nodeName() const override
 	{

@@ -552,6 +552,16 @@ void TrackContentWidget::paintEvent( QPaintEvent * pe )
 
 
 
+void TrackContentWidget::resizeEvent(QResizeEvent* resizeEvent)
+{
+	// Update background and force redraw
+	update();
+	QWidget::resizeEvent(resizeEvent);
+}
+
+
+
+
 Track * TrackContentWidget::getTrack()
 {
 	return m_trackView->getTrack();
