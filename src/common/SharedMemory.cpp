@@ -209,8 +209,20 @@ public:
 	SharedMemoryImpl(const std::string& key, bool readOnly, bool isArray)
 	{
 		const auto access = readOnly ? FILE_MAP_READ : FILE_MAP_WRITE;
+#ifdef LMMS_WINE_MACOS
+		// The key is a Unix path, which Wine opens via \\?\unix.
+		const auto file = CreateFileA((R"(\\?\unix)" + key).c_str(),
+			readOnly ? GENERIC_READ : GENERIC_READ | GENERIC_WRITE,
+			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+		if (file == INVALID_HANDLE_VALUE) { throwLastError("SharedMemoryImpl: CreateFileA() failed"); }
+
+		m_mapping.reset(CreateFileMappingA(file, nullptr, readOnly ? PAGE_READONLY : PAGE_READWRITE, 0, 0, nullptr));
+		CloseHandle(file); // the mapping keeps the file open
+		if (!m_mapping) { throwLastError("SharedMemoryImpl: CreateFileMappingA() failed"); }
+#else
 		m_mapping.reset(OpenFileMappingA(access, false, key.c_str()));
 		if (!m_mapping) { throwLastError("SharedMemoryImpl: OpenFileMappingA() failed"); }
+#endif
 
 		m_view.reset(MapViewOfFile(m_mapping.get(), access, 0, 0, 0));
 		if (!m_view) { throwLastError("SharedMemoryImpl: MapViewOfFile() failed"); }

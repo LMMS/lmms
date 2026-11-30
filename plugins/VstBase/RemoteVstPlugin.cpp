@@ -36,6 +36,10 @@
 
 #include "RemotePluginClient.h"
 
+#ifdef LMMS_WINE_MACOS
+#include "WineMacOS.h"
+#endif
+
 #ifdef LMMS_HAVE_FCNTL_H
 #include <fcntl.h>
 #endif
@@ -2298,10 +2302,25 @@ void * RemoteVstPlugin::processingThread(void * _param)
 
 	RemoteVstPlugin * _this = static_cast<RemoteVstPlugin *>( _param );
 
+#ifdef LMMS_WINE_MACOS
+	// Wine can only make every thread real-time (including GUI). Ask macOS directly instead.
+	auto realtimePeriodNs = std::uint32_t{0};
+#endif
+
 	RemotePluginClient::message m;
 	while( ( m = _this->receiveMessage() ).id != IdQuit )
 	{
-		
+#ifdef LMMS_WINE_MACOS
+		if (m.id == IdStartProcessing && _this->sampleRate() > 0)
+		{
+			const auto periodNs = static_cast<std::uint32_t>(1e9 * _this->bufferSize() / _this->sampleRate());
+			if (periodNs != realtimePeriodNs)
+			{
+				realtimePeriodNs = periodNs;
+				wine_macos::setCurrentThreadRealtime(periodNs);
+			}
+		}
+#endif
 		if( m.id == IdStartProcessing
 			|| m.id == IdMidiEvent
 			|| m.id == IdVstSetParameter

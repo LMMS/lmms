@@ -8,14 +8,20 @@
 #include <atomic>
 #include <thread>
 
-#include <cerrno>
-#include <fcntl.h>
-#include <poll.h>
-#include <signal.h>
-#include <unistd.h>
-#include <mach/mach.h>
-#include <mach/mach_time.h>
-#include <mach/thread_policy.h>
+#ifdef LMMS_WINE_MACOS
+#	include <io.h>
+#	include <windows.h>
+#	include "WineMacOS.h"
+#else
+#	include <cerrno>
+#	include <fcntl.h>
+#	include <poll.h>
+#	include <signal.h>
+#	include <unistd.h>
+#	include <mach/mach.h>
+#	include <mach/mach_time.h>
+#	include <mach/thread_policy.h>
+#endif
 
 namespace lmms {
 
@@ -31,10 +37,31 @@ constexpr auto ThisSide = 0;
 #endif
 constexpr auto OtherSide = 1 - ThisSide;
 
+void waitOnAddress(std::atomic<std::uint32_t>& atomic, std::uint32_t value) noexcept
+{
+#ifdef LMMS_WINE_MACOS
+	WaitOnAddress(&atomic, &value, sizeof(value), INFINITE);
+#else
+	atomic.wait(value);
+#endif
+}
+
+void wakeByAddressAll(std::atomic<std::uint32_t>& atomic) noexcept
+{
+#ifdef LMMS_WINE_MACOS
+	WakeByAddressAll(&atomic);
+#else
+	atomic.notify_all();
+#endif
+}
+
 // The audio threads wait on the doorbell thread, so it needs real-time priority too.
 void makeDoorbellThreadRealtime() noexcept
 {
 	constexpr auto PeriodNs = std::uint32_t{1'000'000};
+#ifdef LMMS_WINE_MACOS
+	wine_macos::setCurrentThreadRealtime(PeriodNs);
+#else
 	auto timebase = mach_timebase_info_data_t{};
 	mach_timebase_info(&timebase);
 	const auto period = static_cast<std::uint32_t>(std::uint64_t{PeriodNs} * timebase.denom / timebase.numer);
@@ -43,6 +70,7 @@ void makeDoorbellThreadRealtime() noexcept
 	thread_policy_set(thread, THREAD_TIME_CONSTRAINT_POLICY, reinterpret_cast<thread_policy_t>(&policy),
 		THREAD_TIME_CONSTRAINT_POLICY_COUNT);
 	mach_port_deallocate(mach_task_self(), thread);
+#endif
 }
 
 } // namespace
@@ -54,11 +82,16 @@ struct ProcessDoorbell::State
 	void wake() noexcept
 	{
 		generation.fetch_add(1);
-		generation.notify_all();
+		wakeByAddressAll(generation);
 	}
 
+#ifdef LMMS_WINE_MACOS
+	HANDLE in = nullptr;
+	HANDLE out = nullptr;
+#else
 	int in = -1;
 	int out = -1;
+#endif
 #ifndef BUILD_REMOTE_PLUGIN_CLIENT
 	int remoteIn = -1;
 	int remoteOut = -1;
@@ -152,20 +185,38 @@ ProcessDoorbell::ProcessDoorbell() :
 	auto& state = *m_state;
 
 	// Use stdout for the doorbell and send any other output to stderr.
+#ifdef LMMS_WINE_MACOS
+	state.in = GetStdHandle(STD_INPUT_HANDLE);
+	DuplicateHandle(GetCurrentProcess(), GetStdHandle(STD_OUTPUT_HANDLE), GetCurrentProcess(), &state.out, 0, false,
+		DUPLICATE_SAME_ACCESS);
+	SetStdHandle(STD_OUTPUT_HANDLE, GetStdHandle(STD_ERROR_HANDLE));
+	_dup2(_fileno(stderr), _fileno(stdout));
+#else
 	state.in = STDIN_FILENO;
 	state.out = dup(STDOUT_FILENO);
 	dup2(STDERR_FILENO, STDOUT_FILENO);
+#endif
 
 	// Detached because it blocks on read until exit. The shared state stays alive past this object.
 	std::thread{[state = m_state]
 	{
 		makeDoorbellThreadRealtime();
 		char bytes[64];
+#ifdef LMMS_WINE_MACOS
+		auto read = DWORD{0};
+		while (ReadFile(state->in, bytes, sizeof(bytes), &read, nullptr) && read > 0)
+		{
+			state->wake();
+		}
+		// Wine on macOS has no job object to terminate this process with the host.
+		TerminateProcess(GetCurrentProcess(), 1);
+#else
 		while (::read(state->in, bytes, sizeof(bytes)) > 0)
 		{
 			state->wake();
 		}
 		kill(getpid(), SIGHUP);
+#endif
 	}}.detach();
 }
 
@@ -182,7 +233,7 @@ void ProcessDoorbell::wait(std::uint32_t generation) noexcept
 {
 	while (this->generation() == generation)
 	{
-		m_state->generation.wait(generation);
+		waitOnAddress(m_state->generation, generation);
 	}
 }
 
@@ -193,8 +244,13 @@ void ProcessDoorbell::wake() noexcept
 
 void ProcessDoorbell::ring() noexcept
 {
+#ifdef LMMS_WINE_MACOS
+	auto written = DWORD{0};
+	WriteFile(m_state->out, "", 1, &written, nullptr);
+#else
 	// A full pipe means wakeups are already queued for the other process.
 	[[maybe_unused]] const auto written = ::write(m_state->out, "", 1);
+#endif
 }
 
 void ProcessSharedSemaphore::init(std::uint32_t value) noexcept

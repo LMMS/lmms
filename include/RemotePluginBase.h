@@ -36,7 +36,7 @@
 #include "lmmsconfig.h"
 
 // The VST bridge runs under Wine on macOS and can't use POSIX IPC.
-#ifdef LMMS_BUILD_APPLE
+#if defined(LMMS_BUILD_APPLE) || defined(LMMS_WINE_MACOS)
 #define SYNC_WITH_SHM_FIFO
 #define SHM_SEMAPHORES
 #elif !(defined(LMMS_HAVE_SYS_IPC_H) && defined(LMMS_HAVE_SEMAPHORE_H))

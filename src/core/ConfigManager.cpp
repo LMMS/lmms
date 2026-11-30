@@ -199,7 +199,10 @@ QStringList ConfigManager::availableVstEmbedMethods()
 {
 	QStringList methods;
 	methods.append("none");
+#ifndef LMMS_BUILD_APPLE
+	// Embedding isn't supported on macOS
 	methods.append("qt");
+#endif
 #ifdef LMMS_BUILD_WIN32
 	methods.append("win32");
 #endif

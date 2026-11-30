@@ -4,8 +4,11 @@ set(COMMON_SRCS
 	SystemSemaphore.cpp
 )
 
-if(LMMS_BUILD_APPLE)
+if(LMMS_BUILD_APPLE OR LMMS_WINE_MACOS)
 	list(APPEND COMMON_SRCS ProcessSharedSemaphore.cpp)
+endif()
+if(LMMS_WINE_MACOS)
+	list(APPEND COMMON_SRCS WineMacOS.cpp)
 endif()
 
 foreach(SRC ${COMMON_SRCS})
