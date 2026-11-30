@@ -153,9 +153,6 @@ public slots:
 	//! @param newPos The MIDI time to move to.
 	void changePosition( const lmms::TimePos & newPos = TimePos( -1 ) );
 
-	//! @brief Updates the background tile pixmap.
-	void updateBackground();
-
 protected:
 	enum class ContextMenuAction
 	{
@@ -180,12 +177,11 @@ protected:
 	void mouseReleaseEvent( QMouseEvent * me ) override;
 
 	//! @brief Repaint the trackContentWidget on command
+	//!
+	//!	Updates the background tile pixmap if needed.
+	//! 
 	//! @param pe The Paint Event to respond to
 	void paintEvent(QPaintEvent* pe) override;
-
-	//! @brief Updates the background tile pixmap on size changes.
-	//! @param re The resize event to pass to base class
-	void resizeEvent(QResizeEvent* re) override;
 
 	QString nodeName() const override
 	{
@@ -218,6 +214,7 @@ private:
 	clipViewVector m_clipViews;
 
 	QPixmap m_background;
+	QString m_backgroundKey;
 
 	// qproperty fields
 	QBrush m_darkerColor;
