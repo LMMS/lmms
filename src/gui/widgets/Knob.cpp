@@ -26,6 +26,8 @@
 
 #include <QInputDialog>
 #include <QPainter>
+#include <QScreen>
+#include <QTimer>
 
 #include "DeprecationHelper.h"
 #include "embed.h"
@@ -47,6 +49,10 @@ Knob::Knob( KnobType _knob_num, QWidget * _parent, const QString & _name ) :
 	m_knobNum( _knob_num )
 {
 	initUi( _name );
+	connect(screen(), &QScreen::logicalDotsPerInchChanged, this, [this]() {
+		// Wipe the cached render when devicePixelRatioF changes, i.e. from OS scale settings
+		m_cache = QImage();
+	});
 }
 
 Knob::Knob(KnobType knobNum, const QString& labelText, QWidget* parent, LabelRendering labelRendering, const QString& name) :
