@@ -146,6 +146,28 @@ bool Effect::processAudioBuffer(AudioBuffer& inOut)
 
 
 
+Effect* Effect::instantiate(const QString& pluginName,
+	Model* parent,
+	Descriptor::SubPluginFeatures::Key* key)
+{
+	Plugin* p = Plugin::instantiateWithKey(pluginName, parent, key);
+	// check whether instantiated plugin is an effect
+	if (dynamic_cast<Effect*>(p) != nullptr)
+	{
+		// everything ok, so return pointer
+		auto effect = dynamic_cast<Effect*>(p);
+		effect->m_parent = dynamic_cast<EffectChain*>(parent);
+		return effect;
+	}
+
+	// not quite... so delete plugin and leave it up to the caller to instantiate a DummyEffect
+	delete p;
+
+	return nullptr;
+}
+
+
+
 QDomElement Effect::savePresetState(QDomDocument& doc, QDomElement& parent)
 {
 	QDomElement effectElement = saveState(doc, parent);
@@ -168,6 +190,7 @@ QDomElement Effect::savePresetState(QDomDocument& doc, QDomElement& parent)
 }
 
 
+
 void Effect::restorePresetState(const QDomElement& effectElement)
 {
 	auto state = effectElement;
@@ -181,6 +204,7 @@ void Effect::restorePresetState(const QDomElement& effectElement)
 
 	restoreState(state);
 }
+
 
 
 Effect* Effect::createFromPresetState(
@@ -211,29 +235,6 @@ Effect* Effect::createFromPresetState(
 
 	effect->restorePresetState(effectElement);
 	return effect;
-}
-
-
-
-
-Effect* Effect::instantiate(const QString& pluginName,
-	Model* parent,
-	Descriptor::SubPluginFeatures::Key* key)
-{
-	Plugin* p = Plugin::instantiateWithKey(pluginName, parent, key);
-	// check whether instantiated plugin is an effect
-	if (dynamic_cast<Effect*>(p) != nullptr)
-	{
-		// everything ok, so return pointer
-		auto effect = dynamic_cast<Effect*>(p);
-		effect->m_parent = dynamic_cast<EffectChain*>(parent);
-		return effect;
-	}
-
-	// not quite... so delete plugin and leave it up to the caller to instantiate a DummyEffect
-	delete p;
-
-	return nullptr;
 }
 
 
