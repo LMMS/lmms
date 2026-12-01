@@ -62,19 +62,22 @@ jobs:
           em++ --version
           cmake --version
           ninja --version
-          test -x "$QT_ROOT_DIR/bin/qt-cmake"
-          "$QT_ROOT_DIR/bin/qt-cmake" --version
+          emcmake --version
+          test -d "$QT_ROOT_DIR/lib/cmake/Qt6"
+          test -d "$QT_HOST_PATH"
 
       - name: Configure the original LMMS project
         shell: bash
         run: |
           set -euxo pipefail
-          "$QT_ROOT_DIR/bin/qt-cmake" \
+          emcmake cmake \
             -S . \
             -B build-wasm \
             -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+            -DQT_HOST_PATH="$QT_HOST_PATH" \
             -DLMMS_MINIMAL=ON \
             -DWANT_QT6=ON \
             -DWANT_SDL=ON
