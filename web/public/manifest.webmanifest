@@ -1,0 +1,11 @@
+{
+  "name": "LMMS Web Experimental",
+  "short_name": "LMMS Web",
+  "description": "Experimental LMMS-style browser workstation.",
+  "start_url": "/lmms/",
+  "scope": "/lmms/",
+  "display": "standalone",
+  "background_color": "#292b30",
+  "theme_color": "#292b30",
+  "icons": [{ "src": "/lmms/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
