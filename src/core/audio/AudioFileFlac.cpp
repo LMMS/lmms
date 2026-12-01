@@ -22,18 +22,24 @@
  *
  */
 
-
-#include <cmath>
-
 #include "AudioFileFlac.h"
+
+#ifdef LMMS_BUILD_WIN32
+// TODO: libsndfile >=1.1.0: Remove the following two lines since they are no longer needed
+#include <windows.h>
+#define ENABLE_SNDFILE_WINDOWS_PROTOTYPES 1 // makes sf_wchar_open available
+#endif
+
+#include <sndfile.h>
+
 #include "AudioEngine.h"
 
 namespace lmms
 {
 
-AudioFileFlac::AudioFileFlac(OutputSettings const& outputSettings, ch_cnt_t const channels, bool& successful, QString const& file, AudioEngine* audioEngine):
-	AudioFileDevice(outputSettings,channels,file,audioEngine),
-	m_sf(nullptr)
+AudioFileFlac::AudioFileFlac(const OutputSettings& outputSettings, const ch_cnt_t channels, bool& successful,
+	const QString& file, AudioEngine* audioEngine)
+	: AudioFileDevice(outputSettings, channels, file, audioEngine)
 {
 	successful = outputFileOpened() && startEncoding();
 }
@@ -45,63 +51,66 @@ AudioFileFlac::~AudioFileFlac()
 
 bool AudioFileFlac::startEncoding()
 {
-	m_sfinfo.samplerate=sampleRate();
-	m_sfinfo.channels=channels();
-	m_sfinfo.frames = audioEngine()->framesPerPeriod();
-	m_sfinfo.sections=1;
-	m_sfinfo.seekable=0;
-
-	m_sfinfo.format = SF_FORMAT_FLAC;
+	auto info = SF_INFO {
+		.frames     = audioEngine()->framesPerPeriod(),
+		.samplerate = sampleRate(),
+		.channels   = channels(),
+		.format     = SF_FORMAT_FLAC,
+		.sections   = 1,
+		.seekable   = 0
+	};
 
 	switch (getOutputSettings().getBitDepth())
 	{
-		case OutputSettings::BitDepth::Depth24Bit:
 		case OutputSettings::BitDepth::Depth32Bit:
 			// FLAC does not support 32bit sampling, so take it as 24.
-			m_sfinfo.format |= SF_FORMAT_PCM_24;
+			[[fallthrough]];
+		case OutputSettings::BitDepth::Depth24Bit:
+			info.format |= SF_FORMAT_PCM_24;
 			break;
 		default:
-			m_sfinfo.format |= SF_FORMAT_PCM_16;
+			info.format |= SF_FORMAT_PCM_16;
+			break;
 	}
 
-#ifdef LMMS_HAVE_SF_COMPLEVEL
 	double compression = getOutputSettings().getCompressionLevel();
 	sf_command(m_sf, SFC_SET_COMPRESSION_LEVEL, &compression, sizeof(double));
+
+#ifdef LMMS_BUILD_WIN32
+	m_sf = sf_wchar_open(
+		outputFile().toStdWString().c_str(),
+		SFM_WRITE,
+		&info
+	);
+#else
+	m_sf = sf_open(
+		outputFile().toUtf8().constData(),
+		SFM_WRITE,
+		&info
+	);
 #endif
 
-	m_sf = sf_open(
-#ifdef LMMS_BUILD_WIN32
-		outputFile().toLocal8Bit().constData(),
-#else
-		outputFile().toUtf8().constData(),
-#endif
-		SFM_WRITE,
-		&m_sfinfo
-	);
+	if (!m_sf) { return false; }
 
 	sf_command(m_sf, SFC_SET_CLIPPING, nullptr, SF_TRUE);
-
 	sf_set_string(m_sf, SF_STR_SOFTWARE, "LMMS");
 
 	return true;
 }
 
-void AudioFileFlac::writeBuffer(const SampleFrame* _ab, f_cnt_t const frames)
+void AudioFileFlac::writeBuffer(const SampleFrame* _ab, const f_cnt_t frames)
 {
 	OutputSettings::BitDepth depth = getOutputSettings().getBitDepth();
-	float clipvalue = std::nextafterf( -1.0f, 0.0f );
 
 	if (depth == OutputSettings::BitDepth::Depth24Bit || depth == OutputSettings::BitDepth::Depth32Bit) // Float encoding
 	{
 		auto buf = std::vector<sample_t>(frames * channels());
-		for(f_cnt_t frame = 0; frame < frames; ++frame)
+		const auto channels = this->channels();
+		for (f_cnt_t frame = 0; frame < frames; ++frame)
 		{
-			for(ch_cnt_t channel=0; channel<channels(); ++channel)
+			for (ch_cnt_t channel = 0; channel < channels; ++channel)
 			{
-				// Clip the negative side to just above -1.0 in order to prevent it from changing sign
-				// Upstream issue: https://github.com/erikd/libsndfile/issues/309
-				// When this commit is reverted libsndfile-1.0.29 must be made a requirement for FLAC
-				buf[frame*channels() + channel] = std::max(clipvalue, _ab[frame][channel]);
+				buf[frame * channels + channel] = _ab[frame][channel];
 			}
 		}
 		sf_writef_float(m_sf, static_cast<float*>(buf.data()), frames);
@@ -112,9 +121,7 @@ void AudioFileFlac::writeBuffer(const SampleFrame* _ab, f_cnt_t const frames)
 		toInt16leInterleaved(std::span{_ab, frames}, buf);
 		sf_writef_short(m_sf, buf.data(), frames);
 	}
-
 }
-
 
 void AudioFileFlac::finishEncoding()
 {

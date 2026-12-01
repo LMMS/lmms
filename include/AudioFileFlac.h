@@ -28,7 +28,8 @@
 #include "lmmsconfig.h"
 
 #include "AudioFileDevice.h"
-#include <sndfile.h>
+
+struct SNDFILE;
 
 namespace lmms
 {
@@ -61,9 +62,7 @@ public:
 	}
 
 private:
-
-	SF_INFO  m_sfinfo;
-	SNDFILE* m_sf;
+	SNDFILE* m_sf = nullptr;
 
 	void writeBuffer(const SampleFrame* _ab, f_cnt_t const frames) override;
 
