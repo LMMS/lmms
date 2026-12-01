@@ -38,6 +38,9 @@ jobs:
         with:
           version: 3.1.56
 
+      - name: Prebuild the Emscripten SDL2 port
+        run: embuilder build sdl2
+
       - name: Install Qt for WebAssembly
         id: install-qt
         uses: jurplel/install-qt-action@v4
