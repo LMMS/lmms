@@ -352,7 +352,7 @@ int main( int argc, char * * argv )
 
 	disableDenormals();
 
-#if !defined(LMMS_BUILD_WIN32) && !defined(LMMS_BUILD_HAIKU)
+#if !defined(__EMSCRIPTEN__) && !defined(LMMS_BUILD_WIN32) && !defined(LMMS_BUILD_HAIKU)
 	if ( ( getuid() == 0 || geteuid() == 0 ) && !allowRoot )
 	{
 		printf( "LMMS cannot be run as root.\nUse \"--allowroot\" to override.\n\n" );
