@@ -96,6 +96,9 @@ if(EMSCRIPTEN OR CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
 		DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 	)
 	FetchContent_MakeAvailable(fftw3)
+	# FFTW is linked into the WebAssembly MAIN_MODULE. Its static objects must
+	# use PIC relocations or wasm-ld rejects function/data address relocations.
+	set_target_properties(fftw3f PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 	set(FFTW3F_LIBRARIES fftw3f)
 	set(FFTW3F_INCLUDE_DIRS "${fftw3_SOURCE_DIR}/api" "${fftw3_BINARY_DIR}")
