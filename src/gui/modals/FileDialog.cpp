@@ -49,7 +49,7 @@ public:
 		m_directoryIcon(embed::getIconPixmap("folder"))
 	{}
 
-	QIcon icon(const QFileInfo& info) const
+	QIcon icon(const QFileInfo& info) const override
 	{
 		// Piggyback the info detection in FileItem
 		if (info.isDir()) { return m_directoryIcon; }
