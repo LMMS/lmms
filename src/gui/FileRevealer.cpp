@@ -168,6 +168,10 @@ const QStringList& FileRevealer::getSelectCommand()
 
 void FileRevealer::reveal(const QFileInfo item)
 {
+#if defined(Q_OS_WASM)
+	// Browsers cannot reveal a file in the host operating system's file manager.
+	QDesktopServices::openUrl(QUrl::fromLocalFile(item.canonicalPath()));
+#else
 	// Sets selectCommandCache, canSelect
 	const QStringList& selectCommand = getSelectCommand();
 	if (!s_canSelect)
@@ -183,6 +187,7 @@ void FileRevealer::reveal(const QFileInfo item)
 
 	params << path;
 	QProcess::startDetached(getDefaultFileManager(), params);
+#endif
 }
 
 bool FileRevealer::supportsArg(const QString& command, const QString& arg)
