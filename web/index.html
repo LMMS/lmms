@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171923">
+<title>LMMS Web — Experimental</title>
+<style>
+:root{color-scheme:dark;--bg:#171923;--panel:#202432;--panel2:#282e40;--line:#3b4358;--text:#edf0fa;--muted:#9da7bf;--accent:#8b72e8;--green:#78d6ad}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,sans-serif}
+header{height:58px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:#1c2030}
+.brand{font-weight:800;letter-spacing:.3px}.tag{font-size:11px;color:#d8caff;border:1px solid #6653aa;border-radius:20px;padding:3px 8px}
+main{padding:16px;max-width:1500px;margin:auto}.toolbar,.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;margin-bottom:14px}
+button,input{font:inherit}button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px 12px;cursor:pointer}button:hover{border-color:var(--accent)}button.primary{background:var(--accent);border-color:var(--accent);color:white}
+input[type=number]{width:72px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px}
+.status{margin-left:auto;color:var(--muted);font-size:12px}.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px}
+.panel{padding:14px}.panel h2{font-size:14px;margin:0 0 12px}.track{display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;margin-bottom:8px}.track small{display:block;color:var(--muted);margin-top:3px}
+.steps{display:grid;grid-template-columns:repeat(16,minmax(20px,1fr));gap:5px}.step{padding:0;aspect-ratio:1;border-radius:5px;background:#30374b;border:1px solid #454e66}.step.active{background:var(--accent);border-color:#b7a7ff}.step.playhead{outline:2px solid var(--green);outline-offset:1px}
+.rowhead{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px}.rowhead:first-of-type{margin-top:0}.hint{color:var(--muted);font-size:12px;line-height:1.5;margin-top:14px}
+footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.status{width:100%;margin-left:0}.steps{gap:3px}.panel{padding:10px}main{padding:10px}}
+</style>
+</head>
+<body>
+<header><div class="brand">LMMS Web</div><span class="tag">EXPERIMENTAL WEB PORT</span></header>
+<main>
+<section class="toolbar">
+<button id="audio" class="primary">Start audio</button><button id="play">▶ Play</button><button id="stop">■ Stop</button>
+<label>Tempo <input id="tempo" type="number" min="40" max="240" value="120"> BPM</label>
+<button id="export">Export project</button><button id="import">Import project</button><input id="file" type="file" accept="application/json" hidden>
+<span class="status" id="status">Audio locked · press Start audio</span>
+</section>
+<div class="layout">
+<aside class="panel"><h2>Instrument tracks</h2>
+<div class="track"><div>Kick<small>Electronic drum</small></div><span>●</span></div>
+<div class="track"><div>Snare<small>Noise percussion</small></div><span>●</span></div>
+<div class="track"><div>Closed Hat<small>High frequency</small></div><span>●</span></div>
+<p class="hint">This prototype uses synthesized voices and browser audio. It does not load LMMS desktop plugins yet.</p>
+</aside>
+<section class="panel"><div class="rowhead"><h2>Beat / Step Sequencer</h2><span class="hint">16 steps · 1 bar</span></div>
+<div id="grid"></div>
+<p class="hint">Enable steps, unlock audio, then press Play. Project export saves the current pattern as JSON; it is not an LMMS .mmp file.</p>
+</section>
+</div>
+</main>
+<footer>Independent experimental web implementation · LMMS source project is GPL-2.0 · Not an official LMMS release</footer>
+<script>
+(()=>{
+const tracks=[{name:"Kick",steps:[0,4,8,12]},{name:"Snare",steps:[4,12]},{name:"Closed Hat",steps:[2,6,10,14]}];
+const grid=document.querySelector("#grid"),status=document.querySelector("#status");
+let ctx=null,playing=false,timer=null,step=0,nextTime=0;
+const tempo=document.querySelector("#tempo");
+function render(){
+ grid.innerHTML="";
+ tracks.forEach((track,ti)=>{
+  const row=document.createElement("div");row.className="rowhead";
+  const label=document.createElement("strong");label.textContent=track.name;row.append(label);
+  const cells=document.createElement("div");cells.className="steps";
+  for(let i=0;i<16;i++){const b=document.createElement("button");b.className="step"+(track.steps.includes(i)?" active":"");b.setAttribute("aria-label",track.name+" step "+(i+1));b.addEventListener("click",()=>{const n=track.steps.indexOf(i);if(n<0)track.steps.push(i);else track.steps.splice(n,1);render()});cells.append(b)}
+  grid.append(row,cells);
+ });
+}
+function kick(t){const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(145,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.23)}
+function noise(t,duration,frequency,gainValue){const n=Math.floor(ctx.sampleRate*duration),buf=ctx.createBuffer(1,n,ctx.sampleRate),data=buf.getChannelData(0);for(let i=0;i<n;i++)data[i]=Math.random()*2-1;const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=buf;filter.type="highpass";filter.frequency.value=frequency;g.gain.setValueAtTime(gainValue,t);g.gain.exponentialRampToValueAtTime(.001,t+duration);src.connect(filter).connect(g).connect(ctx.destination);src.start(t);src.stop(t+duration)}
+function schedule(){
+ const beat=60/Math.max(40,Math.min(240,Number(tempo.value)||120))/4;
+ while(nextTime<ctx.currentTime+.1){
+  if(tracks[0].steps.includes(step))kick(nextTime);
+  if(tracks[1].steps.includes(step))noise(nextTime,.18,900,.32);
+  if(tracks[2].steps.includes(step))noise(nextTime,.045,6500,.15);
+  document.querySelectorAll(".steps").forEach((row)=>row.children[step].classList.add("playhead"));
+  const current=step;setTimeout(()=>document.querySelectorAll(".steps").forEach(row=>row.children[current].classList.remove("playhead")),Math.max(0,(nextTime-ctx.currentTime)*1000+90));
+  step=(step+1)%16;nextTime+=beat;
+ }
+}
+document.querySelector("#audio").onclick=async()=>{if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();status.textContent="Audio ready · "+ctx.sampleRate+" Hz"};
+document.querySelector("#play").onclick=async()=>{if(!ctx)document.querySelector("#audio").click();if(!ctx)return;await ctx.resume();if(playing)return;playing=true;step=0;nextTime=ctx.currentTime+.05;timer=setInterval(schedule,25);status.textContent="Playing"};
+document.querySelector("#stop").onclick=()=>{playing=false;clearInterval(timer);status.textContent=ctx?"Stopped":"Audio locked · press Start audio"};
+document.querySelector("#export").onclick=()=>{const data={format:"lmms-web-prototype",version:1,tempo:Number(tempo.value),tracks};const a=document.createElement("a"),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.href=url;a.download="lmms-web-project.json";a.click();URL.revokeObjectURL(url)};
+document.querySelector("#import").onclick=()=>document.querySelector("#file").click();
+document.querySelector("#file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=="lmms-web-prototype"||!Array.isArray(d.tracks)||d.tracks.length!==3)throw Error("Unsupported project");tracks.forEach((t,i)=>{t.steps=Array.isArray(d.tracks[i].steps)?d.tracks[i].steps.filter(n=>Number.isInteger(n)&&n>=0&&n<16):[]});tempo.value=Math.max(40,Math.min(240,Number(d.tempo)||120));render();status.textContent="Project imported"}catch(err){status.textContent="Import failed: invalid project"}e.target.value=""};
+render();
+})();
+</script>
+</body>
+</html>
