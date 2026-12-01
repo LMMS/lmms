@@ -45,6 +45,21 @@ Features
 * Compatible with many standards such as SoundFont2, VST2 (instruments and effects), LADSPA, LV2, GUS Patches, and full MIDI support
 * MIDI file importing and exporting
 
+WebAssembly port (experimental)
+---------------------------------
+
+The original LMMS C++/Qt application has been successfully compiled to WebAssembly using Qt 6.8.3 and Emscripten 3.1.56.
+
+**[Download the latest WebAssembly build](https://github.com/bodriodroid/lmms/actions/runs/46766762232)** (GitHub Actions artifact: `lmms-webassembly`).
+
+The downloaded artifact contains the browser build, including `lmms.html`, `lmms.js`, and `lmms.wasm`, plus the selected plugin files. Extract the archive and serve the directory through an HTTP(S) web server; opening `lmms.html` directly with `file://` is not supported.
+
+- [WebAssembly build workflow](https://github.com/bodriodroid/lmms/actions/workflows/wasm-build.yml)
+- [Source branch: `lmms-wasm-port`](https://github.com/bodriodroid/lmms/tree/lmms-wasm-port)
+- [Build details and logs](https://github.com/bodriodroid/lmms/actions/runs/46766762232)
+
+This is an experimental browser build. It is not yet a hosted, always-available web app, and browser compatibility and plugin/runtime behavior may still need testing. GitHub Actions artifacts are temporary and currently expire after 14 days.
+
 Building
 ---------
 
