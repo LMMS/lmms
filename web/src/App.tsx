@@ -49,7 +49,8 @@ export default function App() {
   const [selectedTrackId, setSelectedTrackId] = useState("lead");
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState("Audio engine stopped");
-  const [menuOpen, setMenuOpen] = useState<string | null>(null);\n  const [toolMode, setToolMode] = useState<"select" | "draw" | "erase">("select");
+  const [menuOpen, setMenuOpen] = useState<string | null>(null);
+  const [toolMode, setToolMode] = useState<"select" | "draw" | "erase">("select");
   const [browserTab, setBrowserTab] = useState("Instruments");
   const [savedProjects, setSavedProjects] = useState<Project[]>([]);
   const [midiNames, setMidiNames] = useState<string[]>([]);
@@ -148,7 +149,8 @@ export default function App() {
       stepRef.current = 0;
       nextTimeRef.current = audio.currentTime + 0.04;
       const snapshot = project;
-      const interval = 60 / snapshot.bpm / 4;\n      const hasSolo = snapshot.tracks.some(track => track.solo);
+      const interval = 60 / snapshot.bpm / 4;
+      const hasSolo = snapshot.tracks.some(track => track.solo);
       timer.current = window.setInterval(() => {
         while (nextTimeRef.current < audio.currentTime + 0.11) {
           const absoluteStep = stepRef.current;
