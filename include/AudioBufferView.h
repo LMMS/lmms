@@ -27,6 +27,7 @@
 #define LMMS_AUDIO_BUFFER_VIEW_H
 
 #include <cassert>
+#include <limits>
 #include <concepts>
 #include <ranges>
 #include <span>
@@ -43,6 +44,15 @@ inline constexpr auto DynamicChannelCount = static_cast<ch_cnt_t>(-1);
 
 
 namespace detail {
+
+// std::span uses size_t for its element count. LMMS keeps frame counts as
+// uint64_t for file/project compatibility, but wasm32 pointers and size_t are
+// 32-bit, so reject impossible spans and make the narrowing explicit.
+constexpr auto spanSize(f_cnt_t frames) noexcept -> std::size_t
+{
+	assert(frames <= std::numeric_limits<std::size_t>::max());
+	return static_cast<std::size_t>(frames);
+}
 
 // For buffer views with static channel count
 template<typename T, ch_cnt_t channelCount>
@@ -340,12 +350,16 @@ public:
 
 	constexpr auto dataSizeBytes() const noexcept -> std::size_t
 	{
-		return Base::channels() * this->m_frames * sizeof(T);
+		const auto frames = detail::spanSize(this->m_frames);
+		assert(Base::channels() == 0 || frames <= std::numeric_limits<std::size_t>::max() / Base::channels() / sizeof(T));
+		return Base::channels() * frames * sizeof(T);
 	}
 
 	constexpr auto dataView() noexcept -> std::span<T>
 	{
-		return std::span<T>{this->m_data, this->m_frames * Base::channels()};
+		const auto frames = detail::spanSize(this->m_frames);
+		assert(Base::channels() == 0 || frames <= std::numeric_limits<std::size_t>::max() / Base::channels());
+		return std::span<T>{this->m_data, frames * Base::channels()};
 	}
 
 	//! @return the sample at the given channel and frame indicies
@@ -446,13 +460,13 @@ public:
 	auto asSampleFrames() noexcept -> std::span<SampleFrame>
 		requires (std::is_same_v<T, float> && channelCount == 2)
 	{
-		return {reinterpret_cast<SampleFrame*>(this->m_data), this->m_frames};
+		return {reinterpret_cast<SampleFrame*>(this->m_data), detail::spanSize(this->m_frames)};
 	}
 
 	auto asSampleFrames() const noexcept -> std::span<const SampleFrame>
 		requires (std::is_same_v<T, const float> && channelCount == 2)
 	{
-		return {reinterpret_cast<const SampleFrame*>(this->m_data), this->m_frames};
+		return {reinterpret_cast<const SampleFrame*>(this->m_data), detail::spanSize(this->m_frames)};
 	}
 
 	//! Use to distinguish between `InterleavedBufferView` and `PlanarBufferView` when using `AudioBufferView`
@@ -460,8 +474,10 @@ public:
 };
 
 // Check that the std::span-like space optimization works
-static_assert(sizeof(InterleavedBufferView<float>) > sizeof(InterleavedBufferView<float, 2>));
-static_assert(sizeof(InterleavedBufferView<float, 2>) == sizeof(void*) + sizeof(f_cnt_t));
+static_assert(sizeof(void*) != sizeof(f_cnt_t) ||
+	              sizeof(InterleavedBufferView<float>) > sizeof(InterleavedBufferView<float, 2>));
+static_assert(sizeof(void*) != sizeof(f_cnt_t) ||
+	              sizeof(InterleavedBufferView<float, 2>) == sizeof(void*) + sizeof(f_cnt_t));
 
 // Deduction guides
 InterleavedBufferView(const SampleFrame*, f_cnt_t) -> InterleavedBufferView<const float, 2>;
@@ -520,14 +536,14 @@ public:
 	//! @return the buffer of the given channel
 	constexpr auto buffer(ch_cnt_t channel) const noexcept -> std::span<T>
 	{
-		return {bufferPtr(channel), this->m_frames};
+		return {bufferPtr(channel), detail::spanSize(this->m_frames)};
 	}
 
 	//! @return the buffer of the given channel
 	template<ch_cnt_t channel> requires (channelCount != DynamicChannelCount)
 	constexpr auto buffer() const noexcept -> std::span<T>
 	{
-		return {bufferPtr<channel>(), this->m_frames};
+		return {bufferPtr<channel>(), detail::spanSize(this->m_frames)};
 	}
 
 	/**
@@ -567,8 +583,10 @@ public:
 };
 
 // Check that the std::span-like space optimization works
-static_assert(sizeof(PlanarBufferView<float>) > sizeof(PlanarBufferView<float, 2>));
-static_assert(sizeof(PlanarBufferView<float, 2>) == sizeof(void**) + sizeof(f_cnt_t));
+static_assert(sizeof(void*) != sizeof(f_cnt_t) ||
+	              sizeof(PlanarBufferView<float>) > sizeof(PlanarBufferView<float, 2>));
+static_assert(sizeof(void*) != sizeof(f_cnt_t) ||
+	              sizeof(PlanarBufferView<float, 2>) == sizeof(void**) + sizeof(f_cnt_t));
 
 
 //! Concept for any audio buffer view, interleaved or planar
