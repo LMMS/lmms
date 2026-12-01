@@ -435,9 +435,19 @@ QToolButton#knife-mode {
 	border-right: 1px solid #00000000;
 }
 
+QToolButton#set-proportional-snap {
+	image: url("resources:proportional_snap.svg");
+    width: 16;
+    height: 16;
+    padding: 6;
+	border-left: 1px solid #00000000;
+	border-right: 1px solid #00000000;
+}
+
 QToolButton#draw-mode:hover:checked,
 QToolButton#knife-mode:hover:checked,
-QToolButton#select-mode:hover:checked {
+QToolButton#select-mode:hover:checked,
+QToolButton#set-proportional-snap:hover:checked {
 	border: 2px solid #343840;
 	border-radius: 2px;
 	background: qlineargradient(spread:reflect, x1:0, y1:0, x2:0, y2:1, stop:0 #292d33, stop:1 #22262c);
@@ -446,18 +456,13 @@ QToolButton#select-mode:hover:checked {
 
 QToolButton#draw-mode:checked,
 QToolButton#knife-mode:checked,
-QToolButton#select-mode:checked {
+QToolButton#select-mode:checked,
+QToolButton#set-proportional-snap:checked {
 	border-top: 1px solid #1b1f22;
 	border-bottom: 1px solid #4a515e;
 	background: qlineargradient(spread:reflect, x1:0, y1:0, x2:0, y2:1, stop:0 #1b1f22, stop:1 #13161a);
 	background-image: url("resources:shadow_p.png");
     padding: 6px;
-}
-
-QToolButton#set-proportional-snap {
-	image: url("resources:proportional_snap.svg");
-    width: 24;
-    height: 24;
 }
 
 QToolButton#playButton {
