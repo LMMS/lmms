@@ -99,18 +99,18 @@ EffectSelectDialog::EffectSelectDialog(QWidget* parent)
 	favoritesHeader->setToolTip(tr("Favorites"));
 	m_sourceModel.setHorizontalHeaderItem(favoritesColumnIdx, favoritesHeader);
 	int row = 0;
-	for (EffectKeyList::ConstIterator it = m_effectKeys.begin(); it != m_effectKeys.end(); ++it)
+	for (const auto& key : m_effectKeys)
 	{
 		QString type;
 		QString name;
 		if (it->desc->subPluginFeatures)
 		{
-			name = it->displayName();
-			type = it->desc->displayName;
+			name = key.displayName();
+			type = key.desc->displayName;
 		}
 		else
 		{
-			name = it->desc->displayName;
+			name = key.desc->displayName;
 			type = "LMMS";
 		}
 		m_sourceModel.setItem(row, nameColumnIdx, new QStandardItem(name));

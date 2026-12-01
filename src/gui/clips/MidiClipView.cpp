@@ -288,23 +288,13 @@ void MidiClipView::mergeClips(QVector<ClipView*> clipvs)
 	track->saveJournallingState(false);
 
 	// Find the earliest position of all the selected ClipVs
-	const auto earliestClipV = std::min_element(clipvs.constBegin(), clipvs.constEnd(),
-		[](ClipView* a, ClipView* b)
-		{
-			return a->getClip()->startPosition() <
-				b->getClip()->startPosition();
-		}
-	);
+	const auto earliestClipV = std::ranges::min_element(clipvs, {},
+		[](ClipView* c) { return c->getClip()->startPosition(); });
 	const TimePos earliestPos = (*earliestClipV)->getClip()->startPosition();
 
 	// Find the latest position of all the selected ClipVs
-	const auto latestClipV = std::max_element(clipvs.constBegin(), clipvs.constEnd(),
-	[](ClipView* a, ClipView* b)
-	{
-		return a->getClip()->endPosition() <
-			b->getClip()->endPosition();
-	}
-	);
+	const auto latestClipV = std::ranges::max_element(clipvs, {},
+		[](ClipView* c) { return c->getClip()->endPosition(); });
 	const TimePos latestPos = (*latestClipV)->getClip()->endPosition();
 
 
@@ -496,9 +486,9 @@ void MidiClipView::mouseDoubleClickEvent(QMouseEvent *_me)
 void MidiClipView::wheelEvent(QWheelEvent * we)
 {
 	const auto pos = we->position().toPoint();
-	if(m_clip->m_clipType == MidiClip::Type::BeatClip &&
-				(fixedClips() || pixelsPerBar() >= 96) &&
-				pos.y() > height() - m_stepBtnOff.height())
+	const bool displayPattern = fixedClips() || (pixelsPerBar() >= 96 && m_legacySEPattern);
+	if (m_clip->m_clipType == MidiClip::Type::BeatClip && displayPattern
+		&& pos.y() > BeatStepButtonOffset && pos.y() < BeatStepButtonOffset + m_stepBtnOff.height())
 	{
 //	get the step number that was wheeled on and
 //	do calculations in floats to prevent rounding errors...

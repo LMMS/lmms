@@ -32,6 +32,8 @@
 #include <QLineEdit>
 #include <QScrollArea>
 
+#include <algorithm>
+
 #include "AudioEngine.h"
 #include "embed.h"
 #include "Engine.h"
@@ -240,7 +242,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 		m_printNoteLabels, SLOT(toggleNoteLabels(bool)), false);
 	addCheckBox(tr("Show fader ticks"), guiGroupBox, guiGroupLayout,
 		m_showFaderTicks, SLOT(toggleShowFaderTicks(bool)), false);
-	addCheckBox(tr("Enable compact track buttons"), guiGroupBox, guiGroupLayout,
+	addCheckBox(tr("Use compact track buttons by default"), guiGroupBox, guiGroupLayout,
 		m_compactTrackButtons, SLOT(toggleCompactTrackButtons(bool)), true);
 	addCheckBox(tr("Enable one instrument-track-window mode"), guiGroupBox, guiGroupLayout,
 		m_oneInstrumentTrackWindow, SLOT(toggleOneInstrumentTrackWindow(bool)), true);
@@ -586,7 +588,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 
 	auto setSampleRate = [this, sampleRateLabel](int sampleRate)
 	{	
-		const auto it = std::find(SUPPORTED_SAMPLERATES.begin(), SUPPORTED_SAMPLERATES.end(), sampleRate);
+		const auto it = std::ranges::find(SUPPORTED_SAMPLERATES, sampleRate);
 		const auto index = it == SUPPORTED_SAMPLERATES.end() ? 0 : std::distance(SUPPORTED_SAMPLERATES.begin(), it);
 
 		m_sampleRate = SUPPORTED_SAMPLERATES[index];

@@ -134,16 +134,11 @@ public:
 		auto rend() const { return m_peaks.rend(); }
 
 		//! @returns The number of peaks stored inside this thumbnail.
-		auto width() const -> f_cnt_t { return m_peaks.size(); }
+		auto size() const -> f_cnt_t { return m_peaks.size(); }
 
 	private:
 		std::vector<Peak> m_peaks;
 	};
-
-	/**
-	 * @brief Constructs an uninitialized, empty thumbnail cache.
-	 */
-	SampleThumbnailCache() = default;
 
 	/**
 	 * @brief Constructs a cache and populates its multi-resolution levels from a sample buffer.
@@ -153,12 +148,16 @@ public:
 
 	/**
 	 * @brief Get a thumbnail of the requested width.
+	 *
 	 * If no thumbnail of the requested width exists, the nearest larger thumbnail is returned.
+	 * If there are no thumbnails, @c nullptr is returned.
+	 *
 	 * @param width The requested thumbnail width.
 	 * @pre @a width is in the range [1, N] where N is the number of frames in the original buffer.
 	 * @note This function is not thread safe.
+	 * @returns @c nullptr when the associated buffer is empty.
 	 */
-	auto nearestThumbnailForWidth(f_cnt_t width) const -> const Thumbnail&;
+	auto nearestThumbnailForWidth(f_cnt_t width) const -> const Thumbnail*;
 
 	//! @returns The number of samples in the original audio buffer.
 	auto sampleCount() const -> f_cnt_t { return m_sampleCount; }
@@ -167,7 +166,7 @@ private:
 	// Thumbnails are to be in descending order (highest to lowest resolution, or longest to shortest width)
 	// These thumbnails are representative of the entire sample
 	std::vector<Thumbnail> m_thumbnails;
-	f_cnt_t m_sampleCount;
+	f_cnt_t m_sampleCount{};
 };
 
 } // namespace lmms
