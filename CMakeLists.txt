@@ -106,8 +106,12 @@ if(EMSCRIPTEN OR CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
 
 	set(FFTW3F_LIBRARIES fftw3f)
 	set(FFTW3F_INCLUDE_DIRS "${fftw3_SOURCE_DIR}/api" "${fftw3_BINARY_DIR}")
-	# Oscillator.h is included by plugin targets as well as lmmsobjs.
-	# Export FFTW headers at the project directory scope so every plugin can find fftw3.h.
+	# FFTW only declares its header for installed consumers. FetchContent builds
+	# need the source-tree API directory exported to every target that links FFTW.
+	target_include_directories(fftw3f INTERFACE
+		"$<BUILD_INTERFACE:${fftw3_SOURCE_DIR}/api>"
+	)
+	# Keep the path available to LMMS targets that include Oscillator.h directly.
 	include_directories(SYSTEM ${FFTW3F_INCLUDE_DIRS})
 	if(NOT TARGET SampleRate::samplerate OR NOT TARGET SndFile::sndfile OR NOT TARGET fftw3f)
 		message(FATAL_ERROR "The WebAssembly audio dependencies were not created.")
