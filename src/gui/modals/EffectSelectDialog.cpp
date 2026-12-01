@@ -103,7 +103,7 @@ EffectSelectDialog::EffectSelectDialog(QWidget* parent)
 	{
 		QString type;
 		QString name;
-		if (it->desc->subPluginFeatures)
+		if (key.desc->subPluginFeatures)
 		{
 			name = key.displayName();
 			type = key.desc->displayName;
