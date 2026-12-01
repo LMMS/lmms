@@ -33,11 +33,6 @@ jobs:
           submodules: false
           fetch-depth: 0
 
-      - name: Install build utilities
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build
-
       - name: Install matching Emscripten SDK
         uses: emscripten-core/setup-emsdk@v16
         with:
