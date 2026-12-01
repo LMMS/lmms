@@ -849,6 +849,11 @@ endif()
 FILE(REMOVE include/lmmsconfig.h)
 
 FILE(GLOB LMMS_INCLUDES "${CMAKE_SOURCE_DIR}/include/*.h")
+if(LMMS_BUILD_WASM)
+	# RemotePlugin owns a native QProcess and is not available in Qt WebAssembly.
+	# Exclude its header from the source list so AUTOMOC does not generate moc code.
+	list(FILTER LMMS_INCLUDES EXCLUDE REGEX "/RemotePlugin\\.h$")
+endif()
 LIST(SORT LMMS_INCLUDES)
 
 # Get list of all committers from git history, ordered by number of commits.
