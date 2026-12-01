@@ -48,6 +48,23 @@ if(TARGET SDL2::SDL2)
 	# Extract details for find_package_handle_standard_args
 	get_target_property(SDL2_LIBRARY SDL2::SDL2 LOCATION)
 	get_target_property(SDL2_INCLUDE_DIR SDL2::SDL2 INTERFACE_INCLUDE_DIRECTORIES)
+
+	# Emscripten's SDL2 port injects headers through -sUSE_SDL=2. Some
+	# Emscripten/Qt SDK combinations export a stale sysroot include path
+	# from SDL2Config.cmake; CMake rejects imported targets with missing paths.
+	if(EMSCRIPTEN)
+		set(_sdl2_valid_include_dirs "")
+		foreach(_sdl2_include_dir IN LISTS SDL2_INCLUDE_DIR)
+			if(IS_DIRECTORY "${_sdl2_include_dir}")
+				list(APPEND _sdl2_valid_include_dirs "${_sdl2_include_dir}")
+			endif()
+		endforeach()
+		set_property(TARGET SDL2::SDL2 PROPERTY
+			INTERFACE_INCLUDE_DIRECTORIES "${_sdl2_valid_include_dirs}")
+		unset(_sdl2_valid_include_dirs)
+		unset(_sdl2_include_dir)
+		return()
+	endif()
 else()
 	set(SDL2_SEARCH_PATHS
 		~/Library/Frameworks
