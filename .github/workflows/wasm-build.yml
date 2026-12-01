@@ -1,0 +1,119 @@
+name: Build original LMMS for WebAssembly
+
+on:
+  push:
+    branches:
+      - lmms-wasm-port
+    paths:
+      - "CMakeLists.txt"
+      - "cmake/**"
+      - "src/**"
+      - "plugins/**"
+      - "data/**"
+      - ".gitmodules"
+      - ".github/workflows/wasm-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lmms-wasm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wasm:
+    name: Compile LMMS Qt application to WebAssembly
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout LMMS source
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 0
+
+      - name: Install build utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+
+      - name: Install matching Emscripten SDK
+        uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: 3.1.56
+
+      - name: Install Qt for WebAssembly
+        id: install-qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.3
+          host: all_os
+          target: wasm
+          arch: wasm_singlethread
+          archives: qtbase qtsvg
+          install-deps: true
+
+      - name: Verify cross-compilation tools
+        shell: bash
+        run: |
+          set -euxo pipefail
+          emcc --version
+          em++ --version
+          cmake --version
+          ninja --version
+          test -x "$QT_ROOT_DIR/bin/qt-cmake"
+          "$QT_ROOT_DIR/bin/qt-cmake" --version
+
+      - name: Configure the original LMMS project
+        shell: bash
+        run: |
+          set -euxo pipefail
+          "$QT_ROOT_DIR/bin/qt-cmake" \
+            -S . \
+            -B build-wasm \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DLMMS_MINIMAL=ON \
+            -DWANT_QT6=ON \
+            -DWANT_SDL=ON
+
+      - name: Compile LMMS and its selected native plugins
+        run: cmake --build build-wasm --parallel 2
+
+      - name: Assemble browser build artifact
+        shell: bash
+        run: |
+          set -euxo pipefail
+          rm -rf lmms-wasm
+          mkdir -p lmms-wasm/lib/lmms
+
+          HTML="$(find build-wasm -type f -name 'lmms.html' -print -quit)"
+          test -n "$HTML"
+          RUNTIME_DIR="$(dirname "$HTML")"
+          cp -a "$RUNTIME_DIR"/. lmms-wasm/
+
+          if [ -d build-wasm/lib/lmms ]; then
+            cp -a build-wasm/lib/lmms/. lmms-wasm/lib/lmms/
+          fi
+
+          test -s lmms-wasm/lmms.html
+          test -s lmms-wasm/lmms.js
+          test -s lmms-wasm/lmms.wasm
+          find lmms-wasm -maxdepth 3 -type f -printf '%P %s bytes\n' | sort
+
+          cat > lmms-wasm/README.txt <<'EOF'
+          Original LMMS compiled for WebAssembly.
+          This build uses the LMMS C++/Qt application and its own audio engine.
+          Start with lmms.html from an HTTP(S) server; do not open it with file://.
+          WebAssembly build target: Qt 6.8.3 / Emscripten 3.1.56.
+          EOF
+
+      - name: Upload original LMMS WebAssembly build
+        uses: actions/upload-artifact@v4
+        with:
+          name: lmms-webassembly
+          path: lmms-wasm/
+          if-no-files-found: error
+          retention-days: 14
