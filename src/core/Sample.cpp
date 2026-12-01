@@ -113,7 +113,7 @@ bool Sample::play(SampleFrame* dst, PlaybackState* state, size_t numFrames, Loop
 		if (state->m_bufferView.empty())
 		{
 			const auto rendered = render(state->m_buffer.data(), state->m_buffer.size(), state, loop);
-			state->m_bufferView = {state->m_buffer.data(), rendered};
+			state->m_bufferView = {state->m_buffer.data(), static_cast<std::size_t>(rendered)};
 		}
  
 		const auto [inputFramesUsed, outputFramesGenerated] = state->m_resampler.process(
