@@ -187,6 +187,13 @@ export default function App() {
   }
 
   async function connectMidi() {
+    if (!engine.current) engine.current = new BrowserAudioEngine();
+    try {
+      await engine.current.start(project.tracks);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Audio engine could not initialize");
+      return;
+    }
     const request = (navigator as NavigatorWithMidi).requestMIDIAccess;
     if (!request) {
       setStatus("Web MIDI is not supported in this browser");
