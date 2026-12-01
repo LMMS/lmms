@@ -70,6 +70,19 @@ jobs:
           echo "QT6_DIR=$(dirname "$QT6_CONFIG")" >> "$GITHUB_ENV"
           echo "Qt6 CMake package: $QT6_CONFIG"
 
+      - name: Patch missing Qt WebAssembly CMake helper include
+        shell: bash
+        run: |
+          set -euxo pipefail
+          WASM_MACROS="$(find "$QT_ROOT_DIR" -name Qt6WasmMacros.cmake -print -quit)"
+          WASM_HELPERS="$(find "$QT_ROOT_DIR" -name QtPublicWasmToolchainHelpers.cmake -print -quit)"
+          test -n "$WASM_MACROS"
+          test -n "$WASM_HELPERS"
+          if ! grep -q "QtPublicWasmToolchainHelpers.cmake" "$WASM_MACROS"; then
+            sed -i "1i include(\"$WASM_HELPERS\")" "$WASM_MACROS"
+          fi
+          grep -n "QtPublicWasmToolchainHelpers.cmake" "$WASM_MACROS"
+
       - name: Configure the original LMMS project
         shell: bash
         run: |
