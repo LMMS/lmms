@@ -1,43 +1,41 @@
-# LMMS Web Port (experimental)
+# LMMS Web — experimental browser workstation
 
-This directory is an experimental browser-native implementation track for the `bodriodroid/lmms` fork.
+This web target lives in **this fork**, inside `web/`. It is an independent browser implementation track; it does not replace the desktop Qt application or claim to be a complete LMMS port.
 
-## Status
+## Try it
 
-This is **not yet a port of the complete LMMS application**. It is a first browser prototype used to validate the web interaction and audio path independently of the desktop Qt application.
+After GitHub Pages is enabled for this repository, the app is published at:
 
-## Architecture
+`https://bodriodroid.github.io/lmms/`
 
-- UI: semantic HTML, CSS, and JavaScript.
-- Audio: Web Audio API, started only after a user gesture.
-- Sequencing: browser-side step sequencer prototype.
-- Project interchange: JSON prototype format (not LMMS .mmp compatibility yet).
-- Future native core: evaluate compiling isolated, portable C++ engine components with Emscripten/WebAssembly.
+The deployment workflow is `.github/workflows/deploy-web.yml`. It publishes only the contents of `web/` from the `web-port-bootstrap` branch. The root desktop project and its existing build workflows are not used as the Pages artifact.
 
-## Why this is not a direct Qt build
+## Current browser features
 
-The current upstream tree is a C++20/Qt application with desktop-oriented audio backends and plugin integrations. The current build config also enables platform-specific systems such as ALSA, JACK, PulseAudio, PortAudio, VST, LV2, and SDL. A browser target needs explicit replacements for device I/O, filesystem access, threading, plugin loading, and GUI widgets. Simply adding an Emscripten flag would not produce a working browser DAW.
+- Responsive DAW-style workspace with Song Editor, Piano Roll, Beat + Bassline, and Mixer views.
+- Four-bar arrangement with per-track pattern clips.
+- Browser-native synth and drum voices through the Web Audio API.
+- Tempo, play/stop transport, mute/solo, channel level, and pan.
+- Piano Roll note drawing and removal; 16-step drum sequencer.
+- Native project save/open as `.lmmsw.json` and Standard MIDI export.
+- PWA manifest and service worker for a cached offline app shell after the first visit.
 
-## Prototype
+## Current limitations
 
-Open `index.html` from a local HTTP server (recommended) or a static host. Press **Start audio** once to unlock browser audio. The prototype currently provides:
+This is a useful web prototype, **not the full LMMS engine**. It does not yet load desktop `.mmp` projects, samples, SoundFonts, VST/LV2 plugins, or LMMS effect chains. The current browser voices are simple synthesizers. MIDI export contains note/tempo events for the current patterns; it is not audio rendering.
 
-- tempo control;
-- 16-step pattern grid;
-- play/stop transport;
-- basic synthesized kick, snare, and hat voices;
-- JSON project export/import.
+## Architecture and next milestones
 
-## Planned milestones
+1. Keep the browser UI and project model separate from desktop Qt widgets.
+2. Add sample loading, automation, richer piano-roll editing, and audio export.
+3. Define a compatibility layer and test real `.mmp` parsing before claiming project compatibility.
+4. Port only portable DSP components to WebAssembly/Emscripten after dependency and license review.
+5. Design a browser-safe plugin interface; desktop VST/LV2 binaries cannot run directly in a browser.
 
-1. Browser audio and sequencing proof of concept.
-2. Piano Roll, note events, velocity, and song arrangement model.
-3. Mixer graph, gain/pan, and native Web Audio effects.
-4. Sample loading and project persistence.
-5. Evaluate .mmp import/export compatibility.
-6. Selectively port portable C++ DSP modules to WASM.
-7. Define a browser-safe plugin ABI; desktop VST/LV2 binaries cannot run directly in a browser.
+## GitHub Pages setup
 
-## Licensing
+The workflow requires the repository's Pages source to be set to **GitHub Actions** in Settings → Pages. The GitHub connector can commit workflow files but does not expose the Pages administration setting. After selecting GitHub Actions once, pushes to `web-port-bootstrap` that touch `web/**` will deploy automatically. The workflow can also be started manually from the Actions tab.
 
-LMMS is GPL-2.0. Any distributed derivative work based on LMMS must comply with the applicable GPL obligations. Keep notices and attribution intact, mark modifications, and provide corresponding source when distributing binaries. Review each bundled dependency and plugin's own license before including it in a web build.
+## License
+
+The source project is GPL-2.0. Preserve the applicable license notices and review dependency licenses before distributing a derivative or bundled build.
