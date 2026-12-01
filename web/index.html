@@ -75,7 +75,7 @@ function schedule(){
  }
 }
 document.querySelector("#audio").onclick=async()=>{if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();status.textContent="Audio ready · "+ctx.sampleRate+" Hz"};
-document.querySelector("#play").onclick=async()=>{if(!ctx)document.querySelector("#audio").click();if(!ctx)return;await ctx.resume();if(playing)return;playing=true;step=0;nextTime=ctx.currentTime+.05;timer=setInterval(schedule,25);status.textContent="Playing"};
+document.querySelector("#play").onclick=async()=>{if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();status.textContent="Audio ready";if(playing)return;playing=true;step=0;nextTime=ctx.currentTime+.05;timer=setInterval(schedule,25);status.textContent="Playing"};
 document.querySelector("#stop").onclick=()=>{playing=false;clearInterval(timer);status.textContent=ctx?"Stopped":"Audio locked · press Start audio"};
 document.querySelector("#export").onclick=()=>{const data={format:"lmms-web-prototype",version:1,tempo:Number(tempo.value),tracks};const a=document.createElement("a"),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.href=url;a.download="lmms-web-project.json";a.click();URL.revokeObjectURL(url)};
 document.querySelector("#import").onclick=()=>document.querySelector("#file").click();
