@@ -27,7 +27,9 @@
 #include <QDesktopServices>
 #include <QDebug>
 #include <QDir>
+#if !defined(Q_OS_WASM)
 #include <QProcess>
+#endif
 #include <QString>
 #include <QRegularExpression>
 #include <QUrl>
@@ -42,7 +44,10 @@ const QString& FileRevealer::getDefaultFileManager()
 {
 	static std::optional<QString> fileManagerCache;
 	if (fileManagerCache.has_value()) { return fileManagerCache.value(); }
-#if defined(LMMS_BUILD_WIN32)
+#if defined(Q_OS_WASM)
+	// Browsers cannot launch native file-manager processes.
+	fileManagerCache = QString{};
+#elif defined(LMMS_BUILD_WIN32)
 	fileManagerCache = "explorer";
 #elif defined(LMMS_BUILD_APPLE)
 	fileManagerCache = "open";
@@ -108,9 +113,13 @@ const QString& FileRevealer::getDefaultFileManager()
 
 void FileRevealer::openDir(const QFileInfo item)
 {
+#if defined(Q_OS_WASM)
+	// Open through the browser's URL handling instead of spawning a process.
+	QDesktopServices::openUrl(QUrl::fromLocalFile(item.canonicalFilePath()));
+#else
 	QString nativePath = QDir::toNativeSeparators(item.canonicalFilePath());
-
 	QProcess::startDetached(getDefaultFileManager(), {nativePath});
+#endif
 }
 
 const QStringList& FileRevealer::getSelectCommand()
@@ -118,6 +127,12 @@ const QStringList& FileRevealer::getSelectCommand()
 	static std::optional<QStringList> selectCommandCache;
 
 	if (selectCommandCache.has_value()) { return selectCommandCache.value(); }
+
+#if defined(Q_OS_WASM)
+	s_canSelect = false;
+	selectCommandCache = QStringList{};
+	return selectCommandCache.value();
+#endif
 
 	static const std::map<QString, QStringList> argMap = {
 		{"open", {"-R"}},
@@ -172,12 +187,18 @@ void FileRevealer::reveal(const QFileInfo item)
 
 bool FileRevealer::supportsArg(const QString& command, const QString& arg)
 {
+#if defined(Q_OS_WASM)
+	Q_UNUSED(command);
+	Q_UNUSED(arg);
+	return false;
+#else
 	QProcess process;
 	process.start(command, {"--help"});
 	process.waitForFinished(3000);
 
 	QString output = process.readAllStandardOutput() + process.readAllStandardError();
 	return output.contains(arg);
+#endif
 }
 
 } // namespace lmms::gui
