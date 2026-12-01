@@ -52,23 +52,6 @@ jobs:
           archives: qtbase qtsvg
           install-deps: true
 
-      - name: Install ICU 73 runtime for Qt host tools
-        shell: bash
-        run: |
-          set -euxo pipefail
-          sudo apt-get update
-          sudo apt-get install -y rpm2cpio cpio
-          ICU_RPM="$RUNNER_TEMP/libicu73-73.2-1.fc40.x86_64.rpm"
-          ICU_RPM_BASE="https://dl.fedoraproject.org/pub/fedora/linux/releases/40/Everything/x86_64/os/Packages/l/"
-          ICU_RPM_NAME="libicu73-73.2-1.fc40.x86_64.rpm"
-          curl -fL --retry 3 "${ICU_RPM_BASE}${ICU_RPM_NAME}" -o "$ICU_RPM"
-          ICU_DIR="$RUNNER_TEMP/icu73"
-          mkdir -p "$ICU_DIR"
-          rpm2cpio "$ICU_RPM" | (cd "$ICU_DIR" && cpio -idm --quiet './usr/lib64/libicu*.so.73*')
-          test -s "$ICU_DIR/usr/lib64/libicui18n.so.73"
-          echo "QT_HOST_ICU_LIBDIR=$ICU_DIR/usr/lib64" >> "$GITHUB_ENV"
-          find "$ICU_DIR/usr/lib64" -maxdepth 1 -name 'libicu*.so.73*' -printf '%f\n' | sort
-
       - name: Verify cross-compilation tools
         shell: bash
         run: |
