@@ -99,11 +99,29 @@ jobs:
             -DWANT_QT6=ON \
             -DWANT_SDL=ON
 
+      - name: Build ICU 73.2 for Qt host tools
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ICU_PREFIX="$RUNNER_TEMP/icu73"
+          ICU_ARCHIVE="$RUNNER_TEMP/icu4c-73_2-src.tgz"
+          curl --fail --location --retry 3 \
+            https://github.com/unicode-org/icu/releases/download/release-73-2/icu4c-73_2-src.tgz \
+            --output "$ICU_ARCHIVE"
+          mkdir -p "$RUNNER_TEMP/icu73-src"
+          tar -xzf "$ICU_ARCHIVE" -C "$RUNNER_TEMP/icu73-src"
+          cd "$RUNNER_TEMP/icu73-src/icu/source"
+          ./runConfigureICU Linux --prefix="$ICU_PREFIX" --disable-tests --disable-samples
+          make -j2
+          make install
+          test -s "$ICU_PREFIX/lib/libicui18n.so.73"
+          test -s "$ICU_PREFIX/lib/libicuuc.so.73"
+          echo "LD_LIBRARY_PATH=$ICU_PREFIX/lib:$QT_HOST_PATH/lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+
       - name: Compile LMMS and its selected native plugins
         shell: bash
         run: |
           set -euxo pipefail
-          export LD_LIBRARY_PATH="$QT_HOST_PATH/lib:$QT_HOST_PATH/lib64:${LD_LIBRARY_PATH:-}"
           cmake --build build-wasm --parallel 2
 
       - name: Assemble browser build artifact
