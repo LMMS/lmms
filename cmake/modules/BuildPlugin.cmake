@@ -51,6 +51,15 @@ MACRO(BUILD_PLUGIN PLUGIN_NAME)
 
 	ADD_LIBRARY(${PLUGIN_NAME} ${PLUGIN_LINK} ${PLUGIN_SOURCES} ${plugin_MOC_out} ${RCC_OUT})
 
+	if(EMSCRIPTEN)
+		# Emscripten side modules preserve LMMS's existing dynamic plugin ABI.
+		target_link_options(${PLUGIN_NAME} PRIVATE "-sSIDE_MODULE=2")
+		set_target_properties(${PLUGIN_NAME} PROPERTIES
+			LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib/lmms"
+		)
+		set_property(GLOBAL APPEND PROPERTY LMMS_WASM_PLUGIN_TARGETS ${PLUGIN_NAME})
+	endif()
+
 	target_link_libraries("${PLUGIN_NAME}" lmms Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Xml)
 
 	INSTALL(TARGETS ${PLUGIN_NAME}
