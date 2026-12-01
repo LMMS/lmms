@@ -63,8 +63,12 @@ jobs:
           cmake --version
           ninja --version
           command -v emcmake
-          test -d "$QT_ROOT_DIR/lib/cmake/Qt6"
+          test -d "$QT_ROOT_DIR"
           test -d "$QT_HOST_PATH"
+          QT6_CONFIG="$(find "$QT_ROOT_DIR" -name Qt6Config.cmake -print -quit)"
+          test -n "$QT6_CONFIG"
+          echo "QT6_DIR=$(dirname "$QT6_CONFIG")" >> "$GITHUB_ENV"
+          echo "Qt6 CMake package: $QT6_CONFIG"
 
       - name: Configure the original LMMS project
         shell: bash
@@ -76,7 +80,9 @@ jobs:
             -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/usr/local \
-            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR;$QT_HOST_PATH" \
+            -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH \
+            -DQt6_DIR="$QT6_DIR" \
             -DQT_HOST_PATH="$QT_HOST_PATH" \
             -DLMMS_MINIMAL=ON \
             -DWANT_QT6=ON \
