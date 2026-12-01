@@ -47,6 +47,63 @@ if(MINGW AND CMAKE_VERSION VERSION_LESS "3.14.1")
 	set(CMAKE_NO_SYSTEM_FROM_IMPORTED TRUE)
 endif()
 
+# The WebAssembly preset must be active before PluginList chooses its default
+# plugin set. Qt 6 is required because Qt 5 has no supported WebAssembly target.
+if(EMSCRIPTEN OR CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
+	set(LMMS_MINIMAL ON CACHE BOOL "Build a minimal list of plug-ins" FORCE)
+	set(WANT_QT6 ON CACHE BOOL "Build with Qt 6" FORCE)
+
+	include(FetchContent)
+
+	# Build the two required audio libraries with the same Emscripten toolchain.
+	# Keep their optional codecs/tests disabled for the first browser target.
+	set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+	set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+	set(LIBSAMPLERATE_EXAMPLES OFF CACHE BOOL "" FORCE)
+	set(LIBSAMPLERATE_INSTALL OFF CACHE BOOL "" FORCE)
+	FetchContent_Declare(libsamplerate
+		URL https://github.com/libsndfile/libsamplerate/archive/refs/tags/0.2.2.tar.gz
+		DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+	)
+	FetchContent_MakeAvailable(libsamplerate)
+
+	set(ENABLE_EXTERNAL_LIBS OFF CACHE BOOL "" FORCE)
+	set(ENABLE_MPEG OFF CACHE BOOL "" FORCE)
+	set(BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+	set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+	set(ENABLE_CPACK OFF CACHE BOOL "" FORCE)
+	set(BUILD_REGTEST OFF CACHE BOOL "" FORCE)
+	FetchContent_Declare(libsndfile
+		URL https://github.com/libsndfile/libsndfile/archive/refs/tags/1.2.2.tar.gz
+		DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+	)
+	FetchContent_MakeAvailable(libsndfile)
+
+	# LMMS currently requests FFTW3 single precision unconditionally. Build that
+	# exact variant; SIMD and thread backends are not needed on wasm32.
+	set(ENABLE_FLOAT ON CACHE BOOL "" FORCE)
+	set(ENABLE_LONG_DOUBLE OFF CACHE BOOL "" FORCE)
+	set(ENABLE_QUAD_PRECISION OFF CACHE BOOL "" FORCE)
+	set(ENABLE_THREADS OFF CACHE BOOL "" FORCE)
+	set(ENABLE_OPENMP OFF CACHE BOOL "" FORCE)
+	set(ENABLE_SSE OFF CACHE BOOL "" FORCE)
+	set(ENABLE_SSE2 OFF CACHE BOOL "" FORCE)
+	set(ENABLE_AVX OFF CACHE BOOL "" FORCE)
+	set(ENABLE_AVX2 OFF CACHE BOOL "" FORCE)
+	set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+	FetchContent_Declare(fftw3
+		URL https://www.fftw.org/fftw-3.3.10.tar.gz
+		DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+	)
+	FetchContent_MakeAvailable(fftw3)
+
+	set(FFTW3F_LIBRARIES fftw3f)
+	set(FFTW3F_INCLUDE_DIRS "${fftw3_SOURCE_DIR}/api" "${fftw3_BINARY_DIR}")
+	if(NOT TARGET SampleRate::samplerate OR NOT TARGET SndFile::sndfile OR NOT TARGET fftw3f)
+		message(FATAL_ERROR "The WebAssembly audio dependencies were not created.")
+	endif()
+endif()
+
 INCLUDE(PluginList)
 INCLUDE(CheckSubmodules)
 INCLUDE(AddFileDependencies)
@@ -247,6 +304,36 @@ IF(LMMS_BUILD_OPENBSD)
 	SET(STATUS_VST_64 "<not supported on this platform>")
 ENDIF()
 
+if(LMMS_BUILD_WASM)
+	# The browser sandbox has no host audio/MIDI APIs. SDL2's Emscripten port
+	# supplies the Web Audio output path; host backends and native plugin hosts
+	# are not part of the wasm target.
+	set(WANT_ALSA OFF)
+	set(WANT_JACK OFF)
+	set(WANT_WEAKJACK OFF)
+	set(WANT_SNDIO OFF)
+	set(WANT_PORTAUDIO OFF)
+	set(WANT_PULSEAUDIO OFF)
+	set(WANT_WINMM OFF)
+	set(WANT_VST OFF)
+	set(WANT_VST_32 OFF)
+	set(WANT_VST_64 OFF)
+	set(WANT_LV2 OFF)
+	set(WANT_SUIL OFF)
+	set(WANT_CARLA OFF)
+	set(WANT_SF2 OFF)
+	set(WANT_GIG OFF)
+	set(WANT_STK OFF)
+	set(WANT_SID OFF)
+	set(WANT_MP3LAME OFF)
+	set(WANT_OGGVORBIS OFF)
+	set(WANT_SDL ON)
+
+	# Emscripten port flags must reach both compilation and final linking.
+	add_compile_options(-sUSE_SDL=2)
+	add_link_options(-sUSE_SDL=2)
+endif()
+
 SET(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 CHECK_INCLUDE_FILES(pthread.h LMMS_HAVE_PTHREAD_H)
@@ -307,14 +394,18 @@ IF(LMMS_BUILD_LINUX AND WANT_VST AND NOT WANT_QT6)
 ENDIF()
 
 # Resolve qmake to full path for use in packaging scripts
-get_target_property(QT_QMAKE_EXECUTABLE Qt${QT_VERSION_MAJOR}::qmake IMPORTED_LOCATION)
+if(TARGET Qt${QT_VERSION_MAJOR}::qmake)
+	get_target_property(QT_QMAKE_EXECUTABLE Qt${QT_VERSION_MAJOR}::qmake IMPORTED_LOCATION)
+endif()
 
-# Find the location of Qt translation files
-execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_TRANSLATIONS
-	OUTPUT_VARIABLE QT_TRANSLATIONS_DIR
-	OUTPUT_STRIP_TRAILING_WHITESPACE
-	ERROR_QUIET
-)
+# Find the location of Qt translation files when qmake is available.
+if(QT_QMAKE_EXECUTABLE)
+	execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_TRANSLATIONS
+		OUTPUT_VARIABLE QT_TRANSLATIONS_DIR
+		OUTPUT_STRIP_TRAILING_WHITESPACE
+		ERROR_QUIET
+	)
+endif()
 IF(EXISTS "${QT_TRANSLATIONS_DIR}")
 	MESSAGE("-- Found Qt translations in ${QT_TRANSLATIONS_DIR}")
 	ADD_DEFINITIONS("-DQT_TRANSLATIONS_DIR=\"${QT_TRANSLATIONS_DIR}\"")
@@ -324,7 +415,15 @@ FIND_PACKAGE(Qt${QT_VERSION_MAJOR}Test)
 SET(QT_QTTEST_LIBRARY Qt${QT_VERSION_MAJOR}::Test)
 
 # check for libsndfile
-FIND_PACKAGE(SndFile REQUIRED)
+if(LMMS_BUILD_WASM)
+	set(SNDFILE_FOUND TRUE)
+	set(SndFile_FOUND TRUE)
+	set(SndFile_VERSION 1.2.2)
+	set(SndFile_INCLUDE_DIRS "${libsndfile_SOURCE_DIR}/include")
+	set(STATUS_SNDFILE "Bundled for WebAssembly")
+else()
+	FIND_PACKAGE(SndFile REQUIRED)
+endif()
 IF(SNDFILE_FOUND)
 	IF(SndFile_VERSION VERSION_GREATER_EQUAL "1.1.0")
 		SET(LMMS_HAVE_SNDFILE_MP3 TRUE)
@@ -574,7 +673,9 @@ IF(WANT_JACK)
 ENDIF(WANT_JACK)
 
 # check for FFTW3F-library
-FIND_PACKAGE(FFTW COMPONENTS fftw3f REQUIRED)
+if(NOT LMMS_BUILD_WASM)
+	FIND_PACKAGE(FFTW COMPONENTS fftw3f REQUIRED)
+endif()
 
 # check for FLTK
 set(FLTK_SKIP_OPENGL TRUE)
@@ -694,7 +795,14 @@ else()
 endif()
 
 # check for libsamplerate
-FIND_PACKAGE(Samplerate 0.1.8 MODULE REQUIRED)
+if(LMMS_BUILD_WASM)
+	set(Samplerate_FOUND TRUE)
+	set(SampleRate_FOUND TRUE)
+	set(Samplerate_VERSION 0.2.2)
+	set(STATUS_SAMPLERATE "Bundled for WebAssembly")
+else()
+	FIND_PACKAGE(Samplerate 0.1.8 MODULE REQUIRED)
+endif()
 
 IF(NOT CMAKE_BUILD_TYPE)
 	message(STATUS "Setting build type to 'Release' as none was specified.")
@@ -834,7 +942,51 @@ include(CompileCache)
 ADD_SUBDIRECTORY(cmake)
 ADD_SUBDIRECTORY(src)
 ADD_SUBDIRECTORY(plugins)
-ADD_SUBDIRECTORY(tests)
+
+if(LMMS_BUILD_WASM)
+	get_property(LMMS_WASM_PLUGIN_TARGETS GLOBAL PROPERTY LMMS_WASM_PLUGIN_TARGETS)
+	set(_lmms_wasm_plugin_names "")
+	foreach(_plugin IN LISTS LMMS_WASM_PLUGIN_TARGETS)
+		string(APPEND _lmms_wasm_plugin_names "\"$<TARGET_FILE_NAME:${_plugin}>\",")
+	endforeach()
+	file(WRITE "${CMAKE_BINARY_DIR}/lmms-wasm-plugin-loader.js.in"
+		"var LMMS_WASM_PLUGIN_FILES = [${_lmms_wasm_plugin_names}];\n"
+		"Module.preRun = Module.preRun || [];\n"
+		"Module.preRun.push(function() {\n"
+		"  var files = LMMS_WASM_PLUGIN_FILES;\n"
+		"  var base = new URL('lib/lmms/', document.baseURI).href;\n"
+		"  try { FS.mkdir('/lib'); } catch (e) {}\n"
+		"  try { FS.mkdir('/lib/lmms'); } catch (e) {}\n"
+		"  files.forEach(function(name) {\n"
+		"    var dependency = 'lmms-plugin-' + name;\n"
+		"    Module.addRunDependency(dependency);\n"
+		"    fetch(base + encodeURIComponent(name)).then(function(response) {\n"
+		"      if (!response.ok) throw new Error('HTTP ' + response.status + ' loading ' + name);\n"
+		"      return response.arrayBuffer();\n"
+		"    }).then(function(buffer) { FS.writeFile('/lib/lmms/' + name, new Uint8Array(buffer)); })\n"
+		"      .catch(function(error) { console.error(error); })\n"
+		"      .finally(function() { Module.removeRunDependency(dependency); });\n"
+		"  });\n"
+		"});\n")
+	file(GENERATE
+		OUTPUT "${CMAKE_BINARY_DIR}/lmms-wasm-plugin-loader.js"
+		INPUT "${CMAKE_BINARY_DIR}/lmms-wasm-plugin-loader.js.in"
+	)
+	if(TARGET lmms)
+		target_link_options(lmms PRIVATE
+			"-sMAIN_MODULE=2"
+			"-sALLOW_MEMORY_GROWTH=1"
+			"-sFORCE_FILESYSTEM=1"
+			"-sEXIT_RUNTIME=1"
+			"SHELL:--pre-js ${CMAKE_BINARY_DIR}/lmms-wasm-plugin-loader.js"
+			"SHELL:--preload-file ${CMAKE_SOURCE_DIR}/data@/usr/local/share/lmms"
+		)
+	endif()
+endif()
+
+if(NOT LMMS_BUILD_WASM)
+	ADD_SUBDIRECTORY(tests)
+endif()
 ADD_SUBDIRECTORY(data)
 
 # install tasks
