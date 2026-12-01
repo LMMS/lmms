@@ -58,6 +58,10 @@ if(EMSCRIPTEN OR CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
 	# Build the two required audio libraries with the same Emscripten toolchain.
 	# Keep their optional codecs/tests disabled for the first browser target.
 	set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+	# All static dependencies linked into the Emscripten MAIN_MODULE must use PIC.
+	# Set this before FetchContent creates their targets so CMake compiles C and C++
+	# objects with position-independent relocations (required by wasm-ld).
+	set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 	set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 	set(LIBSAMPLERATE_EXAMPLES OFF CACHE BOOL "" FORCE)
 	set(LIBSAMPLERATE_INSTALL OFF CACHE BOOL "" FORCE)
