@@ -26,6 +26,8 @@
 
 #include <random>
 #include <stdexcept>
+#include <unordered_map>
+#include <vector>
 #include <system_error>
 #include <utility>
 
@@ -176,9 +178,6 @@ private:
 
 // WebAssembly builds use a process-local backing store. The current browser
 // target is single-threaded and cannot use POSIX or Windows shared memory.
-#include <unordered_map>
-#include <vector>
-
 class SharedMemoryImpl
 {
 	struct Storage
