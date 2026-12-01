@@ -25,6 +25,7 @@
 #include "SharedMemory.h"
 
 #include <random>
+#include <stdexcept>
 #include <system_error>
 #include <utility>
 
@@ -41,6 +42,8 @@
 #	include <fcntl.h>
 #elif defined(LMMS_BUILD_WIN32)
 #	include <windows.h>
+#elif defined(__EMSCRIPTEN__)
+// The browser target uses the in-memory implementation below.
 #else
 #	error "No shared memory implementation available"
 #endif
@@ -167,6 +170,64 @@ private:
 	std::size_t m_arraySize = 0; // non-zero if it's an array
 	void* m_mapping = nullptr;
 	ShmObject m_object;
+};
+
+#elif defined(__EMSCRIPTEN__)
+
+// WebAssembly builds use a process-local backing store. The current browser
+// target is single-threaded and cannot use POSIX or Windows shared memory.
+#include <unordered_map>
+#include <vector>
+
+class SharedMemoryImpl
+{
+	struct Storage
+	{
+		std::vector<std::byte> data;
+		std::size_t arraySize = 0;
+	};
+
+	static auto registry() -> std::unordered_map<std::string, std::weak_ptr<Storage>>&
+	{
+		static std::unordered_map<std::string, std::weak_ptr<Storage>> instances;
+		return instances;
+	}
+
+public:
+	SharedMemoryImpl(const std::string& key, bool readOnly, bool isArray)
+	{
+		(void) readOnly;
+		const auto it = registry().find(key);
+		if (it == registry().end() || !(m_storage = it->second.lock()))
+		{
+			throw std::runtime_error{"SharedMemoryImpl: shared memory object not found"};
+		}
+		if (isArray) { m_arraySize = m_storage->arraySize; }
+	}
+
+	SharedMemoryImpl(const std::string& key, std::size_t size, bool readOnly, bool isArray)
+		: m_storage{std::make_shared<Storage>()}
+		, m_arraySize{isArray ? size : 0}
+	{
+		(void) readOnly;
+		if (registry().contains(key) && !registry()[key].expired())
+		{
+			throw std::runtime_error{"SharedMemoryImpl: shared memory object already exists"};
+		}
+		m_storage->data.resize(std::max(size, std::size_t{1}));
+		m_storage->arraySize = m_arraySize;
+		registry()[key] = m_storage;
+	}
+
+	SharedMemoryImpl(const SharedMemoryImpl&) = delete;
+	SharedMemoryImpl& operator=(const SharedMemoryImpl&) = delete;
+
+	auto get() const noexcept -> void* { return m_storage->data.data(); }
+	auto arraySize() const noexcept -> std::size_t { return m_arraySize; }
+
+private:
+	std::shared_ptr<Storage> m_storage;
+	std::size_t m_arraySize = 0;
 };
 
 #elif defined(LMMS_BUILD_WIN32)
