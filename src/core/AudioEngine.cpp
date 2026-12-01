@@ -333,7 +333,7 @@ std::span<const SampleFrame> AudioEngine::renderNextPeriod()
 	m_profiler.finishPeriod(outputSampleRate(), m_framesPerPeriod);
 	m_outputBufferReadIndex = 0;
 
-	return {m_outputBufferRead.get(), m_framesPerPeriod};
+	return {m_outputBufferRead.get(), static_cast<std::size_t>(m_framesPerPeriod)};
 }
 
 void AudioEngine::swapBuffers()
