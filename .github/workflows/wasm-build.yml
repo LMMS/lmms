@@ -16,6 +16,8 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: lmms-wasm-${{ github.ref }}
@@ -143,6 +145,8 @@ jobs:
           test -s lmms-wasm/lmms.html
           test -s lmms-wasm/lmms.js
           test -s lmms-wasm/lmms.wasm
+          # GitHub Pages serves index.html as the site entry point.
+          cp lmms-wasm/lmms.html lmms-wasm/index.html
           find lmms-wasm -maxdepth 3 -type f -printf '%P %s bytes\n' | sort
 
           cat > lmms-wasm/README.txt <<'EOF'
@@ -159,3 +163,16 @@ jobs:
           path: lmms-wasm/
           if-no-files-found: error
           retention-days: 14
+
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: lmms-wasm
+
+      - name: Deploy LMMS WebAssembly to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
