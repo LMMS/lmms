@@ -62,7 +62,7 @@ jobs:
           em++ --version
           cmake --version
           ninja --version
-          emcmake --version
+          command -v emcmake
           test -d "$QT_ROOT_DIR/lib/cmake/Qt6"
           test -d "$QT_HOST_PATH"
 
