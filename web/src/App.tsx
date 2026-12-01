@@ -43,6 +43,21 @@ function IconButton({ label, children, onClick, active = false }: {
   return <button className={`icon-button ${active ? "active" : ""}`} title={label} aria-label={label} onClick={onClick}>{children}</button>;
 }
 
+function getClipRuns(clips: boolean[]): Array<{start:number;length:number}> {
+  const runs: Array<{start:number;length:number}> = [];
+  let start = -1;
+  for (let i=0;i<24;i++) {
+    if (clips[i] && start < 0) start = i;
+    const isEnd = start >= 0 && (!clips[i] || i === 23);
+    if (isEnd) {
+      const end = clips[i] && i === 23 ? i + 1 : i;
+      runs.push({start,length:end-start});
+      start = -1;
+    }
+  }
+  return runs;
+}
+
 export default function App() {
   const [project, setProject] = useState<Project>(() => createDefaultProject());
   const [view, setView] = useState<ViewId>("song");
@@ -346,10 +361,23 @@ export default function App() {
             <div className="arrangement-scroll"><div className="arrangement">
               <div className="arr-ruler">{Array.from({length:24},(_,n)=><div key={n} className={n%4===0?"bar-start":""}>{n+1}</div>)}</div>
               {project.tracks.map(track=><div className="arr-track" key={track.id}>
-                <div className="arr-track-lane">
-                  {Array.from({length:24},(_,bar)=><button key={bar} className={`arr-clip-cell ${track.clips[bar]?"filled":""} ${bar%4===0?"bar-start":""}`} title={`${track.name} · bar ${bar+1}`}
-                    onClick={()=>updateTrack(track.id,{clips:Array.from({length:24},(_,i)=>i===bar?(toolMode==="draw"?true:toolMode==="erase"?false:!Boolean(track.clips[i])):Boolean(track.clips[i]))})}>
-                    {track.clips[bar] && <span className="clip-pattern">{Array.from({length:9},(_,n)=><i key={n} style={{height:`${20+((bar*13+n*17+track.name.length*5)%72)}%`}} />)}</span>}
+                <div className="arr-track-lane" onClick={e=>{
+                  if(e.target!==e.currentTarget)return;
+                  const rect=e.currentTarget.getBoundingClientRect();
+                  const bar=Math.max(0,Math.min(23,Math.floor((e.clientX-rect.left)/rect.width*24)));
+                  updateTrack(track.id,{clips:Array.from({length:24},(_,i)=>i===bar?(toolMode==="erase"?false:toolMode==="draw"?true:!Boolean(track.clips[i])):Boolean(track.clips[i]))});
+                }}>
+                  {getClipRuns(track.clips).map(run=><button key={run.start} className="arr-clip-group"
+                    style={{gridColumn:`${run.start+1} / span ${run.length}`}}
+                    title={`${track.name} · bars ${run.start+1}–${run.start+run.length}`}
+                    onClick={e=>{
+                      e.stopPropagation();
+                      const rect=e.currentTarget.getBoundingClientRect();
+                      const offset=Math.max(0,Math.min(0.999,(e.clientX-rect.left)/rect.width));
+                      const bar=run.start+Math.floor(offset*run.length);
+                      updateTrack(track.id,{clips:Array.from({length:24},(_,i)=>i===bar?(toolMode==="draw"?true:false):Boolean(track.clips[i]))});
+                    }}>
+                    <span className="clip-pattern">{Array.from({length:Math.min(run.length*9,72)},(_,n)=><i key={n} style={{height:`${20+((run.start*13+n*17+track.name.length*5)%72)}%`}} />)}</span>
                   </button>)}
                 </div>
               </div>)}
