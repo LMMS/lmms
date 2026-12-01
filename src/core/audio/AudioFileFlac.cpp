@@ -73,9 +73,6 @@ bool AudioFileFlac::startEncoding()
 			break;
 	}
 
-	double compression = getOutputSettings().getCompressionLevel();
-	sf_command(m_sf, SFC_SET_COMPRESSION_LEVEL, &compression, sizeof(double));
-
 #ifdef LMMS_BUILD_WIN32
 	m_sf = sf_wchar_open(
 		outputFile().toStdWString().c_str(),
@@ -92,13 +89,16 @@ bool AudioFileFlac::startEncoding()
 
 	if (!m_sf) { return false; }
 
-	sf_command(m_sf, SFC_SET_CLIPPING, nullptr, SF_TRUE);
-	sf_set_string(m_sf, SF_STR_SOFTWARE, "LMMS");
+	double compression = getOutputSettings().getCompressionLevel();
+	sf_command(static_cast<SNDFILE*>(m_sf), SFC_SET_COMPRESSION_LEVEL, &compression, sizeof(double));
+	sf_command(static_cast<SNDFILE*>(m_sf), SFC_SET_CLIPPING, nullptr, SF_TRUE);
+
+	sf_set_string(static_cast<SNDFILE*>(m_sf), SF_STR_SOFTWARE, "LMMS");
 
 	return true;
 }
 
-void AudioFileFlac::writeBuffer(const SampleFrame* _ab, const f_cnt_t frames)
+void AudioFileFlac::writeBuffer(const SampleFrame* buffer, const f_cnt_t frames)
 {
 	OutputSettings::BitDepth depth = getOutputSettings().getBitDepth();
 
@@ -110,16 +110,16 @@ void AudioFileFlac::writeBuffer(const SampleFrame* _ab, const f_cnt_t frames)
 		{
 			for (ch_cnt_t channel = 0; channel < channels; ++channel)
 			{
-				buf[frame * channels + channel] = _ab[frame][channel];
+				buf[frame * channels + channel] = buffer[frame][channel];
 			}
 		}
-		sf_writef_float(m_sf, static_cast<float*>(buf.data()), frames);
+		sf_writef_float(static_cast<SNDFILE*>(m_sf), static_cast<float*>(buf.data()), frames);
 	}
 	else // integer PCM encoding
 	{
 		auto buf = std::vector<int_sample_t>(frames * channels());
-		toInt16leInterleaved(std::span{_ab, frames}, buf);
-		sf_writef_short(m_sf, buf.data(), frames);
+		toInt16leInterleaved(std::span{buffer, frames}, buf);
+		sf_writef_short(static_cast<SNDFILE*>(m_sf), buf.data(), frames);
 	}
 }
 
@@ -127,8 +127,8 @@ void AudioFileFlac::finishEncoding()
 {
 	if (m_sf)
 	{
-		sf_write_sync(m_sf);
-		sf_close(m_sf);
+		sf_write_sync(static_cast<SNDFILE*>(m_sf));
+		sf_close(static_cast<SNDFILE*>(m_sf));
 	}
 }
 
