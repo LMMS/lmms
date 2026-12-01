@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { BrowserAudioEngine } from "./lib/audio";
 import { deleteProject, getProjects, saveProject } from "./lib/projectStore";
 import { createDefaultProject, noteName, type Project, type Track, type ViewId } from "./types";
@@ -37,7 +38,7 @@ function defaultTrack(name: string, kind: "instrument" | "drums", color: string)
   };
 }
 function IconButton({ label, children, onClick, active = false }: {
-  label: string; children: React.ReactNode; onClick: () => void; active?: boolean;
+  label: string; children: ReactNode; onClick: () => void; active?: boolean;
 }) {
   return <button className={`icon-button ${active ? "active" : ""}`} title={label} aria-label={label} onClick={onClick}>{children}</button>;
 }
@@ -312,7 +313,7 @@ export default function App() {
               <div className="arr-ruler"><div className="track-name-head">TRACK</div>{[1,2,3,4,5,6,7,8].map(n=><div key={n}>{n}</div>)}</div>
               {project.tracks.map(track => <div className="arr-track" key={track.id}>
                 <button className={`arr-track-name ${selectedTrackId===track.id?"selected":""}`} onClick={() => setSelectedTrackId(track.id)}><i style={{background:track.color}} />{track.name}<small>{track.kind==="drums"?"BB":"INS"}</small></button>
-                <div className="arr-clips">{Array.from({length:8},(_,i)=><button key={i} className={`arr-clip ${track.clips[i%4]?"filled":""}`} style={{"--clip-color":track.color} as React.CSSProperties} onClick={() => updateTrack(track.id,{clips:track.clips.map((v,j)=>j===i%4?!v:v)})}>{track.clips[i%4]?(track.kind==="drums"?"Beat":"Pattern"):""}</button>)}</div>
+                <div className="arr-clips">{Array.from({length:8},(_,i)=><button key={i} className={`arr-clip ${track.clips[i%4]?"filled":""}`} style={{"--clip-color":track.color} as CSSProperties} onClick={() => updateTrack(track.id,{clips:track.clips.map((v,j)=>j===i%4?!v:v)})}>{track.clips[i%4]?(track.kind==="drums"?"Beat":"Pattern"):""}</button>)}</div>
               </div>)}
               <div className="arr-track add-track-row"><button onClick={() => addInstrument("TripleOscillator")}>＋ Add instrument track</button><button onClick={() => {const t=defaultTrack("Beat/Bassline","drums",TRACK_COLORS[2]);setProject(p=>({...p,tracks:[...p.tracks,t]}));setSelectedTrackId(t.id);}}>＋ Add beat track</button></div>
             </div></div>
