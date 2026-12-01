@@ -994,6 +994,11 @@ if(LMMS_BUILD_WASM)
 	)
 	if(TARGET lmms)
 		target_link_options(lmms PRIVATE
+			# Use Emscripten's standard HTML bootstrap. Qt's wasm toolchain adds
+			# MODULARIZE=1 and a custom EXPORT_NAME, but the default shell.html
+			# cannot bootstrap that custom factory name.
+			"-sMODULARIZE=0"
+			"-sEXPORT_NAME=Module"
 			"-sMAIN_MODULE=2"
 			"-sALLOW_MEMORY_GROWTH=1"
 			"-sFORCE_FILESYSTEM=1"
