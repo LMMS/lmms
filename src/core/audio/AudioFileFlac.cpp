@@ -52,8 +52,8 @@ AudioFileFlac::~AudioFileFlac()
 bool AudioFileFlac::startEncoding()
 {
 	auto info = SF_INFO {
-		.frames     = audioEngine()->framesPerPeriod(),
-		.samplerate = sampleRate(),
+		.frames     = static_cast<sf_count_t>(audioEngine()->framesPerPeriod()),
+		.samplerate = static_cast<int>(sampleRate()),
 		.channels   = channels(),
 		.format     = SF_FORMAT_FLAC,
 		.sections   = 1,
