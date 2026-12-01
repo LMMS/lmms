@@ -24,19 +24,20 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Validate web app files
-        run: |
-          test -s web/index.html
-          test -s web/styles.css
-          test -s web/app.js
-          test -s web/manifest.webmanifest
-          test -s web/sw.js
-          test -s web/icon.svg
-          node --check web/app.js
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install web dependencies
+        working-directory: web
+        run: npm install
+      - name: Type-check and build Vite app
+        working-directory: web
+        run: npm run build
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: web/dist
 
   deploy:
     environment:
