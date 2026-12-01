@@ -1,41 +1,58 @@
-# LMMS Web — experimental browser workstation
+# LMMS Web — browser workstation
 
-This web target lives in **this fork**, inside `web/`. It is an independent browser implementation track; it does not replace the desktop Qt application or claim to be a complete LMMS port.
+This is the web implementation inside **this fork**: `bodriodroid/lmms`. The goal is an LMMS-style browser DAW interface with a separate web runtime, while the original desktop Qt project remains intact.
 
-## Try it
+## Stack
 
-After GitHub Pages is enabled for this repository, the app is published at:
+- **Vite + React + TypeScript** — application shell, UI components, development server, and production bundling.
+- **Tailwind CSS v4** — utility styling, alongside a desktop-inspired LMMS theme.
+- **Web Audio API + AudioWorklet** — browser audio graph and low-latency instrument voice processing on the audio rendering thread.
+- **IndexedDB** — local project database; sessions remain in the user's browser.
+- **Web MIDI API** — optional MIDI input devices where the browser supports the API and the user grants permission.
+- **GitHub Pages + GitHub Actions** — build `web/` and publish the generated `web/dist/` directory.
 
-`https://bodriodroid.github.io/lmms/`
+## UI
 
-The deployment workflow is `.github/workflows/deploy-web.yml`. It publishes only the contents of `web/` from the `web-port-bootstrap` branch. The root desktop project and its existing build workflows are not used as the Pages artifact.
+The interface follows the familiar LMMS workstation organization: application menus and transport at the top, instrument/preset/project browser on the left, and central Song Editor, Beat+Bassline, Piano Roll, and FX Mixer work areas. The web UI uses its own CSS and original icon treatment; it does not copy desktop binary resources.
 
-## Current browser features
+## Current features
 
-- Responsive DAW-style workspace with Song Editor, Piano Roll, Beat + Bassline, and Mixer views.
-- Four-bar arrangement with per-track pattern clips.
-- Browser-native synth and drum voices through the Web Audio API.
-- Tempo, play/stop transport, mute/solo, channel level, and pan.
-- Piano Roll note drawing and removal; 16-step drum sequencer.
-- Native project save/open as `.lmmsw.json` and Standard MIDI export.
-- PWA manifest and service worker for a cached offline app shell after the first visit.
+- Song Editor with four-bar clip toggles.
+- Piano Roll: add/remove notes by clicking pitch/time cells.
+- Beat+Bassline: 16-step kick, snare, and hi-hat lanes.
+- FX Mixer: per-track level, pan, and mute.
+- Web Audio playback with AudioWorklet synth voices.
+- IndexedDB save/load/delete for local projects.
+- JSON project import/export (`.lmmsw.json`).
+- Web MIDI input connection where supported.
+- Responsive layout for desktop and smaller screens.
+- PWA app shell caching after first successful load.
 
-## Current limitations
+## Limitations
 
-This is a useful web prototype, **not the full LMMS engine**. It does not yet load desktop `.mmp` projects, samples, SoundFonts, VST/LV2 plugins, or LMMS effect chains. The current browser voices are simple synthesizers. MIDI export contains note/tempo events for the current patterns; it is not audio rendering.
+This is still an experimental web workstation, not the complete LMMS desktop engine. It does not yet load desktop `.mmp` projects, samples, SoundFonts, VST/LV2 plugins, or native LMMS effect chains. Browser MIDI support varies by browser and device; Web MIDI also requires a secure context such as HTTPS. The current audio engine is a small browser-native synthesizer, not a WebAssembly port of the LMMS DSP engine.
 
-## Architecture and next milestones
+## Run locally
 
-1. Keep the browser UI and project model separate from desktop Qt widgets.
-2. Add sample loading, automation, richer piano-roll editing, and audio export.
-3. Define a compatibility layer and test real `.mmp` parsing before claiming project compatibility.
-4. Port only portable DSP components to WebAssembly/Emscripten after dependency and license review.
-5. Design a browser-safe plugin interface; desktop VST/LV2 binaries cannot run directly in a browser.
+Use Node.js 20.19+ (or a compatible newer release):
 
-## GitHub Pages setup
+```bash
+cd web
+npm install
+npm run dev
+```
 
-The workflow requires the repository's Pages source to be set to **GitHub Actions** in Settings → Pages. The GitHub connector can commit workflow files but does not expose the Pages administration setting. After selecting GitHub Actions once, pushes to `web-port-bootstrap` that touch `web/**` will deploy automatically. The workflow can also be started manually from the Actions tab.
+Production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+## GitHub Pages
+
+The workflow `.github/workflows/deploy-web.yml` builds the Vite app and uploads only `web/dist`. In the repository's **Settings → Pages**, set the Pages source to **GitHub Actions**. The workflow deploys from `web-port-bootstrap`; the expected project site is `https://bodriodroid.github.io/lmms/`.
 
 ## License
 
-The source project is GPL-2.0. Preserve the applicable license notices and review dependency licenses before distributing a derivative or bundled build.
+The source project is GPL-2.0. Preserve the applicable notices and review every dependency license before distributing a derivative or bundled build.
