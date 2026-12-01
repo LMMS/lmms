@@ -111,10 +111,16 @@ GENERATE_EXPORT_HEADER(lmmsobjs
 	BASE_NAME lmms
 )
 
-ADD_EXECUTABLE(lmms
-	core/main.cpp
-	"${WINRC}"
-)
+if(EMSCRIPTEN)
+	qt_add_executable(lmms MANUAL_FINALIZATION
+		core/main.cpp
+	)
+else()
+	ADD_EXECUTABLE(lmms
+		core/main.cpp
+		"${WINRC}"
+	)
+endif()
 TARGET_INCLUDE_DIRECTORIES(lmms
 	PUBLIC ${CMAKE_CURRENT_BINARY_DIR}
 )
@@ -213,3 +219,11 @@ IF(NOT WIN32 AND NOT LMMS_BUILD_APPLE)
 ENDIF()
 
 INSTALL(TARGETS lmms RUNTIME DESTINATION "${BIN_DIR}")
+
+if(EMSCRIPTEN)
+	set_target_properties(lmms PROPERTIES
+		QT_WASM_INITIAL_MEMORY "256MB"
+		SUFFIX ".html"
+	)
+	qt_finalize_executable(lmms)
+endif()
