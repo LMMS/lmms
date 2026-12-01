@@ -1,45 +1,16 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#12141b"><meta name="description" content="An experimental browser-based music workstation built in the bodriodroid/lmms project.">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
-<title>LMMS Web — Experimental Workstation</title><link rel="stylesheet" href="./styles.css">
-</head>
-<body>
-<header class="app-header">
- <div class="brand"><span class="brand-mark">♫</span><span>LMMS Web</span></div><span class="experimental">EXPERIMENTAL</span>
- <input id="project-name" class="project-name" aria-label="Project name" value="Untitled Session">
- <div class="header-spacer"></div><a class="top-link" href="https://github.com/bodriodroid/lmms/tree/web-port-bootstrap/web" target="_blank" rel="noopener">Source ↗</a>
-</header>
-<section class="transport">
- <button id="new-project" title="New project">＋ New</button><button id="open-project" title="Open project">Open</button><button id="save-project" title="Save project">Save</button><button id="export-midi" title="Export MIDI file">Export MIDI</button>
- <span style="width:1px;height:25px;background:#343d52;margin:0 4px"></span><button id="play" class="play">▶ Play</button><button id="stop">■ Stop</button>
- <label class="tempo-box">TEMPO <input id="bpm" type="number" min="40" max="240" value="120"> BPM</label>
- <span class="transport-status" id="transport-status">AUDIO LOCKED</span><input type="file" id="project-file" accept=".json,.lmmsw.json,application/json" hidden>
-</section>
-<div class="app">
- <aside class="sidebar">
-  <nav id="side-nav" class="sidebar-nav">
-   <div class="side-section-title">WORKSPACE</div>
-   <button class="side-btn active" data-view="song"><span class="side-icon">▦</span>Song Editor</button>
-   <button class="side-btn" data-view="piano"><span class="side-icon">▤</span>Piano Roll</button>
-   <button class="side-btn" data-view="beat"><span class="side-icon">▥</span>Beat + Bassline</button>
-   <button class="side-btn" data-view="mixer"><span class="side-icon">≋</span>Mixer</button>
-  </nav>
-  <section><div class="side-section-title">TRACKS</div><div id="track-list" class="track-list"></div></section>
-  <div class="sidebar-bottom">Browser audio engine<br>Web Audio API · MIDI export<br>Offline-ready PWA shell</div>
- </aside>
- <main class="workspace">
-  <div class="workspace-head"><div><h1 id="view-title">Song Editor</h1><p id="view-description">Arrange patterns across four bars.</p></div>
-   <nav id="tabs" class="view-tabs"><button class="tab active" data-view="song">Song</button><button class="tab" data-view="piano">Piano Roll</button><button class="tab" data-view="beat">Beat</button><button class="tab" data-view="mixer">Mixer</button></nav>
-  </div>
-  <section id="view-song" class="view active"><div class="panel"><div class="panel-head"><h2>ARRANGEMENT</h2><span class="panel-sub" id="position">BAR 1 · STEP 1</span></div><div id="arrangement" class="arrangement"></div></div><p class="footer-note">Click an empty bar to add a pattern. Click an active clip to remove it.</p></section>
-  <section id="view-piano" class="view"><div class="panel"><div class="panel-head"><h2>PIANO ROLL</h2><span id="piano-track-name" class="panel-sub">Lead Synth</span></div><div class="panel-body"><div class="piano-tools"><label class="hint">NOTE LENGTH <select id="note-length" class="select"><option value="1">1 step</option><option value="2" selected>2 steps</option><option value="4">4 steps</option><option value="8">8 steps</option></select></label><span class="hint">Click a cell to add a note. Click a note to remove it.</span></div><div class="piano-wrap"><div id="piano-keys" class="piano-keys"></div><div id="piano-roll" class="piano-roll"></div></div><div class="velocity-wrap"><div class="hint">NOTE VELOCITY · visual preview</div><div id="velocity-bars" class="velocity-bars"></div></div></div></div></section>
-  <section id="view-beat" class="view"><div class="panel"><div class="panel-head"><h2>16-STEP SEQUENCER</h2><span class="panel-sub">1 BAR · 4 BEATS</span></div><div class="panel-body" style="overflow:auto"><div id="beat-grid"></div><p class="hint" style="margin-top:16px">Toggle the pads to program kick, snare, and closed hi-hat. The pattern loops on every enabled arrangement bar.</p></div></div></section>
-  <section id="view-mixer" class="view"><div class="panel"><div class="panel-head"><h2>CHANNEL MIXER</h2><span class="panel-sub">LEVEL · PAN · MUTE</span></div><div class="panel-body"><div id="mixer" class="mixer"></div></div></div><p class="footer-note">Channel controls apply to live browser playback.</p></section>
-  <p class="footer-note">Experimental independent web implementation · not an official LMMS release · project format: .lmmsw.json</p>
- </main>
-</div>
-<script src="./app.js" defer></script>
-</body></html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#292b30" />
+    <meta name="description" content="LMMS Web — experimental browser workstation by bodriodroid." />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%icon.svg" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <title>LMMS Web · Experimental Workstation</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
