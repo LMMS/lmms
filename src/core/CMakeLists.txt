@@ -1,3 +1,7 @@
+if(NOT LMMS_BUILD_WASM)
+	set(LMMS_REMOTE_PLUGIN_SOURCE core/RemotePlugin.cpp)
+endif()
+
 set(LMMS_SRCS
 	${LMMS_SRCS}
 
@@ -64,7 +68,7 @@ set(LMMS_SRCS
 	core/ProjectJournal.cpp
 	core/ProjectRenderer.cpp
 	core/ProjectVersion.cpp
-	core/RemotePlugin.cpp
+	${LMMS_REMOTE_PLUGIN_SOURCE}
 	core/RenderManager.cpp
 	core/RingBuffer.cpp
 	core/Sample.cpp
