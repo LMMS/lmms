@@ -100,7 +100,11 @@ jobs:
             -DWANT_SDL=ON
 
       - name: Compile LMMS and its selected native plugins
-        run: cmake --build build-wasm --parallel 2
+        shell: bash
+        run: |
+          set -euxo pipefail
+          export LD_LIBRARY_PATH="$QT_HOST_PATH/lib:$QT_HOST_PATH/lib64:${LD_LIBRARY_PATH:-}"
+          cmake --build build-wasm --parallel 2
 
       - name: Assemble browser build artifact
         shell: bash
