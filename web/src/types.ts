@@ -39,7 +39,7 @@ export function createDefaultProject(): Project {
     tracks: [
       {
         id: "lead", name: "TripleOscillator", kind: "instrument", color: "#9eb5d8",
-        waveform: "sawtooth", volume: 0.72, pan: 0, muted: false, clips: [true,true,true,true],
+        waveform: "sawtooth", volume: 0.72, pan: 0, muted: false, clips: [true,true,true,true,false,false,false,false],
         notes: [
           {id:"l1",pitch:72,step:0,length:2,velocity:100},
           {id:"l2",pitch:76,step:4,length:2,velocity:92},
