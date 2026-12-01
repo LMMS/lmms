@@ -211,7 +211,7 @@ public:
 	//! @returns the buffer for the given channel
 	auto buffer(ch_cnt_t channel) const -> std::span<const float>
 	{
-		return {m_accessBuffer[channel], m_frames};
+		return {m_accessBuffer[channel], detail::spanSize(m_frames)};
 	}
 
 	//! @returns the buffer for the given channel
