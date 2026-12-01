@@ -33,7 +33,7 @@ function download(name: string, content: string, mime: string) {
 function defaultTrack(name: string, kind: "instrument" | "drums", color: string): Track {
   return {
     id: crypto.randomUUID(), name, kind, color, waveform: "sawtooth",
-    volume: 0.72, pan: 0, muted: false, clips: [true, false, false, false, false, false, false, false],
+    volume: 0.72, pan: 0, muted: false, solo: false, clips: Array.from({length:24}, (_, i) => i === 0),
     notes: [], drumPatterns: kind === "drums" ? [[0,8],[4,12],[2,6,10,14]] : []
   };
 }
@@ -49,7 +49,7 @@ export default function App() {
   const [selectedTrackId, setSelectedTrackId] = useState("lead");
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState("Audio engine stopped");
-  const [menuOpen, setMenuOpen] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState<string | null>(null);\n  const [toolMode, setToolMode] = useState<"select" | "draw" | "erase">("select");
   const [browserTab, setBrowserTab] = useState("Instruments");
   const [savedProjects, setSavedProjects] = useState<Project[]>([]);
   const [midiNames, setMidiNames] = useState<string[]>([]);
@@ -148,14 +148,14 @@ export default function App() {
       stepRef.current = 0;
       nextTimeRef.current = audio.currentTime + 0.04;
       const snapshot = project;
-      const interval = 60 / snapshot.bpm / 4;
+      const interval = 60 / snapshot.bpm / 4;\n      const hasSolo = snapshot.tracks.some(track => track.solo);
       timer.current = window.setInterval(() => {
         while (nextTimeRef.current < audio.currentTime + 0.11) {
           const absoluteStep = stepRef.current;
           const bar = Math.floor(absoluteStep / 16);
           const localStep = absoluteStep % 16;
           snapshot.tracks.forEach(track => {
-            if (!track.clips[bar] || track.muted) return;
+            if (!track.clips[bar] || track.muted || (hasSolo && !track.solo)) return;
             if (track.kind === "drums") {
               const patterns = track.drumPatterns;
               if (patterns[0]?.includes(localStep)) audio.note(track, 36, 116, interval * 0.8, nextTimeRef.current, "kick");
@@ -167,7 +167,7 @@ export default function App() {
               );
             }
           });
-          stepRef.current = (absoluteStep + 1) % 128;
+          stepRef.current = (absoluteStep + 1) % 384;
           nextTimeRef.current += interval;
         }
       }, 25);
@@ -285,55 +285,81 @@ export default function App() {
       </section>
 
       <div className="workspace flex-1 min-h-0">
-        <aside className="browser-panel">
-          <div className="panel-title"><span>▤</span> Browser <span className="panel-collapse">⌄</span></div>
-          <div className="browser-tabs">
-            {["Instruments","Presets","Projects"].map(tab => <button key={tab} className={browserTab===tab?"active":""} onClick={() => setBrowserTab(tab)}>{tab}</button>)}
-          </div>
-          {browserTab === "Instruments" && <div className="tree-list">
-            <div className="tree-heading">▾ FACTORY</div>
-            <button onClick={() => addInstrument("TripleOscillator","sawtooth")}>▸ Triple Oscillator</button>
-            <button onClick={() => addInstrument("LB302 Bass","triangle")}>▸ LB302</button>
-            <button onClick={() => addInstrument("BitInvader","square")}>▸ BitInvader</button>
-            <button onClick={() => addInstrument("Monstro","sine")}>▸ Monstro</button>
-            <div className="tree-heading">▾ DRUMS</div>
-            <button onClick={() => { const t=defaultTrack("Beat/Bassline", "drums", "#c5a36a"); setProject(p=>({...p,tracks:[...p.tracks,t]})); setSelectedTrackId(t.id); setView("beat"); }}>▸ Beat/Bassline</button>
-            <div className="tree-heading">▾ AUDIO</div><button onClick={() => setStatus("Sample browser is planned for the next milestone")}>▸ My Samples</button>
-          </div>}
-          {browserTab === "Presets" && <div className="tree-list"><div className="tree-heading">▾ USER PRESETS</div><button onClick={() => addInstrument("Soft Pad","sine")}>▸ Soft Pad</button><button onClick={() => addInstrument("Bright Lead","sawtooth")}>▸ Bright Lead</button><button onClick={() => addInstrument("Sub Bass","triangle")}>▸ Sub Bass</button></div>}
-          {browserTab === "Projects" && <div className="tree-list">
-            <div className="tree-heading">▾ SAVED LOCALLY</div>
-            {savedProjects.length===0 ? <p className="browser-empty">No saved projects yet.</p> : savedProjects.map(item => <div className="saved-project" key={item.id}><button onClick={() => { setProject(item); setSelectedTrackId(item.tracks[0]?.id??""); setStatus("Project opened from IndexedDB"); }}>{item.name}</button><button title="Delete saved project" onClick={async () => { await deleteProject(item.id); setSavedProjects(await getProjects()); }}>×</button></div>)}
-          </div>}
-          <div className="browser-footer">LOCAL WORKSPACE<br/>IndexedDB · {savedProjects.length} saved projects</div>
+        <aside className="vertical-tools" aria-label="Song tools">
+          {([["select","↖","Select clips"],["draw","✎","Draw clips"],["erase","⌫","Erase clips"]] as const).map(([mode,icon,label]) =>
+            <button key={mode} className={`vertical-tool ${toolMode===mode?"active":""}`} title={label} aria-label={label} aria-pressed={toolMode===mode} onClick={()=>setToolMode(mode)}>{icon}</button>
+          )}
+          <span className="tool-spacer" />
+          <button className="vertical-tool" title="Beat+Bassline" onClick={()=>setView("beat")}>▦</button>
+          <button className="vertical-tool" title="Piano Roll" onClick={()=>setView("piano")}>▤</button>
+          <button className="vertical-tool" title="FX Mixer" onClick={()=>setView("mixer")}>≋</button>
         </aside>
-
+        <aside className="browser-panel">
+          {view === "song" ? <>
+            <div className="panel-title"><span>▥</span> Track Controls <span className="panel-collapse">⌄</span></div>
+            <div className="track-list-ruler"><span>INSTRUMENT / TRACK</span><span>M</span><span>S</span><span>VOL</span><span>PAN</span></div>
+            <div className="track-sidebar-list">
+              {project.tracks.map(track=><div className={`track-sidebar-row ${selectedTrackId===track.id?"selected":""}`} key={track.id}>
+                <button className="track-gear" title={`Select ${track.name}`} onClick={()=>setSelectedTrackId(track.id)}>⚙</button>
+                <span className="track-led" style={{background:track.color}} />
+                <button className="track-sidebar-name" title={track.name} onClick={()=>setSelectedTrackId(track.id)}>{track.name}</button>
+                <button className={`track-state-button ${track.muted?"enabled":""}`} title="Mute track" aria-label={`Mute ${track.name}`} onClick={()=>updateTrack(track.id,{muted:!track.muted})}>M</button>
+                <button className={`track-state-button ${track.solo?"solo-enabled":""}`} title="Solo track" aria-label={`Solo ${track.name}`} onClick={()=>updateTrack(track.id,{solo:!track.solo})}>S</button>
+                <input className="track-mini-slider" aria-label={`${track.name} volume`} title={`Volume ${Math.round(track.volume*100)}%`} type="range" min="0" max="1" step="0.01" value={track.volume} onChange={e=>updateTrack(track.id,{volume:Number(e.target.value)})}/>
+                <input className="track-mini-pan" aria-label={`${track.name} pan`} title={`Pan ${Math.round(track.pan*100)}`} type="range" min="-1" max="1" step="0.05" value={track.pan} onChange={e=>updateTrack(track.id,{pan:Number(e.target.value)})}/>
+              </div>)}
+              <div className="track-add-row"><button onClick={()=>addInstrument("TripleOscillator")}>＋ Instrument</button><button onClick={()=>{const t=defaultTrack("Beat/Bassline","drums","#20b9a6");setProject(p=>({...p,tracks:[...p.tracks,t]}));setSelectedTrackId(t.id);}}>＋ Beat</button></div>
+            </div>
+            <div className="browser-footer">TRACKS: {project.tracks.length}<br/>M / S · VOLUME · PAN</div>
+          </> : <>
+            <div className="panel-title"><span>▤</span> Browser <span className="panel-collapse">⌄</span></div>
+            <div className="browser-tabs">
+              {["Instruments","Presets","Projects"].map(tab => <button key={tab} className={browserTab===tab?"active":""} onClick={() => setBrowserTab(tab)}>{tab}</button>)}
+            </div>
+            {browserTab === "Instruments" && <div className="tree-list">
+              <div className="tree-heading">▾ FACTORY</div>
+              <button onClick={() => addInstrument("TripleOscillator","sawtooth")}>▸ Triple Oscillator</button>
+              <button onClick={() => addInstrument("LB302 Bass","triangle")}>▸ LB302</button>
+              <button onClick={() => addInstrument("BitInvader","square")}>▸ BitInvader</button>
+              <button onClick={() => addInstrument("Monstro","sine")}>▸ Monstro</button>
+              <div className="tree-heading">▾ DRUMS</div>
+              <button onClick={() => { const t=defaultTrack("Beat/Bassline","drums","#c5a36a"); setProject(p=>({...p,tracks:[...p.tracks,t]})); setSelectedTrackId(t.id); setView("beat"); }}>▸ Beat/Bassline</button>
+              <div className="tree-heading">▾ AUDIO</div><button onClick={() => setStatus("Sample browser is planned for the next milestone")}>▸ My Samples</button>
+            </div>}
+            {browserTab === "Presets" && <div className="tree-list"><div className="tree-heading">▾ USER PRESETS</div><button onClick={() => addInstrument("Soft Pad","sine")}>▸ Soft Pad</button><button onClick={() => addInstrument("Bright Lead","sawtooth")}>▸ Bright Lead</button><button onClick={() => addInstrument("Sub Bass","triangle")}>▸ Sub Bass</button></div>}
+            {browserTab === "Projects" && <div className="tree-list">
+              <div className="tree-heading">▾ SAVED LOCALLY</div>
+              {savedProjects.length===0 ? <p className="browser-empty">No saved projects yet.</p> : savedProjects.map(item => <div className="saved-project" key={item.id}><button onClick={() => { setProject(item); setSelectedTrackId(item.tracks[0]?.id??""); setStatus("Project opened from IndexedDB"); }}>{item.name}</button><button title="Delete saved project" onClick={async () => { await deleteProject(item.id); setSavedProjects(await getProjects()); }}>×</button></div>)}
+            </div>}
+            <div className="browser-footer">LOCAL WORKSPACE<br/>IndexedDB · {savedProjects.length} saved projects</div>
+          </>}
+        </aside>
         <main className="editor-area">
-          <div className="editor-tabs">
+          <div className={`editor-tabs ${view==="song"?"song-tabs-hidden":""}`}>
             {VIEWS.map(item => <button key={item.id} onClick={() => setView(item.id)} className={view===item.id?"active":""}><span>{item.icon}</span>{item.label}</button>)}
             <span className="editor-tabs-spacer" /><span className="view-status">{midiReady ? `MIDI: ${midiNames.length} input(s)` : "Ready"}</span>
           </div>
-
-          {view === "song" && <section className="editor-window">
-            <div className="window-heading"><b>Song Editor</b><span>▣</span><span>⌄</span><span>×</span></div>
+          {view === "song" && <section className="editor-window song-window">
+            <div className="window-heading"><b>Song Editor</b><span className="song-toolbar-tools"><button title="Zoom out" onClick={()=>setStatus("Timeline zoom out is planned")}>−</button><button title="Zoom in" onClick={()=>setStatus("Timeline zoom in is planned")}>＋</button><button title="Fit song" onClick={()=>setStatus("Showing all 24 bars")}>□</button></span><span>▣</span><span>⌄</span><span>×</span></div>
             <div className="arrangement-scroll"><div className="arrangement">
-              <div className="arr-ruler"><div className="track-name-head">TRACK</div>{[1,2,3,4,5,6,7,8].map(n=><div key={n}>{n}</div>)}</div>
-              {project.tracks.map(track => <div className="arr-track" key={track.id}>
-                <button className={`arr-track-name ${selectedTrackId===track.id?"selected":""}`} onClick={() => setSelectedTrackId(track.id)}><i style={{background:track.color}} />{track.name}<small>{track.kind==="drums"?"BB":"INS"}</small></button>
-                <div className="arr-clips">{Array.from({length:8},(_,i)=><button key={i} className={`arr-clip ${track.clips[i]?"filled":""}`} style={{"--clip-color":track.color} as CSSProperties} onClick={() => updateTrack(track.id,{clips:track.clips.map((v,j)=>j===i?!v:v)})}>{track.clips[i]?(track.kind==="drums"?"Beat":"Pattern"):""}</button>)}</div>
+              <div className="arr-ruler">{Array.from({length:24},(_,n)=><div key={n} className={n%4===0?"bar-start":""}>{n+1}</div>)}</div>
+              {project.tracks.map(track=><div className="arr-track" key={track.id}>
+                <div className="arr-track-lane">
+                  {Array.from({length:24},(_,bar)=><button key={bar} className={`arr-clip-cell ${track.clips[bar]?"filled":""} ${bar%4===0?"bar-start":""}`} title={`${track.name} · bar ${bar+1}`}
+                    onClick={()=>updateTrack(track.id,{clips:Array.from({length:24},(_,i)=>i===bar?(toolMode==="draw"?true:toolMode==="erase"?false:!Boolean(track.clips[i])):Boolean(track.clips[i]))})}>
+                    {track.clips[bar] && <span className="clip-pattern">{Array.from({length:9},(_,n)=><i key={n} style={{height:`${20+((bar*13+n*17+track.name.length*5)%72)}%`}} />)}</span>}
+                  </button>)}
+                </div>
               </div>)}
-              <div className="arr-track add-track-row"><button onClick={() => addInstrument("TripleOscillator")}>＋ Add instrument track</button><button onClick={() => {const t=defaultTrack("Beat/Bassline","drums",TRACK_COLORS[2]);setProject(p=>({...p,tracks:[...p.tracks,t]}));setSelectedTrackId(t.id);}}>＋ Add beat track</button></div>
             </div></div>
-            <div className="editor-bottom-bar"><span>▦ Pattern arrangement</span><span>4/4</span><span>{project.tracks.length} tracks</span></div>
+            <div className="editor-bottom-bar"><span>▦ Song arrangement</span><span>4/4</span><span>{project.tracks.length} tracks</span><span>24 bars</span><span>{toolMode.toUpperCase()} TOOL</span></div>
           </section>}
-
           {view === "beat" && <section className="editor-window">
             <div className="window-heading"><b>Beat+Bassline Editor</b><span>▣</span><span>×</span></div>
             <div className="beat-editor">
               {!selectedTrack || selectedTrack.kind!=="drums" ? <p>Select a drum track in the browser or track list.</p> : ["Kick","Snare","Closed HiHat"].map((name,lane)=><div className="beat-lane" key={name}><button className="beat-lane-name" onClick={() => setSelectedTrackId(selectedTrack.id)}>{name}</button><div className="beat-steps">{Array.from({length:16},(_,step)=><button key={step} className={`beat-step ${selectedTrack.drumPatterns[lane]?.includes(step)?"on":""} ${step%4===0?"beat-major":""}`} onClick={() => toggleDrumStep(selectedTrack,lane,step)} aria-label={`${name} step ${step+1}`} />)}</div></div>)}
             </div>
           </section>}
-
           {view === "piano" && <section className="editor-window">
             <div className="window-heading"><b>Piano Roll</b><select aria-label="Selected instrument" value={selectedTrackId} onChange={e=>setSelectedTrackId(e.target.value)}>{instruments.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><span>×</span></div>
             {selectedTrack?.kind==="instrument" ? <div className="piano-scroll"><div className="piano-grid">
@@ -343,7 +369,6 @@ export default function App() {
               </div>)}</div>
             </div></div> : <div className="empty-editor">Choose an instrument track to edit notes.</div>}
           </section>}
-
           {view === "mixer" && <section className="editor-window">
             <div className="window-heading"><b>FX Mixer</b><span>▣</span><span>×</span></div>
             <div className="mixer-channels">{project.tracks.map((track,index)=><div className="mixer-channel" key={track.id}>
@@ -354,7 +379,6 @@ export default function App() {
               <small>FX CH {index+1}</small>
             </div>)}</div>
           </section>}
-
           <div className="status-bar"><span>● {playing?"PLAYING":"STOPPED"}</span><span>{project.name}</span><span>{project.bpm} BPM</span><span>Web Audio / AudioWorklet</span><span className="status-right">LMMS Web · Experimental</span></div>
         </main>
       </div>
