@@ -57,24 +57,24 @@ Effect::Effect(const Plugin::Descriptor* desc, Model* parent,
 	connect(&m_enabledModel, &BoolModel::dataChanged, [this] { onEnabledChanged(); });
 }
 
-void Effect::saveSettings(QDomDocument& doc, QDomElement& thisElement)
+void Effect::saveSettings(QDomDocument& doc, QDomElement& elem)
 {
-	m_enabledModel.saveSettings(doc, thisElement, "on");
-	m_wetDryModel.saveSettings(doc, thisElement, "wet");
-	m_autoQuitModel.saveSettings(doc, thisElement, "autoquit");
-	controls()->saveState(doc, thisElement);
+	m_enabledModel.saveSettings(doc, elem, "on");
+	m_wetDryModel.saveSettings(doc, elem, "wet");
+	m_autoQuitModel.saveSettings(doc, elem, "autoquit");
+	controls()->saveState(doc, elem);
 }
 
 
 
 
-void Effect::loadSettings(const QDomElement& thisElement)
+void Effect::loadSettings(const QDomElement& elem)
 {
-	m_enabledModel.loadSettings(thisElement, "on");
-	m_wetDryModel.loadSettings(thisElement, "wet");
-	m_autoQuitModel.loadSettings(thisElement, "autoquit");
+	m_enabledModel.loadSettings(elem, "on");
+	m_wetDryModel.loadSettings(elem, "wet");
+	m_autoQuitModel.loadSettings(elem, "autoquit");
 
-	QDomNode node = thisElement.firstChild();
+	QDomNode node = elem.firstChild();
 	while( !node.isNull() )
 	{
 		if( node.isElement() )
