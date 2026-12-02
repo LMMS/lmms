@@ -227,11 +227,12 @@ if(EMSCRIPTEN)
 	)
 	qt_finalize_executable(lmms)
 
-	# Qt 6.8 adds default Emscripten flags during qt_finalize_executable(),
-	# including MODULARIZE=0 and EXPORT_NAME=Module. Override those defaults
-	# afterwards: qtLoad() requires the generated modularized factory.
-	target_link_options(lmms PRIVATE
-		"-sMODULARIZE=1"
-		"-sEXPORT_NAME=lmms_entry"
+	# Qt 6.8 appends MODULARIZE=0 and EXPORT_NAME=Module through the
+	# legacy LINK_FLAGS property during finalization. target_link_options()
+	# is emitted before those flags, so its values lose. Append the overrides
+	# directly to LINK_FLAGS after finalization so they are the final Emscripten
+	# settings consumed by the linker and qtLoad() receives the factory.
+	set_property(TARGET lmms APPEND_STRING PROPERTY LINK_FLAGS
+		" -sMODULARIZE=1 -sEXPORT_NAME=lmms_entry"
 	)
 endif()
