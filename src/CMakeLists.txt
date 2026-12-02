@@ -221,17 +221,17 @@ ENDIF()
 INSTALL(TARGETS lmms RUNTIME DESTINATION "${BIN_DIR}")
 
 if(EMSCRIPTEN)
-	# Qt's qtLoad() API requires an Emscripten MODULARIZE factory. Export it
-	# explicitly so the browser shell can pass the factory to qtLoad().
-	# Without these flags the generated lmms.js auto-runs main() and does not
-	# expose the entry function expected by qtloader.js.
-	target_link_options(lmms PRIVATE
-		"-sMODULARIZE=1"
-		"-sEXPORT_NAME=lmms_entry"
-	)
 	set_target_properties(lmms PROPERTIES
 		QT_WASM_INITIAL_MEMORY "256MB"
 		SUFFIX ".html"
 	)
 	qt_finalize_executable(lmms)
+
+	# Qt 6.8 adds default Emscripten flags during qt_finalize_executable(),
+	# including MODULARIZE=0 and EXPORT_NAME=Module. Override those defaults
+	# afterwards: qtLoad() requires the generated modularized factory.
+	target_link_options(lmms PRIVATE
+		"-sMODULARIZE=1"
+		"-sEXPORT_NAME=lmms_entry"
+	)
 endif()
