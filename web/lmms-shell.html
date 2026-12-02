@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#17191f">
+  <title>LMMS WebAssembly</title>
+  <style>
+    html, body { width:100%; height:100%; margin:0; padding:0; overflow:hidden; background:#17191f; color:#e8eaf0; font:14px system-ui,sans-serif; }
+    #screen { width:100%; height:100%; min-height:100%; }
+    #status { position:fixed; inset:0; display:grid; place-items:center; padding:24px; text-align:center; box-sizing:border-box; }
+    #status[hidden] { display:none; }
+    #status-message { max-width:38rem; line-height:1.5; }
+  </style>
+</head>
+<body>
+  <div id="status"><div id="status-message">Loading LMMS WebAssembly…</div></div>
+  <div id="screen"></div>
+
+  <!-- Qt 6.8 requires qtLoad() to translate qt.containerElements into
+       Module.qtContainerElements before the Emscripten entry function runs. -->
+  <script src="lmms.js"></script>
+  <script src="qtloader.js"></script>
+  <script>
+    async function initLmms() {
+      const screen = document.getElementById("screen");
+      const status = document.getElementById("status");
+      const message = document.getElementById("status-message");
+
+      try {
+        if (typeof window.lmms_entry !== "function") {
+          throw new Error("The Emscripten entry function lmms_entry was not exported.");
+        }
+        await qtLoad({
+          qt: {
+            entryFunction: window.lmms_entry,
+            containerElements: [screen],
+            onLoaded: () => { status.hidden = true; },
+            onExit: (exitData) => {
+              status.hidden = false;
+              message.textContent = exitData.text
+                ? "LMMS stopped: " + exitData.text
+                : "LMMS exited" + (exitData.code !== undefined ? " (code " + exitData.code + ")" : ".");
+            }
+          }
+        });
+      } catch (error) {
+        console.error("LMMS WebAssembly startup failed:", error);
+        status.hidden = false;
+        message.textContent = "LMMS could not start: " + (error && error.message ? error.message : String(error));
+      }
+    }
+    window.addEventListener("load", initLmms, { once: true });
+  </script>
+</body>
+</html>
