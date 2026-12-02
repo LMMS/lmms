@@ -150,6 +150,16 @@ jobs:
             $(xargs < .github/workflows/deps-ubuntu-24.04-gcc.txt)
           sudo apt-get install -y --install-recommends \
             $(xargs < .github/workflows/deps-ubuntu-24.04-fltk.txt)
+      - name: Update vcpkg
+        run: |
+          # GitHub hasn't been updating the vcpkg commit for the runner image,
+          # but we need at least commit 4dbe875cd1a114846d6df38a5d2ccbfdc96d0277
+          # which fixes a mpg123 build error on arm64.
+          # TODO: Remove this once GitHub updates vcpkg.
+          cd "${VCPKG_INSTALLATION_ROOT}"
+          git fetch origin master
+          git checkout 9eec002df1cd109f8f104cd966a763daf9751489
+          ./bootstrap-vcpkg.sh
       - name: Cache vcpkg dependencies
         id: cache-deps
         uses: actions/cache@v6
