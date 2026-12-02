@@ -306,7 +306,9 @@ int main( int argc, char * * argv )
 	// register signal SIGFPE and signal handler
 	signal(SIGFPE, sigfpeHandler);
 #endif
+#if !defined(__EMSCRIPTEN__)
 	signal(SIGINT, gui::GuiApplication::sigintHandler);
+#endif
 
 #ifdef LMMS_BUILD_WIN32
 	// Don't touch redirected streams here
