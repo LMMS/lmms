@@ -234,8 +234,10 @@ inline float signedPowf(float v, float e)
 }
 
 
-//! @brief Scales @value from linear to logarithmic.
-//! Value should be within [0,1]
+//! @brief Scales @p value from linear to logarithmic.
+//! @param min The minimum possible value, after scaling
+//! @param max The maximum possible value, after scaling
+//! @param value A linear value. Should be within [0,1].
 inline float logToLinearScale(float min, float max, float value)
 {
 	using namespace std::numbers;
@@ -346,6 +348,25 @@ inline int numDigitsAsInt(float f)
 		else { break; }
 	}
 	return digits;
+}
+
+/**
+ * @brief Calculates the normalized position of a frame within an audio buffer.
+ *
+ * Maps a frame index in an audio buffer to a continuous value in the range [0, 1],
+ * representing the relative playback or timeline position.
+ *
+ * @param index The index within the buffer.
+ * 				This value is allowed to be equal to @a size, which maps to 1.
+ *
+ * @param size The number of audio frames in the buffer.
+ * @pre @a index is within the bounds [0, @a size]
+ * @returns The normalized position, or 0 if @a size is 0.
+ */
+inline double normalizePosition(f_cnt_t index, f_cnt_t size)
+{
+	assert(index >= 0 && index <= size && "invalid index");
+	return size == 0 ? 0. : static_cast<double>(index) / size;
 }
 
 template <typename T>

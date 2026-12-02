@@ -1,7 +1,7 @@
 /*
- * MidiOss.h - OSS raw MIDI client
+ * OscilloscopeControlDialog.h - Oscilloscope effect gui window
  *
- * Copyright (c) 2005-2014 Tobias Doerffel <tobydox/at/users.sourceforge.net>
+ * Copyright (c) 2025-2026 Keratin
  *
  * This file is part of LMMS - https://lmms.io
  *
@@ -19,63 +19,34 @@
  * License along with this program (see COPYING); if not, write to the
  * Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
  * Boston, MA 02110-1301 USA.
- *
  */
 
-#ifndef LMMS_MIDI_OSS_H
-#define LMMS_MIDI_OSS_H
+#ifndef LMMS_GUI_OSCILLOSCOPE_CONTROL_DIALOG_H
+#define LMMS_GUI_OSCILLOSCOPE_CONTROL_DIALOG_H
 
-#include "lmmsconfig.h"
-
-#ifdef LMMS_HAVE_OSS
-
-#include <QThread>
-#include <QFile>
-
-#include "MidiClient.h"
-
+#include "EffectControlDialog.h"
 
 namespace lmms
 {
 
+class OscilloscopeControls;
+class FloatModel;
 
-class MidiOss : public QThread, public MidiClientRaw
+namespace gui
+{
+
+class Knob;
+
+class OscilloscopeControlDialog : public EffectControlDialog
 {
 	Q_OBJECT
 public:
-	MidiOss();
-	~MidiOss() override;
+	OscilloscopeControlDialog(OscilloscopeControls* controls);
+	~OscilloscopeControlDialog() override = default;
+};
 
-	static QString probeDevice();
-
-
-	inline static QString name()
-	{
-		return( QT_TRANSLATE_NOOP( "MidiSetupWidget",
-			"OSS Raw-MIDI (Open Sound System)" ) );
-	}
-
-	inline static QString configSection()
-	{
-		return "midioss";
-	}
-
-protected:
-	void sendByte( const unsigned char c ) override;
-	void run() override;
-
-
-private:
-	QFile m_midiDev;
-
-	volatile bool m_quit;
-
-} ;
-
+} // namespace gui
 
 } // namespace lmms
 
-
-#endif // LMMS_HAVE_OSS
-
-#endif // LMMS_MIDI_OSS_H
+#endif // LMMS_GUI_OSCILLOSCOPE_CONTROL_DIALOG_H

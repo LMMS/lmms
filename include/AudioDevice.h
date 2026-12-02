@@ -25,6 +25,7 @@
 #ifndef LMMS_AUDIO_DEVICE_H
 #define LMMS_AUDIO_DEVICE_H
 
+#include <span>
 #include <QMutex>
 #include <samplerate.h>
 
@@ -46,17 +47,6 @@ public:
 	AudioDevice( const ch_cnt_t _channels, AudioEngine* audioEngine );
 	virtual ~AudioDevice();
 
-	inline void lock()
-	{
-		m_devMutex.lock();
-	}
-
-	inline void unlock()
-	{
-		m_devMutex.unlock();
-	}
-
-
 	// if audio-driver supports ports, classes inheriting AudioBusHandle
 	// (e.g. channel-tracks) can register themselves for making
 	// audio-driver able to collect their individual output and provide
@@ -75,71 +65,46 @@ public:
 		return m_sampleRate;
 	}
 
-	void processNextBuffer();
+	void startProcessing();
 
-	virtual void startProcessing()
-	{
-		m_inProcess = true;
-	}
+	void stopProcessing();
 
-	virtual void stopProcessing();
+	bool isRunning() const { return m_running.test(std::memory_order_acquire); }
 
 protected:
-	// subclasses can re-implement this for being used in conjunction with
-	// processNextBuffer()
-	virtual void writeBuffer(const SampleFrame* /* _buf*/, const f_cnt_t /*_frames*/) {}
+	//! @brief Converts an interleaved @ref sample_t audio buffer to an interleaved little-endian @ref int_sample_t
+	//! buffer.
+	//!
+	//! @param[in] src The origin audio buffer
+	//! @param[out] dst The destination audio buffer. As there is no @ref int_sample_t equivalent of @ref SampleFrame,
+	//! this span must be exactly twice the length of @p src, as a @ref SampleFrame contains two @ref sample_t.
+	void toInt16leInterleaved(std::span<const SampleFrame> src, std::span<int_sample_t> dst);
 
-	// called by according driver for fetching new sound-data
-	f_cnt_t getNextBuffer(SampleFrame* _ab);
+	//! @brief Converts a @ref sample_t audio buffer to a @ref int_sample_t buffer.
+	//!
+	//! @param[in] src The origin audio buffer
+	//! @param[out] dst The destination audio buffer.
+	void toInt16(std::span<const sample_t> src, std::span<int_sample_t> dst);
 
-	// convert a given audio-buffer to a buffer in signed 16-bit samples
-	// returns num of bytes in outbuf
-	int convertToS16(const SampleFrame* _ab,
-						const f_cnt_t _frames,
-						int_sample_t * _output_buffer,
-						const bool _convert_endian = false );
+	ch_cnt_t channels() const { return m_channels; }
 
-	// clear given signed-int-16-buffer
-	void clearS16Buffer( int_sample_t * _outbuf,
-							const f_cnt_t _frames );
+	AudioEngine* audioEngine() { return m_audioEngine; }
 
-	ch_cnt_t channels() const
-	{
-		return m_channels;
-	}
-
-	inline void setSampleRate( const sample_rate_t _new_sr )
-	{
-		m_sampleRate = _new_sr;
-	}
-
-	void setChannels(const ch_cnt_t channels)
-	{
-		m_channels = channels;
-	}
-
-	AudioEngine* audioEngine()
-	{
-		return m_audioEngine;
-	}
+	void setSampleRate(const sample_rate_t _new_sr) { m_sampleRate = _new_sr; }
+	void setChannels(const ch_cnt_t channels) { m_channels = channels; }
 
 	static void stopProcessingThread( QThread * thread );
-
-
 protected:
 	bool m_supportsCapture;
 
-
 private:
+	virtual void startProcessingImpl() = 0;
+	virtual void stopProcessingImpl() = 0;
+
 	sample_rate_t m_sampleRate;
 	ch_cnt_t m_channels;
-	AudioEngine* m_audioEngine;
-	bool m_inProcess;
-
-	QMutex m_devMutex;
-
-	SampleFrame* m_buffer;
-
+	AudioEngine* m_audioEngine = nullptr;
+	std::atomic_flag m_running = ATOMIC_FLAG_INIT;
 };
 
 } // namespace lmms
