@@ -63,7 +63,9 @@ bool AudioFileFlac::startEncoding()
 	switch (getOutputSettings().getBitDepth())
 	{
 		case OutputSettings::BitDepth::Depth32Bit:
-			// FLAC does not support 32bit sampling, so take it as 24.
+			// TODO: libflac >=1.4.0: Add support for 32-bit PCM
+			//       See: https://libsndfile.github.io/libsndfile/formats.html
+			//       Until then, we'll fall back on 24-bit PCM.
 			[[fallthrough]];
 		case OutputSettings::BitDepth::Depth24Bit:
 			info.format |= SF_FORMAT_PCM_24;
