@@ -11,6 +11,7 @@ on:
       - "plugins/**"
       - "data/**"
       - ".gitmodules"
+      - "web/**"
       - ".github/workflows/wasm-build.yml"
   workflow_dispatch:
 
@@ -145,8 +146,11 @@ jobs:
           test -s lmms-wasm/lmms.html
           test -s lmms-wasm/lmms.js
           test -s lmms-wasm/lmms.wasm
-          # GitHub Pages serves index.html as the site entry point.
-          cp lmms-wasm/lmms.html lmms-wasm/index.html
+          # Use an explicit Qt 6.8 bootstrap. qtLoad() copies
+          # qt.containerElements to Module.qtContainerElements before main().
+          test -s lmms-wasm/qtloader.js
+          cp web/lmms-shell.html lmms-wasm/lmms.html
+          cp web/lmms-shell.html lmms-wasm/index.html
           find lmms-wasm -maxdepth 3 -type f -printf '%P %s bytes\n' | sort
 
           cat > lmms-wasm/README.txt <<'EOF'
