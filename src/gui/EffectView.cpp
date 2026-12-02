@@ -241,11 +241,10 @@ void EffectView::loadPreset()
 			return;
 		}
 
-		const auto presetName = effectElement.attribute("displayname");
-		const auto pluginName = effectElement.attribute(
-			"name", effectElement.attribute("pluginname"));
+		const auto displayName = effectElement.attribute("displayname");
+		const auto pluginName = effectElement.attribute("pluginname");
 
-		if ((!presetName.isEmpty() && presetName != effect()->displayName())
+		if ((!displayName.isEmpty() && displayName != effect()->displayName())
 			|| pluginName != QString::fromUtf8(effect()->descriptor()->name))
 		{
 			TextFloat::displayMessage(

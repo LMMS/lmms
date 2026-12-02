@@ -171,11 +171,9 @@ Effect* Effect::instantiate(const QString& pluginName,
 QDomElement Effect::savePresetState(QDomDocument& doc, QDomElement& parent)
 {
 	QDomElement effectElement = saveState(doc, parent);
-	const auto pluginName = QString::fromUtf8(descriptor()->name);
 
 	// These attributes are added to ensure proper preset are applied to proper effects
-	effectElement.setAttribute("name", pluginName);
-	effectElement.setAttribute("pluginname", pluginName);
+	effectElement.setAttribute("pluginname", QString::fromUtf8(descriptor()->name));
 	effectElement.setAttribute("displayname", displayName());
 
 	// Set every guivisible in vsteffectcontrols to 1.
@@ -211,12 +209,7 @@ Effect* Effect::createFromPresetState(
 	const QDomElement& effectElement,
 	EffectChain* parent)
 {
-	auto pluginName = effectElement.attribute("name");
-	if (pluginName.isEmpty())
-	{
-		// Presets saved by the earlier implementation used pluginname.
-		pluginName = effectElement.attribute("pluginname");
-	}
+	auto pluginName = effectElement.attribute("pluginname");
 
 	if (pluginName.isEmpty())
 	{
