@@ -1221,7 +1221,7 @@ void FileItem::initPixmaps()
 		case FileType::Project:
 			setIcon(0, s_projectFilePixmap);
 			break;
-		case FileType::InstrumentPreset:
+		case FileType::InstrumentPreset: [[fallthrough]];
 		case FileType::EffectPreset:
 			setIcon(0, s_presetFilePixmap);
 			break;
