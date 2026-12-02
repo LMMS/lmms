@@ -1263,7 +1263,7 @@ void FileItem::determineFileType()
 		m_type = FileType::InstrumentPreset;
 		m_handling = FileHandling::LoadAsInstrumentPreset;
 	}
-	else if (ext == "lfxp")
+	else if (ext == "xpfx")
 	{
 		m_type = FileType::EffectPreset;
 		m_handling = FileHandling::LoadAsEffectPreset;
@@ -1343,7 +1343,7 @@ QString FileItem::extension(const QString & file )
 QString FileItem::defaultFilters()
 {
 	const auto projectFilters = QStringList{"*.mmp", "*.mpt", "*.mmpz"};
-	const auto presetFilters = QStringList{"*.xpf", "*.xml", "*.xiz", "*.lv2", "*.lfxp"};
+	const auto presetFilters = QStringList{"*.xpf", "*.xml", "*.xiz", "*.lv2", "*.xpfx"};
 	const auto soundFontFilters = QStringList{"*.sf2", "*.sf3"};
 	const auto patchFilters = QStringList{"*.pat"};
 	const auto midiFilters = QStringList{"*.mid", "*.midi", "*.rmi"};

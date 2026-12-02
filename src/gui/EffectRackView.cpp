@@ -236,14 +236,14 @@ void EffectRackView::clearEffects()
 void EffectRackView::savePreset()
 {
 	FileDialog sfd(this, tr("Save preset"), "",
-		tr("LMMS FX Preset (*.lfxp)"));
+		tr("LMMS FX Preset (*.xpfx)"));
 
 	const QString workingDir = ConfigManager::inst()->userPresetsDir();
 
 	sfd.setAcceptMode(FileDialog::AcceptSave);
 	sfd.setDirectory(workingDir);
 	sfd.setFileMode(FileDialog::AnyFile);
-	sfd.setDefaultSuffix("lfxp");
+	sfd.setDefaultSuffix("xpfx");
 
 	if (sfd.exec() != QDialog::Accepted
 		|| sfd.selectedFiles().isEmpty()
@@ -271,14 +271,14 @@ void EffectRackView::savePreset()
 void EffectRackView::loadPreset()
 {
 	FileDialog sfd(this, tr("Load preset"), "",
-		tr("LMMS FX Preset (*.lfxp)"));
+		tr("LMMS FX Preset (*.xpfx)"));
 
 	const QString workingDir = ConfigManager::inst()->userPresetsDir();
 
 	sfd.setAcceptMode(FileDialog::AcceptOpen);
 	sfd.setDirectory(workingDir);
 	sfd.setFileMode(FileDialog::ExistingFile);
-	sfd.setDefaultSuffix("lfxp");
+	sfd.setDefaultSuffix("xpfx");
 
 	if (sfd.exec() == QDialog::Accepted
 		&& !sfd.selectedFiles().isEmpty()

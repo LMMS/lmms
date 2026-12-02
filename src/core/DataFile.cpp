@@ -220,7 +220,7 @@ bool DataFile::validate( QString extension )
 		}
 		break;
 	case Type::EffectSettings:
-		if (extension == "lfxp")
+		if (extension == "xpfx")
 		{
 			return true;
 		}
@@ -296,9 +296,9 @@ QString DataFile::nameWithExtension( const QString & _fn ) const
 			}
 			break;
 		case Type::EffectSettings:
-			if (extension != "lfxp")
+			if (extension != "xpfx")
 			{
-				return _fn + ".lfxp";
+				return _fn + ".xpfx";
 			}
 			break;
 		default: ;

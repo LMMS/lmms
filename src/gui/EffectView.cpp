@@ -156,7 +156,7 @@ void EffectView::moveDown()
 
 void EffectView::savePreset()
 {
-	FileDialog sfd(this, tr("Save preset"), "", tr("LMMS FX Preset (*.lfxp)"));
+	FileDialog sfd(this, tr("Save preset"), "", tr("LMMS FX Preset (*.xpfx)"));
 
 	QString presetRoot = ConfigManager::inst()->userPresetsDir();
 	if (!QDir(presetRoot).exists())
@@ -171,7 +171,7 @@ void EffectView::savePreset()
 	sfd.setAcceptMode(FileDialog::AcceptSave);
 	sfd.setDirectory(presetRoot + model()->displayName());
 	sfd.setFileMode(FileDialog::AnyFile);
-	sfd.setDefaultSuffix("lfxp");
+	sfd.setDefaultSuffix("xpfx");
 
 	if (sfd.exec() == QDialog::Accepted
 			&& !sfd.selectedFiles().isEmpty()
@@ -190,7 +190,7 @@ void EffectView::savePreset()
 
 void EffectView::loadPreset()
 {
-	FileDialog sfd(this, tr("Load preset"), "", tr("LMMS FX Preset (*.lfxp)"));
+	FileDialog sfd(this, tr("Load preset"), "", tr("LMMS FX Preset (*.xpfx)"));
 
 	QString presetRoot = ConfigManager::inst()->userPresetsDir();
 	if (!QDir(presetRoot).exists())
@@ -205,7 +205,7 @@ void EffectView::loadPreset()
 	sfd.setAcceptMode(FileDialog::AcceptOpen);
 	sfd.setDirectory(presetRoot + model()->displayName());
 	sfd.setFileMode(FileDialog::ExistingFile);
-	sfd.setDefaultSuffix("lfxp");
+	sfd.setDefaultSuffix("xpfx");
 
 	if (sfd.exec() == QDialog::Accepted
 		&& !sfd.selectedFiles().isEmpty())
