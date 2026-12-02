@@ -32,9 +32,9 @@
 #include <QVBoxLayout>
 #include <QEvent>
 
-#include "Effect.h"
 #include <algorithm>
 
+#include "Effect.h"
 #include "DeprecationHelper.h"
 #include "EffectSelectDialog.h"
 #include "EffectView.h"
