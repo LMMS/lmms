@@ -233,6 +233,6 @@ if(EMSCRIPTEN)
 	# directly to LINK_FLAGS after finalization so they are the final Emscripten
 	# settings consumed by the linker and qtLoad() receives the factory.
 	set_property(TARGET lmms APPEND_STRING PROPERTY LINK_FLAGS
-		" -sMODULARIZE=1 -sEXPORT_NAME=lmms_entry"
+		" -sMODULARIZE=1 -sEXPORT_NAME=LMMSModule"
 	)
 endif()
