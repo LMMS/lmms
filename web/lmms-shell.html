@@ -1,56 +1,118 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#17191f">
+  <meta name="description" content="LMMS ejecutándose en el navegador mediante WebAssembly.">
   <title>LMMS WebAssembly</title>
   <style>
-    html, body { width:100%; height:100%; margin:0; padding:0; overflow:hidden; background:#17191f; color:#e8eaf0; font:14px system-ui,sans-serif; }
-    #screen { width:100%; height:100%; min-height:100%; }
-    #status { position:fixed; inset:0; display:grid; place-items:center; padding:24px; text-align:center; box-sizing:border-box; }
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { width:100%; height:100%; min-height:100%; margin:0; overflow:hidden; background:#17191f; color:#e8eaf0; }
+    body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    #screen { position:fixed; inset:0; width:100%; height:100%; min-height:100%; overflow:hidden; background:#17191f; }
+    #status { position:fixed; z-index:10; inset:0; display:grid; place-items:center; padding:24px; background:rgba(23,25,31,.97); text-align:center; }
     #status[hidden] { display:none; }
-    #status-message { max-width:38rem; line-height:1.5; }
+    #status-panel { width:min(100%, 34rem); padding:28px; border:1px solid #343945; border-radius:16px; background:#20232b; box-shadow:0 18px 60px #0006; }
+    #status-title { margin:0 0 10px; font-size:1.2rem; font-weight:650; }
+    #status-message { margin:0; color:#c4c9d4; line-height:1.55; overflow-wrap:anywhere; }
+    #status-detail { margin:14px 0 0; color:#929baa; font:12px/1.5 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+    #loader { width:100%; height:5px; margin-top:20px; overflow:hidden; border-radius:99px; background:#343945; }
+    #loader::after { content:""; display:block; width:38%; height:100%; border-radius:inherit; background:#8d9cff; animation:loading 1.2s ease-in-out infinite alternate; }
+    #loader[hidden] { display:none; }
+    @keyframes loading { from { transform:translateX(0); } to { transform:translateX(165%); } }
+    @media (prefers-reduced-motion: reduce) { #loader::after { animation:none; width:100%; } }
   </style>
 </head>
 <body>
-  <div id="status"><div id="status-message">Loading LMMS WebAssembly…</div></div>
-  <div id="screen"></div>
+  <main id="screen" aria-label="LMMS application"></main>
+  <section id="status" role="status" aria-live="polite">
+    <div id="status-panel">
+      <h1 id="status-title">Iniciando LMMS</h1>
+      <p id="status-message">Preparando el entorno WebAssembly…</p>
+      <div id="loader" aria-hidden="true"></div>
+      <pre id="status-detail" hidden></pre>
+    </div>
+  </section>
 
-  <!-- Qt 6.8 requires qtLoad() to translate qt.containerElements into
-       Module.qtContainerElements before the Emscripten entry function runs. -->
-  <script src="lmms.js"></script>
-  <script src="qtloader.js"></script>
+  <noscript>LMMS WebAssembly necesita JavaScript habilitado para ejecutarse.</noscript>
+
+  <!-- Qt 6.8 usa qtLoad() para preparar qt.containerElements y el módulo Qt. -->
+  <script src="./qtloader.js"></script>
+  <script src="./lmms.js"></script>
   <script>
-    async function initLmms() {
+    (() => {
+      "use strict";
+
       const screen = document.getElementById("screen");
       const status = document.getElementById("status");
+      const title = document.getElementById("status-title");
       const message = document.getElementById("status-message");
+      const detail = document.getElementById("status-detail");
+      const loader = document.getElementById("loader");
+      let started = false;
 
-      try {
-        if (typeof window.lmms_entry !== "function") {
-          throw new Error("The Emscripten entry function lmms_entry was not exported.");
-        }
-        await qtLoad({
-          qt: {
-            entryFunction: window.lmms_entry,
-            containerElements: [screen],
-            onLoaded: () => { status.hidden = true; },
-            onExit: (exitData) => {
-              status.hidden = false;
-              message.textContent = exitData.text
-                ? "LMMS stopped: " + exitData.text
-                : "LMMS exited" + (exitData.code !== undefined ? " (code " + exitData.code + ")" : ".");
-            }
-          }
-        });
-      } catch (error) {
-        console.error("LMMS WebAssembly startup failed:", error);
+      function showStatus(heading, text, extra = "") {
+        title.textContent = heading;
+        message.textContent = text;
+        detail.textContent = extra;
+        detail.hidden = !extra;
+        loader.hidden = Boolean(extra);
         status.hidden = false;
-        message.textContent = "LMMS could not start: " + (error && error.message ? error.message : String(error));
       }
-    }
-    window.addEventListener("load", initLmms, { once: true });
+
+      function showFatalError(error) {
+        const reason = error && error.stack ? error.stack :
+          (error && error.message ? error.message : String(error));
+        console.error("[LMMS WebAssembly]", error);
+        showStatus("No se pudo iniciar LMMS", "Ocurrió un error al cargar la aplicación.", reason);
+      }
+
+      async function startLMMS() {
+        if (started) return;
+        started = true;
+
+        try {
+          if (typeof window.qtLoad !== "function") {
+            throw new Error("qtloader.js no definió qtLoad(). Comprueba que el archivo esté junto a este HTML.");
+          }
+
+          // EXPORT_NAME=LMMSModule en CMake debe producir esta fábrica global.
+          if (typeof window.LMMSModule !== "function") {
+            throw new Error("No se encontró window.LMMSModule. Comprueba que lmms.js se haya generado con -sMODULARIZE=1 -sEXPORT_NAME=LMMSModule y que el HTML y el JS pertenezcan al mismo build.");
+          }
+
+          showStatus("Cargando LMMS", "Inicializando Qt y WebAssembly…");
+
+          await window.qtLoad({
+            qt: {
+              entryFunction: window.LMMSModule,
+              containerElements: [screen],
+              onLoaded: () => {
+                status.hidden = true;
+                console.info("[LMMS WebAssembly] Aplicación cargada.");
+              },
+              onExit: (exitData = {}) => {
+                const code = exitData.code;
+                const text = exitData.text || "La aplicación terminó su ejecución.";
+                showStatus("LMMS se ha cerrado", code === undefined ? text : text + " (código " + code + ")");
+              }
+            }
+          });
+        } catch (error) {
+          showFatalError(error);
+        }
+      }
+
+      window.addEventListener("error", event => {
+        if (event.error) console.error("[LMMS WebAssembly] Error global:", event.error);
+      });
+      window.addEventListener("unhandledrejection", event => {
+        console.error("[LMMS WebAssembly] Promesa rechazada:", event.reason);
+      });
+      window.addEventListener("load", startLMMS, { once: true });
+    })();
   </script>
 </body>
 </html>
