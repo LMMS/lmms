@@ -125,11 +125,15 @@ inline float positiveFraction(float x)
 {
 	if (std::isnan(x) || std::isinf(x))
 		return 0;
-	if (x<0)
+	float integral;
+	x = std::modf(x, &integral);
+	if (x < 0)
 	{
-		x+=static_cast<int>(1-x);
+		x += 1;
+		// x + 1 rounds to 1 when x is a tiny negative number; keep the result in [0, 1)
+		if (x >= 1) { x = 0; }
 	}
-	return x-static_cast<int>(x);
+	return x;
 }
 
 template <typename T>
