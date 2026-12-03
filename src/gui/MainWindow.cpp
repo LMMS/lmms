@@ -824,7 +824,7 @@ bool MainWindow::saveProjectAs()
 	}
 
 	// Don't write over file with suffix if no suffix is provided.
-	QString suffix = useMmpz ? "mmpz" : "mmp" ;
+	QString suffix = useMmpz ? "mmpz" : "mmp";
 	sfd.setDefaultSuffix( suffix );
 
 	if( sfd.exec () == FileDialog::Accepted &&
