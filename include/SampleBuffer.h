@@ -50,12 +50,6 @@ namespace lmms {
 class LMMS_EXPORT SampleBuffer
 {
 public:
-	//! The default sample rate
-	static constexpr auto DefaultSampleRate = sample_rate_t{44100};
-
-	//! The default channel count
-	static constexpr auto DefaultChannels = ch_cnt_t{2};
-
 	//! Creates an empty buffer with the default number of channels and sample rate.
 	SampleBuffer() = default;
 
@@ -66,7 +60,7 @@ public:
 	 * @param channels The number of channels
 	 * @param sampleRate The sample rate
 	 */
-	SampleBuffer(f_cnt_t frames, ch_cnt_t channels = DefaultChannels, sample_rate_t sampleRate = DefaultSampleRate);
+	SampleBuffer(f_cnt_t frames, ch_cnt_t channels = DEFAULT_CHANNELS, sample_rate_t sampleRate = DEFAULT_SAMPLE_RATE);
 
 	//! @returns A pointer to the frame at the given frame index
 	auto operator[](f_cnt_t frameIndex) -> float* { return &m_data[frameIndex * m_channels]; }
@@ -133,13 +127,13 @@ public:
 	 * @param sampleRate The sample rate for this buffer
 	 * @returns The buffer on success, and nullptr on failure
 	 */
-	static auto fromBase64(const QString& str, ch_cnt_t channels = DefaultChannels,
-		sample_rate_t sampleRate = DefaultSampleRate) -> std::optional<SampleBuffer>;
+	static auto fromBase64(const QString& str, ch_cnt_t channels = DEFAULT_CHANNELS,
+		sample_rate_t sampleRate = DEFAULT_SAMPLE_RATE) -> std::optional<SampleBuffer>;
 
 private:
 	std::vector<float> m_data;
-	ch_cnt_t m_channels = DefaultChannels;
-	sample_rate_t m_sampleRate = DefaultSampleRate;
+	ch_cnt_t m_channels = DEFAULT_CHANNELS;
+	sample_rate_t m_sampleRate = DEFAULT_SAMPLE_RATE;
 	QString m_path;
 };
 

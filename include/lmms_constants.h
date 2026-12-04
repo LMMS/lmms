@@ -46,6 +46,8 @@ inline constexpr f_cnt_t MAXIMUM_BUFFER_SIZE = 4096;
 
 inline constexpr float OUTPUT_SAMPLE_MULTIPLIER = 32767.0f;
 
+inline constexpr sample_rate_t DEFAULT_SAMPLE_RATE = 44100;
+
 inline constexpr auto SUPPORTED_SAMPLERATES = std::array{44100, 48000, 88200, 96000, 176400, 192000};
 inline constexpr auto SUPPORTED_BITRATES = std::array{64, 128, 160, 192, 256, 320};
 
