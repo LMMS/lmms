@@ -339,8 +339,9 @@ void SlicerT::updateSlices()
 void SlicerT::saveSettings(QDomDocument& document, QDomElement& element)
 {
 	element.setAttribute("version", "1");
-	element.setAttribute("src", m_originalSample.buffer().path());
-	if (m_originalSample.buffer().path().isEmpty())
+	element.setAttribute("src", PathUtil::pathToQString(m_originalSample.buffer().path()));
+
+	if (m_originalSample.buffer().path().empty())
 	{
 		element.setAttribute("sampledata", m_originalSample.toBase64());
 	}

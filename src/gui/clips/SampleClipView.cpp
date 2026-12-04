@@ -69,8 +69,8 @@ void SampleClipView::updateSample()
 	// set tooltip to filename so that user can see what sample this
 	// sample-clip contains
 	setToolTip(
-		!m_clip->m_sample.buffer().path().isEmpty()
-			? PathUtil::toAbsolute(m_clip->m_sample.buffer().path())
+		!m_clip->m_sample.buffer().path().empty()
+			? PathUtil::pathToQString(m_clip->m_sample.buffer().path())
 			: tr("Double-click to open sample")
 	);
 }
@@ -292,7 +292,7 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 		SampleThumbnailRenderer::visualize(param, p);
 	}
 
-	QString name = PathUtil::cleanName(m_clip->m_sample.buffer().path());
+	QString name = PathUtil::cleanName(PathUtil::pathToQString(m_clip->m_sample.buffer().path()));
 	paintTextLabel(name, p);
 
 	// disable antialiasing for borders, since its not needed

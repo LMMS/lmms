@@ -26,6 +26,7 @@
 #define LMMS_SAMPLE_BUFFER_H
 
 #include <QString>
+#include <filesystem>
 #include <memory>
 #include <vector>
 
@@ -59,8 +60,9 @@ public:
 	 * @param frames The number of frames
 	 * @param channels The number of channels
 	 * @param sampleRate The sample rate
+	 * @param path The associated path (optional)
 	 */
-	SampleBuffer(f_cnt_t frames, ch_cnt_t channels = DEFAULT_CHANNELS, sample_rate_t sampleRate = DEFAULT_SAMPLE_RATE);
+	SampleBuffer(f_cnt_t frames, ch_cnt_t channels = DEFAULT_CHANNELS, sample_rate_t sampleRate = DEFAULT_SAMPLE_RATE, const std::filesystem::path& path = {});
 
 	//! @returns A pointer to the frame at the given frame index
 	auto operator[](f_cnt_t frameIndex) -> float* { return &m_data[frameIndex * m_channels]; }
@@ -102,8 +104,8 @@ public:
 	//! @returns The sample rate of the buffer
 	auto sampleRate() const -> sample_rate_t { return m_sampleRate; }
 
-	//! @returns The path to the audio file associated with the buffer, or a null string when no path is associated.
-	auto path() const -> const QString& { return m_path; }
+	//! @returns The path to the audio file associated with the buffer.
+	auto path() const -> const std::filesystem::path& { return m_path; }
 
 	//! @brief Converts the buffer's audio into a Base64 string
 	auto toBase64() const -> QString;
@@ -134,7 +136,7 @@ private:
 	std::vector<float> m_data;
 	ch_cnt_t m_channels = DEFAULT_CHANNELS;
 	sample_rate_t m_sampleRate = DEFAULT_SAMPLE_RATE;
-	QString m_path;
+	std::filesystem::path m_path;
 };
 
 } // namespace lmms

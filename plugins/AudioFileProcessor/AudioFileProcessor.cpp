@@ -196,9 +196,9 @@ void AudioFileProcessor::deleteNotePluginData( NotePlayHandle * _n )
 
 void AudioFileProcessor::saveSettings(QDomDocument& doc, QDomElement& elem)
 {
-	elem.setAttribute("src", m_sample.buffer().path());
+	elem.setAttribute("src", PathUtil::pathToQString(m_sample.buffer().path()));
 
-	if (m_sample.buffer().path().isEmpty())
+	if (m_sample.buffer().path().empty())
 	{
 		elem.setAttribute("sampledata", m_sample.toBase64());
 	}
@@ -332,8 +332,8 @@ void AudioFileProcessor::setAudioFile(const QString& _audio_file, bool _rename)
 
 	// is current channel-name equal to previous-filename??
 	if (_rename
-		&& (instrumentTrack()->name() == QFileInfo(m_sample.buffer().path()).fileName()
-			|| m_sample.buffer().path().isEmpty()))
+		&& (instrumentTrack()->name() == PathUtil::pathToQString(m_sample.buffer().path().filename())
+			|| m_sample.buffer().path().empty()))
 	{
 		// then set it to new one
 		instrumentTrack()->setName( PathUtil::cleanName( _audio_file ) );

@@ -33,6 +33,7 @@
 #include "DataFile.h"
 #include "FileDialog.h"
 #include "FontHelper.h"
+#include "PathUtil.h"
 #include "PixmapButton.h"
 #include "Song.h"
 #include "StringPairDrag.h"
@@ -224,7 +225,8 @@ void AudioFileProcessorView::paintEvent(QPaintEvent*)
 
 	QString file_name = "";
 
-	int idx = a->sample().buffer().path().length();
+	const auto path = PathUtil::pathToString(a->sample().buffer().path());
+	int idx = path.length();
 
 	p.setFont(adjustedToPixelSize(font(), SMALL_FONT_SIZE));
 
@@ -235,7 +237,7 @@ void AudioFileProcessorView::paintEvent(QPaintEvent*)
 	while(idx > 0 &&
 		fm.size(Qt::TextSingleLine, file_name + "...").width() < 210)
 	{
-		file_name = a->sample().buffer().path()[--idx] + file_name;
+		file_name = path[--idx] + file_name;
 	}
 
 	if (idx > 0)

@@ -129,14 +129,14 @@ void SampleClip::changeLength( const TimePos & _length )
 
 
 
-const QString& SampleClip::sampleFile() const
+QString SampleClip::sampleFile() const
 {
-	return m_sample.buffer().path();
+	return PathUtil::pathToQString(m_sample.buffer().path());
 }
 
 bool SampleClip::hasSampleFileLoaded(const QString & filename) const
 {
-	return m_sample.buffer().path() == filename;
+	return m_sample.buffer().path() == PathUtil::stringToPath(filename);
 }
 
 void SampleClip::setSampleBuffer(SampleBuffer buffer)

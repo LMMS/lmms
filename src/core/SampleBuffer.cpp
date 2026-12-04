@@ -33,10 +33,11 @@
 
 namespace lmms {
 
-SampleBuffer::SampleBuffer(f_cnt_t frames, ch_cnt_t channels, sample_rate_t sampleRate)
+SampleBuffer::SampleBuffer(f_cnt_t frames, ch_cnt_t channels, sample_rate_t sampleRate, const std::filesystem::path& path)
 	: m_data(frames * channels)
 	, m_channels{channels}
 	, m_sampleRate{sampleRate}
+	, m_path{path}
 {
 	assert(channels > 0 && "channel count must be greater than 0");
 }
@@ -59,14 +60,7 @@ auto SampleBuffer::emptyBuffer() -> std::shared_ptr<const SampleBuffer>
 auto SampleBuffer::fromFile(const QString& path) -> std::optional<SampleBuffer>
 {
 	const auto absolutePath = PathUtil::toAbsolute(path);
-
-	if (auto buffer = SampleDecoder::decode(PathUtil::stringToPath(absolutePath)))
-	{
-		buffer->m_path = path;
-		return buffer;
-	}
-
-	return std::nullopt;
+	return SampleDecoder::decode(PathUtil::stringToPath(absolutePath));
 }
 
 auto SampleBuffer::fromBase64(const QString& str, ch_cnt_t channels, sample_rate_t sampleRate) -> std::optional<SampleBuffer>
