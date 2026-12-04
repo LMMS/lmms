@@ -25,9 +25,9 @@
 #ifndef LMMS_SAMPLE_H
 #define LMMS_SAMPLE_H
 
+#include <chrono>
 #include <memory>
 
-#include "AudioEngine.h"
 #include "AudioResampler.h"
 #include "Note.h"
 #include "SampleBuffer.h"
