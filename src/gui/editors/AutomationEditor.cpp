@@ -1199,9 +1199,9 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 		}
 
 		// draw ghost sample
-		if (m_ghostSample != nullptr && m_ghostSample->sample().sampleSize() > 1 && m_renderSample)
+		if (m_ghostSample != nullptr && m_ghostSample->sample().buffer().frames() > 1 && m_renderSample)
 		{
-			int sampleFrames = m_ghostSample->sample().sampleSize();
+			int sampleFrames = m_ghostSample->sample().buffer().frames();
 			int length = static_cast<float>(sampleFrames) / Engine::framesPerTick();
 			int editorHeight = grid_bottom - TOP_MARGIN;
 
@@ -1216,8 +1216,8 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 			const auto param = SampleThumbnailRenderer::VisualizationParameters{
 				.cache = m_ghostSample->sampleThumbnailCache(),
 				.rect = QRect(startPos, yOffset, sampleWidth, sampleHeight),
-				.sampleStart = normalizePosition(sample.startFrame(), sample.sampleSize()),
-				.sampleEnd = normalizePosition(sample.endFrame(), sample.sampleSize()),
+				.sampleStart = normalizePosition(sample.startFrame(), sample.buffer().frames()),
+				.sampleEnd = normalizePosition(sample.endFrame(), sample.buffer().frames()),
 				.amplification = sample.amplification(),
 				.reversed = sample.reversed()
 			};
