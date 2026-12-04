@@ -25,6 +25,7 @@
 #ifndef LMMS_CONSTANTS_H
 #define LMMS_CONSTANTS_H
 
+#include <array>
 #include "lmmsconfig.h"
 #include "LmmsTypes.h"
 
@@ -38,6 +39,15 @@ inline constexpr float F_EPSILON = 1.0e-10f; // 10^-10
 inline constexpr auto DEFAULT_CHANNELS = ch_cnt_t{2};
 inline constexpr auto MaxChannelsPerAudioBuffer = ch_cnt_t{128};
 inline constexpr auto MaxGroupsPerAudioBuffer = group_cnt_t{MaxChannelsPerAudioBuffer / 2};
+
+inline constexpr f_cnt_t MINIMUM_BUFFER_SIZE = 32;
+inline constexpr f_cnt_t DEFAULT_BUFFER_SIZE = 256;
+inline constexpr f_cnt_t MAXIMUM_BUFFER_SIZE = 4096;
+
+inline constexpr float OUTPUT_SAMPLE_MULTIPLIER = 32767.0f;
+
+inline constexpr auto SUPPORTED_SAMPLERATES = std::array{44100, 48000, 88200, 96000, 176400, 192000};
+inline constexpr auto SUPPORTED_BITRATES = std::array{64, 128, 160, 192, 256, 320};
 
 // Microtuner
 inline constexpr unsigned MaxScaleCount = 10;  //!< number of scales per project

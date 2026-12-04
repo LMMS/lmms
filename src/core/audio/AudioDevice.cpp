@@ -121,7 +121,7 @@ int AudioDevice::convertToS16(const SampleFrame* _ab,
 		}
 	}
 
-	return _frames * channels() * BYTES_PER_INT_SAMPLE;
+	return _frames * channels() * sizeof(int_sample_t);
 }
 
 
@@ -132,7 +132,7 @@ void AudioDevice::clearS16Buffer( int_sample_t * _outbuf, const f_cnt_t _frames 
 
 	assert( _outbuf != nullptr );
 
-	memset( _outbuf, 0,  _frames * channels() * BYTES_PER_INT_SAMPLE );
+	memset(_outbuf, 0, _frames * channels() * sizeof(int_sample_t));
 }
 
 } // namespace lmms
