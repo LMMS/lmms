@@ -1426,8 +1426,7 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 
 int AutomationEditor::xCoordOfTick(int tick )
 {
-	return VALUES_WIDTH + ( ( tick - m_currentPosition )
-		* m_ppb / TimePos::ticksPerBar() );
+	return VALUES_WIDTH + automationNodeX(tick, m_currentPosition, m_ppb, TimePos::ticksPerBar());
 }
 
 
@@ -1909,31 +1908,26 @@ void AutomationEditor::updateTopBottomLevels()
 	}
 }
 
-
-
-
 AutomationEditor::timeMap::iterator AutomationEditor::getNodeAt(int x, int y, bool outValue /* = false */)
 {
 	// Remove the VALUES_WIDTH from the x position, so we have the actual viewport x
 	x -= VALUES_WIDTH;
-	// Convert the x position to the position in ticks
-	int posTicks = (x * TimePos::ticksPerBar() / m_ppb) + m_currentPosition;
 
 	// Get our clip timeMap and create a iterator so we can check the nodes
 	timeMap & tm = m_clip->getTimeMap();
 	timeMap::iterator it = tm.begin();
 
 	const int nodeRadius = automationNodeRadius(m_ppb, AutomationClip::quantization());
-	// ticksOffset is the number of ticks that match the node radius in pixels
-	int ticksOffset = TimePos::ticksPerBar() * nodeRadius / m_ppb;
 
 	while (it != tm.end())
 	{
+		const int nodeX = automationNodeX(POS(it), m_currentPosition, m_ppb, TimePos::ticksPerBar());
+
 		// The node we are checking is past the coordinates already, so the others will be too
-		if (posTicks < POS(it) - ticksOffset) { break; }
+		if (x < nodeX - nodeRadius) { break; }
 
 		// If the x coordinate is within the node radius of the node's position
-		if (posTicks <= POS(it) + ticksOffset)
+		if (x <= nodeX + nodeRadius)
 		{
 			// The y position of the node
 			float valueY = yCoordOfLevel(
@@ -1941,8 +1935,8 @@ AutomationEditor::timeMap::iterator AutomationEditor::getNodeAt(int x, int y, bo
 				? OUTVAL(it)
 				: INVAL(it)
 			);
-			if (isInsideAutomationNode(x, y, POS(it), valueY, m_currentPosition, m_ppb,
-				TimePos::ticksPerBar(), nodeRadius))
+			if (isInsideAutomationNode(
+					x, y, POS(it), valueY, m_currentPosition, m_ppb, TimePos::ticksPerBar(), nodeRadius))
 			{
 				return it;
 			}

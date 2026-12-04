@@ -1,5 +1,5 @@
 /*
- * AutomationNodeHitTestTest.cpp
+ * AutomationNodeHitTest.cpp
  *
  * Copyright (c) 2026 Sanket Patel <sanpatel323/at/gmail.com>
  *
@@ -22,11 +22,11 @@
  *
  */
 
-#include <QtTest>
-
 #include "AutomationNodeHitTest.h"
 
-class AutomationNodeHitTestTest : public QObject
+#include <QtTest>
+
+class AutomationNodeHitTest : public QObject
 {
 	Q_OBJECT
 private slots:
@@ -38,7 +38,7 @@ private slots:
 		constexpr int pixelsPerBar = ticksPerBar * 8;
 		constexpr int nodeTick = 16;
 		constexpr int nodeX = nodeTick * pixelsPerBar / ticksPerBar;
-		constexpr int radius = automationNodeRadius(pixelsPerBar, 1);
+		constexpr int radius = automationNodeRadius(pixelsPerBar, 24);
 
 		for (int x = nodeX - radius; x <= nodeX + radius; ++x)
 		{
@@ -55,14 +55,12 @@ private slots:
 		constexpr int pixelsPerBar = ticksPerBar * 8;
 		constexpr int nodeTick = 16;
 		constexpr int nodeX = nodeTick * pixelsPerBar / ticksPerBar;
-		constexpr int radius = automationNodeRadius(pixelsPerBar, 1);
+		constexpr int radius = automationNodeRadius(pixelsPerBar, 24);
 
-		QVERIFY(!isInsideAutomationNode(nodeX - radius - 1, 50, nodeTick, 50.f, 0,
-			pixelsPerBar, ticksPerBar, radius));
-		QVERIFY(!isInsideAutomationNode(nodeX + radius + 1, 50, nodeTick, 50.f, 0,
-			pixelsPerBar, ticksPerBar, radius));
+		QVERIFY(!isInsideAutomationNode(nodeX - radius - 1, 50, nodeTick, 50.f, 0, pixelsPerBar, ticksPerBar, radius));
+		QVERIFY(!isInsideAutomationNode(nodeX + radius + 1, 50, nodeTick, 50.f, 0, pixelsPerBar, ticksPerBar, radius));
 	}
 };
 
-QTEST_GUILESS_MAIN(AutomationNodeHitTestTest)
-#include "AutomationNodeHitTestTest.moc"
+QTEST_GUILESS_MAIN(AutomationNodeHitTest)
+#include "AutomationNodeHitTest.moc"

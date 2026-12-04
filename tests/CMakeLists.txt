@@ -11,7 +11,7 @@ set(LMMS_TESTS
 	src/core/ProjectVersionTest.cpp
 	src/core/RelativePathsTest.cpp
 	src/core/TimelineTest.cpp
-	src/gui/AutomationNodeHitTestTest.cpp
+	src/gui/AutomationNodeHitTest.cpp
 	src/tracks/AutomationTrackTest.cpp
 )
 

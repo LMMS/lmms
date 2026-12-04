@@ -27,22 +27,24 @@
 
 #include <algorithm>
 
-namespace lmms::gui
-{
+namespace lmms::gui {
 
 constexpr int automationNodeRadius(int pixelsPerBar, int quantization)
 {
 	return std::clamp((pixelsPerBar * quantization) / 576, 3, 5);
 }
 
-inline bool isInsideAutomationNode(int x, int y, int nodeTick, float nodeY, int currentPosition,
-	int pixelsPerBar, int ticksPerBar, int radius)
+constexpr int automationNodeX(int nodeTick, int currentPosition, int pixelsPerBar, int ticksPerBar)
 {
-	const int posTicks = (x * ticksPerBar / pixelsPerBar) + currentPosition;
-	const int ticksOffset = ticksPerBar * radius / pixelsPerBar;
+	return (nodeTick - currentPosition) * pixelsPerBar / ticksPerBar;
+}
 
-	return posTicks >= nodeTick - ticksOffset && posTicks <= nodeTick + ticksOffset
-		&& y >= nodeY - radius && y <= nodeY + radius;
+inline bool isInsideAutomationNode(
+	int x, int y, int nodeTick, float nodeY, int currentPosition, int pixelsPerBar, int ticksPerBar, int radius)
+{
+	const int nodeX = automationNodeX(nodeTick, currentPosition, pixelsPerBar, ticksPerBar);
+
+	return x >= nodeX - radius && x <= nodeX + radius && y >= nodeY - radius && y <= nodeY + radius;
 }
 
 } // namespace lmms::gui
