@@ -190,7 +190,7 @@ void SampleClip::setSampleFile(const QString& sf)
 		m_sampleThumbnailCache = std::move(thumbnailCache);
 		updateLength();
 
-		fileChanged(m_sample.sampleFile());
+		fileChanged(PathUtil::pathToQString(m_sample.buffer().path()));
 	}
 
 	emit sampleChanged();
