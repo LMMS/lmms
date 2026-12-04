@@ -175,6 +175,7 @@ void LcdSpinBox::enterValue()
 	if( ok )
 	{
 		model()->setValue( new_val );
+		emit manualChange();
 	}
 }
 

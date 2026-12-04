@@ -175,7 +175,7 @@ SongEditor::SongEditor( Song * song ) :
 			SLOT(updateMasterVolumeFloat(int)));
 	connect( m_masterVolumeSlider, SIGNAL(sliderReleased()), this,
 			SLOT(hideMasterVolumeFloat()));
-	connect(m_masterVolumeSlider, &QSlider::sliderMoved, m_song, qOverload<>(&Song::setModified));
+	connect(m_masterVolumeSlider, &AutomatableSlider::manualChange, m_song, qOverload<>(&Song::setModified));
 
 	m_mvsStatus = new TextFloat;
 	m_mvsStatus->setTitle(tr("Master volume"));
@@ -207,7 +207,7 @@ SongEditor::SongEditor( Song * song ) :
 			SLOT(updateMasterPitchFloat(int)));
 	connect( m_masterPitchSlider, SIGNAL(sliderReleased()), this,
 			SLOT(hideMasterPitchFloat()));
-	connect(m_masterPitchSlider, &QSlider::sliderMoved, m_song, qOverload<>(&Song::setModified));
+	connect(m_masterPitchSlider, &AutomatableSlider::manualChange, m_song, qOverload<>(&Song::setModified));
 
 	m_mpsStatus = new TextFloat;
 	m_mpsStatus->setTitle( tr( "Global transposition" ) );
