@@ -124,15 +124,14 @@ protected:
 
 	//! @brief Returns the automation node at a given mouse position, if any.
 	//
-	//! Given a mouse coordinate, returns a timeMap::iterator that points to the first node inside a square of side "r"
-	//! pixels from those coordinates.
+	//! Given a mouse coordinate, returns a timeMap::iterator that points to the first node inside the drawn node radius
+	//! from those coordinates.
 	//!
 	//! @param x X coordinate
 	//! @param y Y coordinate
 	//! @param outValue True to check if the outValue of the node was clicked instead (defaults to false)
-	//! @param r R distance in pixels
 	//! @return `timeMap::iterator` with the clicked node, or `timeMap.end()` if none was clicked.
-	timeMap::iterator getNodeAt(int x, int y, bool outValue = false, int r = 5);
+	timeMap::iterator getNodeAt(int x, int y, bool outValue = false);
 
 	//! @brief Given a mouse X coordinate, returns a `timeMap::iterator` that points to the closest node.
 	//! @param x The X coordinate
