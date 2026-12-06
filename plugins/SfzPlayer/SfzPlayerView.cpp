@@ -164,6 +164,8 @@ void SfzPlayerView::onFileLoaded()
 
 void SfzPlayerView::periodicUpdate()
 {
+	if (!isVisible()) { return; }
+
 	m_statusLabel->setText(m_instrument->m_statusText);
 
 	// Update general info every frame, since when loading other SfzPlayers, the number of loaded samples changes. There might be a better way to do this.
