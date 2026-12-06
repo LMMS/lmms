@@ -56,9 +56,14 @@ function(add_gen_qrc RCC_OUT QRC_NAME)
 	# Additionally, `qt5_add_resources` adds unnecessary dependencies for
 	# generated QRC files, which can cause dependency cycles with some
 	# generators. See issue #6177.
+	# The browser's Qt is built without zstd, so its resources can't be zstd-compressed (rcc's default).
+	set(RCC_EXTRA "")
+	if(LMMS_BUILD_WASM)
+		set(RCC_EXTRA "--no-zstd")
+	endif()
 	add_custom_command(
 		OUTPUT "${CPP_FILE}"
-		COMMAND Qt${QT_VERSION_MAJOR}::rcc
+		COMMAND Qt${QT_VERSION_MAJOR}::rcc ${RCC_EXTRA}
 			--name "${RESOURCE_NAME}"
 			--output "${CPP_FILE}"
 			"${QRC_FILE}"
