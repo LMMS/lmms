@@ -5,7 +5,7 @@ on:
     branches: [web]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 env:
   QT_VERSION: "6.8.3"
   EMSDK_VERSION: "3.1.56"   # the Emscripten Qt 6.8 is built with
@@ -47,3 +47,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: lmms-web, path: "web/\nbuild.log", if-no-files-found: ignore }
+      - name: Publish to the web-builds branch
+        if: success()
+        run: |
+          cd web && git init -q -b web-builds && git add -A
+          git -c user.name="build bot" -c user.email="actions@users.noreply.github.com" commit -qm "LMMS web build for ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" web-builds
+
