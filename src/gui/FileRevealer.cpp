@@ -27,7 +27,9 @@
 #include <QDesktopServices>
 #include <QDebug>
 #include <QDir>
+#if QT_CONFIG(process)
 #include <QProcess>
+#endif
 #include <QString>
 #include <QRegularExpression>
 #include <QUrl>
@@ -37,6 +39,15 @@
 
 namespace lmms::gui {
 bool FileRevealer::s_canSelect = false;
+
+#if !QT_CONFIG(process)
+// The browser can't start other programs, and its files live inside the page: nothing to show in a file manager.
+const QString& FileRevealer::getDefaultFileManager() { static const QString none; return none; }
+void FileRevealer::openDir(const QFileInfo) {}
+const QStringList& FileRevealer::getSelectCommand() { static const QStringList none; return none; }
+void FileRevealer::reveal(const QFileInfo) {}
+bool FileRevealer::supportsArg(const QString&, const QString&) { return false; }
+#else
 
 const QString& FileRevealer::getDefaultFileManager()
 {
@@ -179,5 +190,7 @@ bool FileRevealer::supportsArg(const QString& command, const QString& arg)
 	QString output = process.readAllStandardOutput() + process.readAllStandardError();
 	return output.contains(arg);
 }
+
+#endif
 
 } // namespace lmms::gui

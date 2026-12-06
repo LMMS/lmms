@@ -233,6 +233,8 @@ IF(LMMS_BUILD_WASM)
 		SET(WANT_${_off} OFF)
 		SET(STATUS_${_off} "<not available in the browser>")
 	ENDFOREACH()
+	# Frame counts are 64-bit; sizes in 32-bit WebAssembly aren't. Real counts never come near 4 billion.
+	ADD_COMPILE_OPTIONS(-Wno-c++11-narrowing -ferror-limit=0)
 ENDIF()
 
 IF(LMMS_BUILD_OPENBSD)
