@@ -92,6 +92,10 @@ GuiApplication::GuiApplication()
 	createSocketNotifier();
 
 	// prompt the user to create the LMMS working directory (e.g. ~/Documents/lmms) if it doesn't exist
+#ifdef LMMS_BUILD_WASM
+	// The browser can't wait on a question box here: just make the working folder (inside the page's storage).
+	if (!ConfigManager::inst()->hasWorkingDir()) { ConfigManager::inst()->createWorkingDir(); }
+#else
 	if ( !ConfigManager::inst()->hasWorkingDir() &&
 		QMessageBox::question( nullptr,
 				tr( "Working directory" ),
@@ -102,6 +106,7 @@ GuiApplication::GuiApplication()
 	{
 		ConfigManager::inst()->createWorkingDir();
 	}
+#endif
 	// Init style and palette
 	QDir::addSearchPath("artwork", ConfigManager::inst()->themeDir());
 	QDir::addSearchPath("artwork", ConfigManager::inst()->defaultThemeDir());
@@ -270,8 +275,8 @@ void GuiApplication::sigintHandler(int)
 // Create our unix signal notifiers
 void GuiApplication::createSocketNotifier()
 {
-#ifdef LMMS_BUILD_WIN32
-	// no-op
+#if defined(LMMS_BUILD_WIN32) || defined(LMMS_BUILD_WASM)
+	// no-op (the browser has no terminal to press Ctrl+C in)
 #else
 	if (::socketpair(AF_UNIX, SOCK_STREAM, 0, s_sigintFd))
 	{
