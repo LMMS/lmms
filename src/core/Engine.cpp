@@ -68,6 +68,9 @@ void Engine::init( bool renderOnly )
 #endif
 	//initialize oscillators
 	Oscillator::waveTableInit();
+#ifdef LMMS_BUILD_WASM
+	fprintf(stderr, "LMMS start-up: oscillator tables ready\n");
+#endif
 
 	emit engine->initProgress(tr("Initializing data structures"));
 	s_projectJournal = new ProjectJournal;
