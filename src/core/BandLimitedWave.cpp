@@ -23,6 +23,8 @@
  *
  */
 
+#include <QDir>
+#include <cstdio>
 #include "BandLimitedWave.h"
 
 #include <QDataStream>
@@ -77,6 +79,10 @@ void BandLimitedWave::generateWaves()
 	QFile sqr_file( s_wavetableDir + "sqr.bin" );
 	QFile tri_file( s_wavetableDir + "tri.bin" );
 	QFile moog_file( s_wavetableDir + "moog.bin" );
+#ifdef LMMS_BUILD_WASM
+	fprintf(stderr, "LMMS start-up: wavetable files %s (/data has: %s)\n", saw_file.exists() ? "found" : "MISSING",
+		QDir("/data").entryList(QDir::AllEntries | QDir::NoDotAndDotDot).join(", ").toUtf8().constData());
+#endif
 
 // saw wave - BLSaw
 // check for file and use it if exists

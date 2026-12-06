@@ -23,6 +23,7 @@
  */
 
 
+#include <cstdio>
 #include "Engine.h"
 #include "AudioEngine.h"
 #include "ConfigManager.h"
@@ -62,6 +63,9 @@ void Engine::init( bool renderOnly )
 	emit engine->initProgress(tr("Generating wavetables"));
 	// generate (load from file) bandlimited wavetables
 	BandLimitedWave::generateWaves();
+#ifdef LMMS_BUILD_WASM
+	fprintf(stderr, "LMMS start-up: band-limited waves ready, building oscillator tables\n");
+#endif
 	//initialize oscillators
 	Oscillator::waveTableInit();
 
