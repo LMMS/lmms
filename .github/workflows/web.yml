@@ -53,7 +53,7 @@ jobs:
           # the program, its thread starter (lmms.worker.js) and Qt's loader; Qt's own lmms.html is replaced by ours
           for f in build/lmms.js build/lmms.wasm build/lmms.data build/lmms.worker.js build/qtloader.js build/qtlogo.svg; do [ -f "$f" ] && cp "$f" web/; done
           find build -maxdepth 2 -name "lmms.*" -not -name "*.html"
-          cp buildtools/web/index.html web/
+          cp buildtools/web/index.html web/ && cp cmake/linux/icons/128x128/apps/lmms.png web/icon.png
           ls -la web
       - uses: actions/upload-artifact@v4
         if: always()

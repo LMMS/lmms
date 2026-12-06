@@ -4,30 +4,73 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LMMS</title>
+<link rel="icon" href="icon.png">
 <style>
-  html,body{margin:0;height:100%;background:#262b30;color:#e6e6e6;font:14px system-ui,sans-serif;overflow:hidden}
-  #screen{position:absolute;inset:0}
-  #status{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
-  #status small{color:#9aa3ad}
+  html,body{margin:0;height:100%;background:#262b30;color:#e6e6e6;font:13px system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+  #bar{position:absolute;left:0;right:0;top:0;height:30px;display:flex;align-items:center;gap:14px;padding:0 10px;
+    background:#1b1f23;border-bottom:1px solid #0e1012;box-sizing:border-box;white-space:nowrap}
+  #bar a{color:#c9d1d9;text-decoration:none}
+  #bar a:hover{color:#fff;text-decoration:underline}
+  #bar img{width:18px;height:18px;vertical-align:middle;margin-right:6px}
+  #bar b{font-weight:600;color:#fff}
+  #bar .sp{flex:1}
+  #bar .hint{color:#8b949e;overflow:hidden;text-overflow:ellipsis}
+  #screen{position:absolute;left:0;right:0;top:30px;bottom:0}
+  #status{position:absolute;left:0;right:0;top:30px;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#262b30}
+  #status img{width:72px;height:72px}
+  #status b{font-size:15px}
+  #status small{color:#9aa3ad;max-width:420px;text-align:center;line-height:1.5}
+  #meter{width:260px;height:4px;background:#14171a;border-radius:2px;overflow:hidden}
+  #meter i{display:block;height:100%;width:0;background:#28b45f;transition:width .2s}
+  @media (max-width:640px){#bar .hint{display:none}}
 </style>
 </head>
 <body>
+<div id="bar">
+  <a href="/" id="home"><img src="icon.png" alt=""><b>LMMS</b></a>
+  <span class="hint">Click once to turn the sound on. File &gt; Save downloads your project; File &gt; Open loads one.</span>
+  <span class="sp"></span>
+  <a href="https://lmms.io/documentation/" rel="noopener" target="_blank">Help</a>
+  <a href="https://github.com/silocell/heh-lmms/tree/web" rel="noopener" target="_blank">Source code (GPL-2.0)</a>
+</div>
 <div id="screen"></div>
-<div id="status"><b>Loading LMMS…</b><small id="detail">This takes a moment the first time.</small></div>
+<div id="status">
+  <img src="icon.png" alt="">
+  <b>Loading LMMS…</b>
+  <div id="meter"><i></i></div>
+  <small id="detail">About 50 MB the first time; your browser keeps it after that. Works best in Chrome or Edge on a computer.</small>
+</div>
+<script>
+  // LMMS compiled for the browser (Qt for WebAssembly). Its audio threads need a cross-origin isolated page
+  // (served with COOP same-origin and COEP require-corp).
+  (function () {
+    var lp = /(^|\.)civilinitiatives\.org$/i.test(location.hostname);
+    var home = document.getElementById("home");
+    home.title = "Back to " + (lp ? "Launchpad Design" : "Chausima Design");
+  })();
+</script>
 <script src="lmms.js"></script>
 <script src="qtloader.js"></script>
 <script>
-  // LMMS compiled for the browser (Qt for WebAssembly). Needs a page served with cross-origin isolation
-  // (COOP same-origin, COEP require-corp) for its audio threads.
   (async () => {
     const detail = document.getElementById("detail");
-    if (!self.crossOriginIsolated) detail.textContent = "This page needs cross-origin isolation for LMMS's audio threads.";
+    const meter = document.querySelector("#meter i");
+    if (!self.crossOriginIsolated) {
+      detail.textContent = "This page wasn't served with cross-origin isolation, which LMMS needs for its sound. Try reloading.";
+      return;
+    }
+    // A rough progress bar: the downloads report as Emscripten's status text "Downloading data... (x/y)".
+    const step = (t) => {
+      const m = /\((\d+)\/(\d+)\)/.exec(t || "");
+      if (m && +m[2] > 0) meter.style.width = Math.min(100, 100 * m[1] / m[2]) + "%";
+    };
     try {
       await qtLoad({
+        setStatus: step,
         qt: {
           containerElements: [document.getElementById("screen")],
           onLoaded: () => document.getElementById("status").remove(),
-          onExit: (e) => { detail.textContent = "LMMS stopped" + (e && e.text ? ": " + e.text : "."); },
+          onExit: (e) => { detail.textContent = "LMMS stopped" + (e && e.text ? ": " + e.text : ".") + " Reload the page to start again."; },
           entryFunction: window.lmms_entry,
         },
       });
@@ -35,6 +78,8 @@
       detail.textContent = "LMMS couldn't start: " + e;
     }
   })();
+  // Leaving the page loses anything not saved (the browser asks first once LMMS has started).
+  window.addEventListener("beforeunload", (e) => { if (!document.getElementById("status")) { e.preventDefault(); e.returnValue = ""; } });
 </script>
 </body>
 </html>
