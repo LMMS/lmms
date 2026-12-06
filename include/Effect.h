@@ -53,12 +53,12 @@ class LMMS_EXPORT Effect : public Plugin
 {
 	Q_OBJECT
 public:
-	Effect( const Plugin::Descriptor * _desc,
-			Model * _parent,
-			const Descriptor::SubPluginFeatures::Key * _key );
+	Effect(const Plugin::Descriptor* desc,
+		Model* parent,
+		const Descriptor::SubPluginFeatures::Key* key);
 
-	void saveSettings( QDomDocument & _doc, QDomElement & _parent ) override;
-	void loadSettings( const QDomElement & _this ) override;
+	void saveSettings(QDomDocument& doc, QDomElement& parent) override;
+	void loadSettings(const QDomElement& thisElement) override;
 
 	inline QString nodeName() const override
 	{
@@ -133,17 +133,37 @@ public:
 		return m_autoQuitEnabled;
 	}
 
-	EffectChain * effectChain() const
+	EffectChain* effectChain() const
 	{
 		return m_parent;
 	}
 
-	virtual EffectControls * controls() = 0;
+	virtual EffectControls* controls() = 0;
 
-	static Effect * instantiate( const QString & _plugin_name,
-				Model * _parent,
-				Descriptor::SubPluginFeatures::Key * _key );
+	static Effect* instantiate(const QString& pluginName,
+		Model* parent,
+		Descriptor::SubPluginFeatures::Key* key);
 
+	/**
+	 * A saveState equivalent for effect presets.
+	 * Saves all the necessary preset metadata.
+	 */
+	QDomElement savePresetState(QDomDocument& doc, QDomElement& parent);
+
+	/**
+	 * A restoreState equivalent for effect presets.
+	 * TODO: This method is used only to set guivisible in all instances
+	 *       of vsteffectcontrols to 1. Remove this as soon as you figure out
+	 *       why the VST display is broken when guivisible is set to 0.
+	 */
+	void restorePresetState(const QDomElement& effectElement);
+
+	/**
+	 * Instantiate an Effect object based on effectElement and
+	 * and apply the effect to the provided parent effect chain.
+	 * If it can't be instantiated, returns nullptr.
+	 */
+	static Effect* createFromPresetState(const QDomElement& effectElement, EffectChain* parent);
 
 protected:
 	enum class ProcessStatus
@@ -170,7 +190,7 @@ protected:
 	virtual void processBypassedImpl() {}
 
 
-	gui::PluginView* instantiateView( QWidget * ) override;
+	gui::PluginView* instantiateView(QWidget*) override;
 
 	void goToSleep()
 	{
@@ -195,7 +215,7 @@ private:
 	void handleAutoQuit(bool silentOutput);
 
 
-	EffectChain * m_parent;
+	EffectChain* m_parent;
 
 	bool m_okay;
 	bool m_noRun;
