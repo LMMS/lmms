@@ -35,6 +35,17 @@
 #include <QShortcut>
 #include <QSplitter>
 
+#ifdef LMMS_BUILD_WASM
+#include <QFileDialog>
+#include <emscripten.h>
+
+// In the browser, windows that wait for an answer (exec()) never return. The browser's own pickers and
+// downloads stand in for LMMS's file windows, and its confirm box for the unsaved-changes question.
+EM_JS(int, lmms_web_confirm, (const char* text), {
+	return window.confirm(UTF8ToString(text)) ? 1 : 0;
+});
+#endif
+
 #include "AboutDialog.h"
 #include "AutomationEditor.h"
 #include "ControllerRackView.h"
@@ -619,6 +630,11 @@ bool MainWindow::mayChangeProject(bool stopPlayback)
 		return( true );
 	}
 
+#ifdef LMMS_BUILD_WASM
+	return lmms_web_confirm(tr("This project has changes that haven't been saved (File > Save downloads it). "
+		"Continue and lose them?").toUtf8().constData()) != 0;
+#endif
+
 	// Separate message strings for modified and recovered files
 	QString messageTitleRecovered = tr( "Recovered project not saved" );
 	QString messageRecovered = tr( "This project was recovered from the "
@@ -756,6 +772,24 @@ void MainWindow::createNewProject()
 
 void MainWindow::openProject()
 {
+#ifdef LMMS_BUILD_WASM
+	if (mayChangeProject(false))
+	{
+		QFileDialog::getOpenFileContent(tr("LMMS (*.mmp *.mmpz)"), [this](const QString& name, const QByteArray& data) {
+			if (name.isEmpty()) { return; }
+			const auto path = ConfigManager::inst()->userProjectsDir() + QFileInfo(name).fileName();
+			QFile out(path);
+			if (!out.open(QIODevice::WriteOnly) || out.write(data) != data.size()) { return; }
+			out.close();
+			Song* song = Engine::getSong();
+			song->stop();
+			setCursor(Qt::WaitCursor);
+			song->loadProject(path);
+			setCursor(Qt::ArrowCursor);
+		}, this);
+	}
+	return;
+#endif
 	if( mayChangeProject(false) )
 	{
 		FileDialog ofd( this, tr( "Open Project" ), "", tr( "LMMS (*.mmp *.mmpz)" ) );
@@ -780,6 +814,9 @@ void MainWindow::openProject()
 
 bool MainWindow::saveProject()
 {
+#ifdef LMMS_BUILD_WASM
+	return saveProjectAs();
+#endif
 	if( Engine::getSong()->projectFileName() == "" )
 	{
 		return( saveProjectAs() );
@@ -800,6 +837,19 @@ bool MainWindow::saveProject()
 
 bool MainWindow::saveProjectAs()
 {
+#ifdef LMMS_BUILD_WASM
+	{
+		// Save inside the page, then hand the file to the browser as a download (or its save picker).
+		QString name = QFileInfo(Engine::getSong()->projectFileName()).fileName();
+		if (name.isEmpty() || name.endsWith(".mpt")) { name = "Untitled.mmpz"; }
+		const auto path = ConfigManager::inst()->userProjectsDir() + name;
+		if (!guiSaveProjectAs(path)) { return false; }
+		QFile in(path);
+		if (!in.open(QIODevice::ReadOnly)) { return false; }
+		QFileDialog::saveFileContent(in.readAll(), name, this);
+		return true;
+	}
+#endif
 	auto optionsWidget = new SaveOptionsWidget(Engine::getSong()->getSaveOptions());
 	VersionedSaveDialog sfd( this, optionsWidget, tr( "Save Project" ), "",
 			tr( "LMMS Project" ) + " (*.mmpz *.mmp);;" +
@@ -1471,6 +1521,24 @@ void MainWindow::exportProject(bool multiExport)
 {
 	QString const & projectFileName = Engine::getSong()->projectFileName();
 
+#ifdef LMMS_BUILD_WASM
+	{
+		// Render inside the page, then give the sound file to the browser as a download. One file only: the browser
+		// can't receive a folder of tracks.
+		const auto base = projectFileName.isEmpty() ? tr("untitled") : QFileInfo(projectFileName).completeBaseName();
+		const auto path = ConfigManager::inst()->userProjectsDir() + base
+			+ ProjectRenderer::fileEncodeDevices[0].m_extension;
+		auto epd = new ExportProjectDialog(path, ExportProjectDialog::Mode::ExportProject, getGUI()->mainWindow());
+		epd->setAttribute(Qt::WA_DeleteOnClose);
+		connect(epd, &QDialog::accepted, this, [this, epd] {
+			QFile in(epd->path());
+			if (in.open(QIODevice::ReadOnly)) { QFileDialog::saveFileContent(in.readAll(), QFileInfo(in).fileName(), this); }
+		});
+		epd->open();
+		return;
+	}
+#endif
+
 	FileDialog efd( getGUI()->mainWindow() );
 
 	if ( multiExport )
@@ -1601,6 +1669,22 @@ void MainWindow::onImportProject()
 {
 	Song * song = Engine::getSong();
 
+#ifdef LMMS_BUILD_WASM
+	if (song)
+	{
+		QFileDialog::getOpenFileContent(tr("MIDI sequences") + " (*.mid *.midi *.rmi);;" + tr("Hydrogen projects")
+			+ " (*.h2song)", [song](const QString& name, const QByteArray& data) {
+			if (name.isEmpty()) { return; }
+			const auto path = ConfigManager::inst()->userProjectsDir() + QFileInfo(name).fileName();
+			QFile out(path);
+			if (!out.open(QIODevice::WriteOnly) || out.write(data) != data.size()) { return; }
+			out.close();
+			ImportFilter::import(path, song);
+			song->setLoadOnLaunch(false);
+		}, this);
+	}
+	return;
+#endif
 	if (song)
 	{
 		FileDialog ofd( nullptr, tr( "Import file" ),

@@ -44,6 +44,8 @@ namespace lmms::gui {
 class ExportProjectDialog : public QDialog
 {
 public:
+	//! Where the sound file is written (its extension follows the chosen format).
+	const QString& path() const { return m_path; }
 	enum class Mode
 	{
 		ExportProject,
