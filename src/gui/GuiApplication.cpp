@@ -24,6 +24,8 @@
 
 #include "GuiApplication.h"
 
+#include <cstdio>
+
 #include "lmmsversion.h"
 
 #include "LmmsStyle.h"
@@ -148,7 +150,13 @@ GuiApplication::GuiApplication()
 
 	// may have long gaps between future frames, so force update now
 	splashScreen.update();
+#ifdef LMMS_BUILD_WASM
+	fprintf(stderr, "LMMS start-up: splash shown\n");
+#endif
 	qApp->processEvents();
+#ifdef LMMS_BUILD_WASM
+	fprintf(stderr, "LMMS start-up: events processed, starting the engine\n");
+#endif
 
 	connect(Engine::inst(), SIGNAL(initProgress(const QString&)), 
 		this, SLOT(displayInitProgress(const QString&)));
@@ -212,6 +220,9 @@ GuiApplication::~GuiApplication()
 void GuiApplication::displayInitProgress(const QString &msg)
 {
 	Q_ASSERT(m_loadingProgressLabel != nullptr);
+#ifdef LMMS_BUILD_WASM
+	fprintf(stderr, "LMMS start-up: %s\n", msg.toUtf8().constData()); // shows where start-up is in the browser console
+#endif
 	
 	m_loadingProgressLabel->setText(msg);
 	// must force a UI update and process events, as there may be long gaps between processEvents() calls during init

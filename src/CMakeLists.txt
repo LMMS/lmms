@@ -30,9 +30,13 @@ ENDIF()
 
 ADD_SUBDIRECTORY(common)
 ADD_SUBDIRECTORY(core)
+IF(NOT LMMS_BUILD_WASM)
+	LIST(REMOVE_ITEM LMMS_INCLUDES "${CMAKE_SOURCE_DIR}/include/AudioWeb.h") # browser-only
+ENDIF()
 IF(LMMS_BUILD_WASM)
 	# Starts plugins as separate programs: the browser can't start programs, and has no such plugins.
 	LIST(REMOVE_ITEM LMMS_SRCS core/RemotePlugin.cpp)
+	LIST(APPEND LMMS_SRCS core/audio/AudioWeb.cpp)
 	LIST(REMOVE_ITEM LMMS_INCLUDES "${CMAKE_SOURCE_DIR}/include/RemotePlugin.h")
 ENDIF()
 ADD_SUBDIRECTORY(gui)

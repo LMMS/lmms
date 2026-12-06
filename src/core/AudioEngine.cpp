@@ -47,6 +47,7 @@
 #include "AudioPulseAudio.h"
 #include "AudioSdl.h"
 #include "AudioDummy.h"
+#include "AudioWeb.h"
 
 // platform-specific midi-interface-classes
 #include "MidiAlsaRaw.h"
@@ -683,9 +684,20 @@ AudioDevice * AudioEngine::tryAudioDevices()
 	AudioDevice * dev = nullptr;
 	QString dev_name = ConfigManager::inst()->value( "audioengine", "audiodev" );
 #ifdef LMMS_BUILD_WASM
-	// For now: SDL's browser output calls back on the page's main thread, which LMMS's engine can end up
-	// waiting on (deadlock). A Web Audio output on the audio thread replaces this.
-	dev_name = AudioDummy::name();
+	// The browser: Web Audio on the browser's audio thread. (SDL's browser output calls back on the page's main
+	// thread, which LMMS's engine can end up waiting on.)
+	{
+		m_audioDevStartFailed = false;
+		bool ok = false;
+		auto web = new AudioWeb(ok, this);
+		if (ok)
+		{
+			m_audioDevName = AudioWeb::name();
+			return web;
+		}
+		delete web;
+		dev_name = AudioDummy::name();
+	}
 #endif
 	if( !isAudioDevNameValid( dev_name ) )
 	{
