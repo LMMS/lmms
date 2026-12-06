@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" xmlns:svg="http://www.w3.org/2000/svg" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:cc="http://creativecommons.org/ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">
+	<metadata>
+		<rdf:RDF>
+			<cc:Work>
+				<dc:title>Zoom</dc:title>
+				<dc:creator><cc:Agent><dc:title>Rebecca Noel Ati</dc:title></cc:Agent></dc:creator>
+			</cc:Work>
+			<cc:License rdf:about="http://creativecommons.org/publicdomain/zero/1.0/">
+				<cc:permits rdf:resource="http://creativecommons.org/ns#Reproduction" />
+				<cc:permits rdf:resource="http://creativecommons.org/ns#Distribution" />
+				<cc:permits rdf:resource="http://creativecommons.org/ns#DerivativeWorks" />
+			</cc:License>
+		</rdf:RDF>
+	</metadata>
+	<path fill="#fff" d="M9.274.865a8.501 8.501 0 0 0 0 17 8.46 8.46 0 0 0 4.937-1.562l6.562 6.562c1.002 1.002 3.001-.998 2.003-2l-6.57-6.562a8.46 8.46 0 0 0 1.566-4.936A8.505 8.505 0 0 0 9.267.862m0 2a6.502 6.502 0 1 1 0 13.002 6.502 6.502 0 0 1 0-13.003"/>
+</svg>
+
