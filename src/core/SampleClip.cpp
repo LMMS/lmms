@@ -342,13 +342,21 @@ void SampleClip::loadSettings( const QDomElement & _this )
 	setMuted( _this.attribute( "muted" ).toInt() );
 	setStartTimeOffset( _this.attribute( "off" ).toInt() );
 
-	// Check if the clip has been resized to determine what the implied autoresize value should be
-	// (autoresize is true by default for new clips, but turns off as soon a resizing starts).
-	// If we just default to true, then old projects that has no autoresize value will break when changing tempo.
-	// TODO fix this bug in the correct place instead of covering up the symptoms
-	QString defaultAutoResize = (length() == sampleLength() && startTimeOffset() == 0) ? "1" : "0";
-
-	setAutoResize(_this.attribute("autoresize", defaultAutoResize).toInt());
+	/* Check if the clip has a user-defined length/offset to determine if we CAN enable autoresize.
+	 *
+	 * Fixes this bug:
+	 * setAutoResize(true) does NOT immediatly change the length of the clip. If updateLength() is called later,
+	 * like during a tempo change, the clip length will reset then. This happens on old projects that have no autoresize
+	 * value, or projects that have been saved with an incorrect autoresize=1.
+	 *
+	 * TODO correct bug fix:
+	 * Perform length check in getAutoResize() instead, and have setAutoResize() actually change the clip length.
+	 * Though, this opens a can of compatibility worms when it comes to the Pattern editor...
+	 */
+	if (startTimeOffset() == 0 && length() == sampleLength())
+	{
+		setAutoResize(_this.attribute("autoresize", "1").toInt());
+	}
 
 	if (_this.hasAttribute("color"))
 	{
