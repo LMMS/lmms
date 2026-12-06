@@ -23,6 +23,10 @@
  */
 
 #include "AudioDevice.h"
+
+#include <algorithm>
+#include <cmath>
+
 #include "AudioEngine.h"
 #include "endian_handling.h"
 #include "lmms_constants.h"
@@ -102,8 +106,8 @@ void AudioDevice::toInt16leInterleaved(std::span<const SampleFrame> src, std::sp
 		{
 			const sample_t l = AudioEngine::clip(src[f].left()) * OUTPUT_SAMPLE_MULTIPLIER;
 			const sample_t r = AudioEngine::clip(src[f].right()) * OUTPUT_SAMPLE_MULTIPLIER;
-			dst[DEFAULT_CHANNELS * f + 0] = byteswapIfBE(static_cast<int_sample_t>(l));
-			dst[DEFAULT_CHANNELS * f + 1] = byteswapIfBE(static_cast<int_sample_t>(r));
+			dst[DEFAULT_CHANNELS * f + 0] = byteswapIfBE(roundToInt16(l));
+			dst[DEFAULT_CHANNELS * f + 1] = byteswapIfBE(roundToInt16(r));
 		}
 	}
 	else if (m_channels == 1) // Mixdown to mono if only one channel
@@ -112,9 +116,18 @@ void AudioDevice::toInt16leInterleaved(std::span<const SampleFrame> src, std::sp
 		for (f_cnt_t f = 0; f < src.size(); ++f)
 		{
 			const sample_t c = AudioEngine::clip(src[f].average()) * OUTPUT_SAMPLE_MULTIPLIER;
-			dst[f] = byteswapIfBE(static_cast<int_sample_t>(c));
+			dst[f] = byteswapIfBE(roundToInt16(c));
 		}
 	}
+}
+
+int_sample_t AudioDevice::roundToInt16(const sample_t scaled)
+{
+	// To the nearest step, not toward zero: a cast cuts every sample toward silence (an error of up to one step,
+	// -0.5 on average for positive samples and +0.5 for negative ones), which distorts quiet passages.
+	// The clamp keeps the range symmetric (+-OUTPUT_SAMPLE_MULTIPLIER) when dither pushes a sample over the edge.
+	constexpr auto limit = static_cast<long>(OUTPUT_SAMPLE_MULTIPLIER);
+	return static_cast<int_sample_t>(std::clamp(std::lrint(scaled), -limit, limit));
 }
 
 void AudioDevice::toInt16(std::span<const sample_t> src, std::span<int_sample_t> dst)
@@ -122,7 +135,7 @@ void AudioDevice::toInt16(std::span<const sample_t> src, std::span<int_sample_t>
 	assert(dst.size() == src.size());
 	for (f_cnt_t f = 0; f < src.size(); ++f)
 	{
-		dst[f] = static_cast<int_sample_t>(AudioEngine::clip(src[f]) * OUTPUT_SAMPLE_MULTIPLIER);
+		dst[f] = roundToInt16(AudioEngine::clip(src[f]) * OUTPUT_SAMPLE_MULTIPLIER);
 	}
 }
 

@@ -26,6 +26,9 @@
 #ifndef LMMS_AUDIO_FILE_DEVICE_H
 #define LMMS_AUDIO_FILE_DEVICE_H
 
+#include <random>
+#include <span>
+
 #include <QFile>
 
 #include "AudioDevice.h"
@@ -65,12 +68,24 @@ protected:
 		return m_outputFile.handle();
 	}
 
+	//! @brief Converts to 16-bit integers as @ref AudioDevice::toInt16leInterleaved does - with triangular (TPDF)
+	//! dither of +-1 step before the rounding when the output settings ask for it.
+	void toInt16leInterleavedForFile(std::span<const SampleFrame> src, std::span<int_sample_t> dst);
+
+	//! @brief One draw of triangular (TPDF) dither in 16-bit steps, in [-1, 1).
+	//!
+	//! Built from the raw output of std::mt19937 (which the standard fixes bit for bit), not from
+	//! std::uniform_real_distribution (which every standard library implements its own way): the same project
+	//! renders to the same file on every platform.
+	float ditherTpdf();
+
 private:
 	void startProcessingImpl() override {}
 	void stopProcessingImpl() override {}
 
 	QFile m_outputFile;
 	OutputSettings m_outputSettings;
+	std::mt19937 m_ditherNoise{std::mt19937::default_seed}; //!< a fixed seed, so exports are reproducible
 } ;
 
 using AudioFileDeviceInstantiaton

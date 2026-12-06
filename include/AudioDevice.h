@@ -86,6 +86,10 @@ protected:
 	//! @param[out] dst The destination audio buffer.
 	void toInt16(std::span<const sample_t> src, std::span<int_sample_t> dst);
 
+	//! @brief Rounds a sample already scaled by @ref OUTPUT_SAMPLE_MULTIPLIER to the nearest 16-bit step,
+	//! limited to +-OUTPUT_SAMPLE_MULTIPLIER.
+	static int_sample_t roundToInt16(sample_t scaled);
+
 	ch_cnt_t channels() const { return m_channels; }
 
 	AudioEngine* audioEngine() { return m_audioEngine; }

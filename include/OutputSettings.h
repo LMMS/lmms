@@ -85,12 +85,17 @@ public:
 		m_compressionLevel = level;
 	}
 
+	//! Triangular (TPDF) dither before the rounding to 16-bit integers; no effect at other bit depths
+	bool dither() const { return m_dither; }
+	void setDither(bool dither) { m_dither = dither; }
+
 private:
 	sample_rate_t m_sampleRate;
 	bitrate_t m_bitRate;
 	BitDepth m_bitDepth;
 	StereoMode m_stereoMode;
 	double m_compressionLevel;
+	bool m_dither = false;
 };
 
 
