@@ -25,6 +25,9 @@
 #ifndef LMMS_PROJECT_RENDERER_H
 #define LMMS_PROJECT_RENDERER_H
 
+#include <span>
+#include <vector>
+
 #include "AudioFileDevice.h"
 #include "AudioEngine.h"
 #include "OutputSettings.h"
@@ -74,6 +77,16 @@ public:
 
 	static const std::array<FileEncodeDevice, 5> fileEncodeDevices;
 
+	/**
+	 * @brief Replaces every sample that is not finite (NaN or infinity) with silence.
+	 *
+	 * No encoder may receive such a sample: after a single NaN, libsndfile's FLAC encoder refuses every later
+	 * write, which silently cut the exported file short; a 24-bit WAV gets a full-scale click instead.
+	 *
+	 * @returns The number of samples replaced.
+	 */
+	static std::size_t replaceNonFinite(std::span<SampleFrame> frames);
+
 public slots:
 	void startProcessing();
 	void abortProcessing();
@@ -89,6 +102,9 @@ private:
 	void run() override;
 
 	AudioFileDevice * m_fileDev;
+
+	//! A copy of the rendered period, made only when it holds a sample that is not finite
+	std::vector<SampleFrame> m_cleanPeriod;
 
 	volatile int m_progress;
 	volatile bool m_abort;

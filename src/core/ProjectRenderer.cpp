@@ -23,6 +23,9 @@
  */
 
 
+#include <algorithm>
+#include <cmath>
+
 #include <QFile>
 
 #include "ProjectRenderer.h"
@@ -160,10 +163,21 @@ void ProjectRenderer::run()
 	// Now start processing
 	Engine::audioEngine()->startProcessing();
 
+	std::size_t replaced = 0;
+
 	// Continually track and emit progress percentage to listeners.
 	while (!Engine::getSong()->isExportDone() && !m_abort)
 	{
-		const auto buffer = Engine::audioEngine()->renderNextPeriod();
+		auto buffer = Engine::audioEngine()->renderNextPeriod();
+		const auto notFinite = [](const SampleFrame& frame) {
+			return !std::isfinite(frame.left()) || !std::isfinite(frame.right());
+		};
+		if (std::ranges::any_of(buffer, notFinite))
+		{
+			m_cleanPeriod.assign(buffer.begin(), buffer.end());
+			replaced += replaceNonFinite(m_cleanPeriod);
+			buffer = m_cleanPeriod;
+		}
 		m_fileDev->writeBuffer(buffer.data(), buffer.size());
 
 		const int nprog = Engine::getSong()->getExportProgress();
@@ -172,6 +186,11 @@ void ProjectRenderer::run()
 			m_progress = nprog;
 			emit progressChanged( m_progress );
 		}
+	}
+
+	if (replaced > 0)
+	{
+		qWarning("Export: %zu samples that were not finite (NaN or infinity) were replaced with silence", replaced);
 	}
 
 	// Notify the audio engine of the end of processing.
@@ -187,6 +206,26 @@ void ProjectRenderer::run()
 	{
 		QFile( f ).remove();
 	}
+}
+
+
+
+
+std::size_t ProjectRenderer::replaceNonFinite(std::span<SampleFrame> frames)
+{
+	std::size_t replaced = 0;
+	for (auto& frame : frames)
+	{
+		for (auto& sample : {&frame.left(), &frame.right()})
+		{
+			if (!std::isfinite(*sample))
+			{
+				*sample = 0.0f;
+				++replaced;
+			}
+		}
+	}
+	return replaced;
 }
 
 

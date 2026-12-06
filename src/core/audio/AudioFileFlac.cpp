@@ -115,13 +115,24 @@ void AudioFileFlac::writeBuffer(const SampleFrame* buffer, const f_cnt_t frames)
 				buf[frame * channels + channel] = buffer[frame][channel];
 			}
 		}
-		sf_writef_float(static_cast<SNDFILE*>(m_sf), static_cast<float*>(buf.data()), frames);
+		reportShortWrite(sf_writef_float(static_cast<SNDFILE*>(m_sf), static_cast<float*>(buf.data()), frames), frames);
 	}
 	else // integer PCM encoding
 	{
 		auto buf = std::vector<int_sample_t>(frames * channels());
 		toInt16leInterleaved(std::span{buffer, frames}, buf);
-		sf_writef_short(static_cast<SNDFILE*>(m_sf), buf.data(), frames);
+		reportShortWrite(sf_writef_short(static_cast<SNDFILE*>(m_sf), buf.data(), frames), frames);
+	}
+}
+
+void AudioFileFlac::reportShortWrite(const long long written, const f_cnt_t frames)
+{
+	// Once the FLAC encoder has failed, libsndfile refuses every later write: the file ends here
+	if (written != static_cast<long long>(frames) && !m_failed)
+	{
+		m_failed = true;
+		qWarning("AudioFileFlac: the encoder took %lld of %lld frames, the file ends here: %s", written,
+			static_cast<long long>(frames), sf_strerror(static_cast<SNDFILE*>(m_sf)));
 	}
 }
 
