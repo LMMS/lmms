@@ -460,8 +460,10 @@ public:
 };
 
 // Check that the std::span-like space optimization works
+#if !defined(__EMSCRIPTEN__) // 32-bit WebAssembly pads a pointer next to a 64-bit frame count
 static_assert(sizeof(InterleavedBufferView<float>) > sizeof(InterleavedBufferView<float, 2>));
 static_assert(sizeof(InterleavedBufferView<float, 2>) == sizeof(void*) + sizeof(f_cnt_t));
+#endif
 
 // Deduction guides
 InterleavedBufferView(const SampleFrame*, f_cnt_t) -> InterleavedBufferView<const float, 2>;
@@ -567,8 +569,10 @@ public:
 };
 
 // Check that the std::span-like space optimization works
+#if !defined(__EMSCRIPTEN__) // 32-bit WebAssembly pads a pointer next to a 64-bit frame count
 static_assert(sizeof(PlanarBufferView<float>) > sizeof(PlanarBufferView<float, 2>));
 static_assert(sizeof(PlanarBufferView<float, 2>) == sizeof(void**) + sizeof(f_cnt_t));
+#endif
 
 
 //! Concept for any audio buffer view, interleaved or planar

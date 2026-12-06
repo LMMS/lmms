@@ -211,13 +211,13 @@ public:
 	//! @returns the buffer for the given channel
 	auto buffer(ch_cnt_t channel) const -> std::span<const float>
 	{
-		return {m_accessBuffer[channel], m_frames};
+		return {m_accessBuffer[channel], static_cast<std::size_t>(m_frames)};
 	}
 
 	//! @returns the buffer for the given channel
 	auto buffer(ch_cnt_t channel) -> std::span<float>
 	{
-		return {m_accessBuffer[channel], m_frames};
+		return {m_accessBuffer[channel], static_cast<std::size_t>(m_frames)};
 	}
 
 	//! @returns the total channel count (never exceeds MaxChannelsPerAudioBuffer)

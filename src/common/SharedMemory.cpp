@@ -41,6 +41,11 @@
 #	include <fcntl.h>
 #elif defined(LMMS_BUILD_WIN32)
 #	include <windows.h>
+#elif defined(LMMS_BUILD_WASM)
+#	include <map>
+#	include <mutex>
+#	include <stdexcept>
+#	include <vector>
 #else
 #	error "No shared memory implementation available"
 #endif
@@ -253,6 +258,67 @@ private:
 	UniqueHandle m_mapping;
 	FileView m_view;
 	std::size_t m_arraySize = 0; // non-zero if it's an array
+};
+
+#elif defined(LMMS_BUILD_WASM)
+
+// The browser has one process and no shared memory objects. Only out-of-process plugins (VST, Carla,
+// ZynAddSubFX's remote mode) use shared memory, and none of them exist in the browser build, so memory
+// shared by key inside this one process is enough.
+namespace {
+std::mutex s_lock;
+std::map<std::string, std::shared_ptr<std::vector<char>>> s_blocks;
+} // namespace
+
+class SharedMemoryImpl
+{
+public:
+	SharedMemoryImpl(const std::string& key, bool readOnly, bool isArray)
+	{
+		(void) readOnly;
+		const auto lock = std::lock_guard{s_lock};
+		const auto it = s_blocks.find(key);
+		if (it == s_blocks.end()) { throw std::runtime_error{"SharedMemoryImpl: no such block"}; }
+		m_block = it->second;
+		if (isArray) { m_arraySize = static_cast<std::size_t>(static_cast<Header*>(static_cast<void*>(m_block->data()))->size); }
+	}
+
+	SharedMemoryImpl(const std::string& key, std::size_t size, bool readOnly, bool isArray)
+	{
+		(void) readOnly;
+		const auto lock = std::lock_guard{s_lock};
+		if (s_blocks.count(key)) { throw std::runtime_error{"SharedMemoryImpl: block already exists"}; }
+		m_key = key;
+		m_block = std::make_shared<std::vector<char>>(isArray ? size + sizeof(Header) : size);
+		s_blocks[key] = m_block;
+		if (isArray)
+		{
+			new (static_cast<void*>(m_block->data())) Header(size);
+			m_arraySize = size;
+		}
+	}
+
+	~SharedMemoryImpl()
+	{
+		if (m_key.empty()) { return; }
+		const auto lock = std::lock_guard{s_lock};
+		s_blocks.erase(m_key);
+	}
+
+	SharedMemoryImpl(const SharedMemoryImpl&) = delete;
+	auto operator=(const SharedMemoryImpl&) -> SharedMemoryImpl& = delete;
+
+	auto get() const noexcept -> void*
+	{
+		return m_arraySize > 0 ? m_block->data() + sizeof(Header) : static_cast<void*>(m_block->data());
+	}
+
+	auto arraySize() const noexcept -> std::size_t { return m_arraySize; }
+
+private:
+	std::string m_key; // set when this side created the block
+	std::shared_ptr<std::vector<char>> m_block;
+	std::size_t m_arraySize = 0;
 };
 
 #endif

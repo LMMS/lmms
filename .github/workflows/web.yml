@@ -32,7 +32,9 @@ jobs:
             -DWANT_QT6=ON -DLMMS_MINIMAL=ON -DCMAKE_PREFIX_PATH=$HOME/webdeps -DCMAKE_FIND_ROOT_PATH=$HOME/webdeps \
             -DQT_HOST_PATH=$HOME/Qt/$QT_VERSION/gcc_64
       - name: Build
-        run: cmake --build build --target lmms -- -k 0 2>&1 | tail -400
+        run: |
+          set -o pipefail
+          cmake --build build --target lmms -- -k 0 2>&1 | tail -400
       - name: Page
         if: always()
         run: |
