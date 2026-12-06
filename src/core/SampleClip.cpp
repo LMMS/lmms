@@ -353,10 +353,8 @@ void SampleClip::loadSettings( const QDomElement & _this )
 	 * Perform length check in getAutoResize() instead, and have setAutoResize() actually change the clip length.
 	 * Though, this opens a can of compatibility worms when it comes to the Pattern editor...
 	 */
-	if (startTimeOffset() == 0 && length() == sampleLength())
-	{
-		setAutoResize(_this.attribute("autoresize", "1").toInt());
-	}
+	bool hasDefaultLength = startTimeOffset() == 0 && length() == sampleLength();
+	setAutoResize(hasDefaultLength ? _this.attribute("autoresize", "1").toInt() : false);
 
 	if (_this.hasAttribute("color"))
 	{
