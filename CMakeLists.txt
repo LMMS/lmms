@@ -235,6 +235,9 @@ IF(LMMS_BUILD_WASM)
 	ENDFOREACH()
 	# Frame counts are 64-bit; sizes in 32-bit WebAssembly aren't. Real counts never come near 4 billion.
 	ADD_COMPILE_OPTIONS(-Wno-c++11-narrowing -ferror-limit=0)
+	# Every part, bundled libraries included, is built for threads: the audio engine runs on worker threads.
+	ADD_COMPILE_OPTIONS(-pthread)
+	ADD_LINK_OPTIONS(-pthread)
 ENDIF()
 
 IF(LMMS_BUILD_OPENBSD)
