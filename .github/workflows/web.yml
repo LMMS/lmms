@@ -41,7 +41,10 @@ jobs:
       - name: Page
         if: always()
         run: |
-          mkdir -p web && cp build/lmms.js build/lmms.wasm build/qtloader.js web/ 2>/dev/null || find build -maxdepth 3 -name "lmms.*" -o -maxdepth 3 -name "qtloader.js"
+          mkdir -p web
+          # the program, its thread starter (lmms.worker.js) and Qt's loader; Qt's own lmms.html is replaced by ours
+          for f in build/lmms.js build/lmms.wasm build/lmms.worker.js build/qtloader.js build/qtlogo.svg; do [ -f "$f" ] && cp "$f" web/; done
+          find build -maxdepth 2 -name "lmms.*" -not -name "*.html"
           cp buildtools/web/index.html web/
           ls -la web
       - uses: actions/upload-artifact@v4
