@@ -74,82 +74,12 @@ TrackContentWidget::TrackContentWidget( TrackView * parent ) :
 	setMouseTracking(true);
 
 	// Update background if snap size changes
-	connect(getGUI()->songEditor()->m_editor->snappingModel(), &Model::dataChanged,
-			this, &TrackContentWidget::updateBackground);
+	connect(getGUI()->songEditor()->m_editor->snappingModel(), &Model::dataChanged, this, &TrackContentWidget::update);
 
 	// Also update background if proportional snap is enabled/disabled
-	connect(getGUI()->songEditor()->m_editor, &SongEditor::proportionalSnapChanged,
-			this, &TrackContentWidget::updateBackground);
+	connect(getGUI()->songEditor()->m_editor, &SongEditor::proportionalSnapChanged, this, &TrackContentWidget::update);
 
 	setStyle( QApplication::style() );
-
-	updateBackground();
-}
-
-
-
-
-void TrackContentWidget::updateBackground()
-{		
-	// use snapSize to determine number of lines to draw
-	float snapSize = getGUI()->songEditor()->m_editor->getSnapSize();
-
-	const TrackContainerView * tcv = m_trackView->trackContainerView();
-
-	// Assume even-pixels-per-bar. Makes sense, should be like this anyways
-	int ppb = static_cast<int>( tcv->pixelsPerBar() );
-
-	// Coarse grid appears every bar (less frequently if quantization > 1 bar)
-	float coarseGridResolution = (snapSize >= 1) ? snapSize : 1;
-	// Fine grid appears within bars
-	float fineGridResolution = snapSize;
-	// Increase fine grid resolution (size between lines) if it results in less than	
-	// 4 pixels between each line to avoid cluttering
-	float pixelsBetweenLines = ppb * snapSize;
-	if (pixelsBetweenLines < MIN_PIXELS_BETWEEN_LINES) {
-		// Scale fineGridResolution so that there are enough pixels between lines
-		// scaleFactor should be a power of 2
-		int scaleFactor = 1 << static_cast<int>( std::ceil( std::log2( MIN_PIXELS_BETWEEN_LINES / pixelsBetweenLines ) ) );
-		fineGridResolution *= scaleFactor;
-	}
-
-	int w = ppb * BARS_PER_GROUP;
-	int h = height();
-	m_background = QPixmap( w * 2, height() );
-	QPainter pmp( &m_background );
-
-	pmp.fillRect( 0, 0, w, h, darkerColor() );
-	pmp.fillRect( w, 0, w , h, lighterColor() );
-
-	// draw lines
-	// draw fine grid
-	pmp.setPen( QPen( fineGridColor(), fineGridWidth() ) );
-	for (float x = 0; x < w * 2; x += ppb * fineGridResolution)
-	{
-		pmp.drawLine( QLineF( x, 0.0, x, h ) );
-	}
-
-	// draw coarse grid
-	pmp.setPen( QPen( coarseGridColor(), coarseGridWidth() ) );
-	for (float x = 0; x <= w * 2; x += ppb * coarseGridResolution)
-	{
-		pmp.drawLine( QLineF( x, 0.0, x, h ) );
-	}
-
-	pmp.setPen( QPen( embossColor(), embossWidth() ) );
-	for (float x = (coarseGridWidth() + embossOffset()); x < w * 2; x += ppb * coarseGridResolution)
-	{
-		pmp.drawLine( QLineF( x, 0.0, x, h ) );
-	}
-
-	// draw horizontal line
-	pmp.setPen( QPen( horizontalColor(), horizontalWidth() ) );
-	pmp.drawLine(0, h - (horizontalWidth() + 1) / 2, w * 2, h - (horizontalWidth() + 1) / 2);
-
-	pmp.end();
-
-	// Force redraw
-	update();
 }
 
 
@@ -238,7 +168,7 @@ void TrackContentWidget::changePosition( const TimePos & newPos )
 	}
 	setUpdatesEnabled(true);
 
-	updateBackground();
+	update();
 }
 
 
@@ -539,27 +469,94 @@ void TrackContentWidget::mouseReleaseEvent( QMouseEvent * me )
 
 void TrackContentWidget::paintEvent( QPaintEvent * pe )
 {
-	// Assume even-pixels-per-bar. Makes sense, should be like this anyways
 	const TrackContainerView * tcv = m_trackView->trackContainerView();
-	int ppb = static_cast<int>( tcv->pixelsPerBar() );
-	QPainter p( this );
-	// Don't draw background on Pattern Editor
-	if (m_trackView->trackContainerView() != getGUI()->patternEditor()->m_editor)
-	{
-		p.drawTiledPixmap(rect(), m_background, QPoint(
-				tcv->currentPosition().getTicks() * ppb / TimePos::ticksPerBar(), 0));
+
+	// Assume even-pixels-per-bar. Makes sense, should be like this anyways
+	const int ppb = static_cast<int>(tcv->pixelsPerBar());
+
+	// use snapSize to determine number of lines to draw
+	const float snapSize = getGUI()->songEditor()->m_editor->getSnapSize();
+
+	// Coarse grid appears every bar (less frequently if quantization > 1 bar)
+	const float coarseGridResolution = (snapSize >= 1) ? snapSize : 1;
+
+	// Fine grid appears within bars
+	float fineGridResolution = snapSize;
+
+	// Increase fine grid resolution (size between lines) if it results in less than	
+	// 4 pixels between each line to avoid cluttering
+	const float pixelsBetweenLines = ppb * snapSize;
+
+	if (pixelsBetweenLines < MIN_PIXELS_BETWEEN_LINES) {
+		// Scale fineGridResolution so that there are enough pixels between lines
+		// scaleFactor should be a power of 2
+		int scaleFactor = 1 << static_cast<int>( std::ceil( std::log2( MIN_PIXELS_BETWEEN_LINES / pixelsBetweenLines ) ) );
+		fineGridResolution *= scaleFactor;
 	}
+
+	const int w = ppb * BARS_PER_GROUP;
+	const int h = height();
+	const auto backgroundKey = QString{"%1_%2_%3_%4_%5_%6"}
+								   .arg(ppb)
+								   .arg(snapSize)
+								   .arg(fineGridResolution)
+								   .arg(pixelsBetweenLines)
+								   .arg(w)
+								   .arg(h);
+
+	QPainter p{this};
+	const auto pos = QPoint{tcv->currentPosition().getTicks() * ppb / TimePos::ticksPerBar(), 0};
+
+	if (m_backgroundKey == backgroundKey)
+	{
+		// Don't draw background on Pattern Editor
+		if (m_trackView->trackContainerView() != getGUI()->patternEditor()->m_editor)
+		{
+			p.drawTiledPixmap(rect(), m_background, pos);
+			return;
+		}
+	}
+
+	m_background = QPixmap{w * 2, h};
+	m_backgroundKey = backgroundKey;
+	QPainter pmp{&m_background};
+
+	pmp.fillRect(0, 0, w, h, darkerColor());
+	pmp.fillRect(w, 0, w, h, lighterColor());
+
+	// draw lines
+	// draw fine grid
+	for (float x = 0; x < w * 2; x += ppb * fineGridResolution)
+	{
+		pmp.fillRect(x, 0, 1, h, fineGridColor());
+	}
+
+	// draw coarse grid
+	for (float x = 0; x <= w * 2; x += ppb * coarseGridResolution)
+	{
+		pmp.fillRect(x, 0, 1, h, coarseGridColor());
+	}
+
+	for (float x = (coarseGridWidth() + embossOffset()); x < w * 2; x += ppb * coarseGridResolution)
+	{
+		pmp.fillRect(x, 0, 1, h, embossColor());
+	}
+
+	// draw horizontal line
+	pmp.fillRect(0, h - (horizontalWidth() + 1) / 2, w * 2, 1, horizontalColor());
+
+	pmp.end();
+	p.drawTiledPixmap(rect(), m_background, pos);
 }
 
 
 
 
-void TrackContentWidget::resizeEvent( QResizeEvent * resizeEvent )
+void TrackContentWidget::resizeEvent(QResizeEvent* resizeEvent)
 {
-	// Update background
-	updateBackground();
-	// Force redraw
-	QWidget::resizeEvent( resizeEvent );
+	// Update background and force redraw
+	update();
+	QWidget::resizeEvent(resizeEvent);
 }
 
 
