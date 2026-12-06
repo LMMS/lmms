@@ -824,12 +824,19 @@ bool Mixer::isChannelInUse(int index)
 
 void Mixer::registerChannelModel(MixerChannelLcdModel *model)
 {
+	assert(model);
+	assert(std::ranges::find(m_channelModels, model) == m_channelModels.end());
+
 	m_channelModels.emplace_back(model);
 }
 
 void Mixer::unregisterChannelModel(MixerChannelLcdModel *model)
 {
+	assert(model);
+
 	const auto it = std::ranges::remove(m_channelModels, model);
+	assert(it.begin() != it.end());
+
 	m_channelModels.erase(it.begin(), it.end());
 }
 
