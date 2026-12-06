@@ -29,7 +29,8 @@ ${_rows}	\t{nullptr, nullptr, nullptr}
 ")
 CONFIGURE_FILE("${CMAKE_BINARY_DIR}/StaticPlugins.cpp.new" "${CMAKE_BINARY_DIR}/StaticPlugins.cpp" COPYONLY)
 TARGET_SOURCES(lmms PRIVATE "${CMAKE_BINARY_DIR}/StaticPlugins.cpp")
-TARGET_LINK_LIBRARIES(lmms PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,${_static}>")
+# The table refers to every plugin's descriptor and entry point, so a normal link pulls each plugin in.
+TARGET_LINK_LIBRARIES(lmms PRIVATE ${_static})
 MESSAGE(STATUS "Plugins linked into the browser build: ${_static}")
 
 # Qt for WebAssembly: write lmms.html, lmms.js and the loader, and link the platform plugin.
