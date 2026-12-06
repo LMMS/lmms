@@ -250,7 +250,11 @@ int main( int argc, char * * argv )
 	bool coreOnly = false;
 	bool fullscreen = true;
 	bool exitAfterImport = false;
+#ifdef LMMS_BUILD_WASM
+	bool allowRoot = true; // in the browser every program reports the root user; there is no system to protect
+#else
 	bool allowRoot = false;
+#endif
 	bool renderLoop = false;
 	bool renderTracks = false;
 	QString fileToLoad, fileToImport, renderOut, profilerOutputFile, configFile;
