@@ -817,6 +817,8 @@ void Mixer::validateChannelName( int index, int oldIndex )
 bool Mixer::isChannelInUse(int index)
 {
 	assert(index >= 0 && index < m_mixerChannels.size());
+
+	if (!m_mixerChannels[index]->m_receives.empty()) { return true; }
 	return std::ranges::any_of(m_channelModels, [&index](auto& model) { return model->value() == index; });
 }
 
