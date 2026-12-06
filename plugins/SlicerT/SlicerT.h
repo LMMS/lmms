@@ -29,6 +29,7 @@
 #include "ComboBoxModel.h"
 #include "Instrument.h"
 #include "Note.h"
+#include "PathUtil.h"
 #include "Sample.h"
 #include "SlicerTView.h"
 
@@ -60,7 +61,7 @@ public:
 	void findSlices();
 	void findBPM();
 
-	QString getSampleName() { return m_originalSample.sampleFile(); }
+	QString getSampleName() { return PathUtil::pathToQString(m_originalSample.buffer().path()); }
 
 	QString nodeName() const override;
 	gui::PluginView* instantiateView(QWidget* parent) override;
