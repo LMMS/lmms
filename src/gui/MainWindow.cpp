@@ -467,8 +467,15 @@ void MainWindow::finalize()
 	m_toolBarLayout->addWidget( project_notes_window, 1, 7 );
 	m_toolBarLayout->setColumnStretch( 100, 1 );
 
+#ifdef LMMS_BUILD_WASM
+	// The browser can't wait on a window with exec(): the code after it never runs. Settings stay in the menu;
+	// the browser's sound output is always the Web Audio one.
+	ConfigManager::inst()->setValue( "app", "configured", "1" );
+	if (false)
+#else
 	// setup-dialog opened before?
 	if( !ConfigManager::inst()->value( "app", "configured" ).toInt() )
+#endif
 	{
 		ConfigManager::inst()->setValue( "app", "configured", "1" );
 		// no, so show it that user can setup everything
@@ -478,8 +485,12 @@ void MainWindow::finalize()
 	// look whether the audio engine failed to start the audio device selected by the
 	// user and is using AudioDummy as a fallback
 	// or the audio device is set to invalid one
+#ifndef LMMS_BUILD_WASM
 	else if( Engine::audioEngine()->audioDevStartFailed() || !AudioEngine::isAudioDevNameValid(
 		ConfigManager::inst()->value( "audioengine", "audiodev" ) ) )
+#else
+	else if (false)
+#endif
 	{
 		QMessageBox::critical(nullptr, "Audio device setup failed",
 			tr("Failed to setup audio device for playback. Try adjusting your audio device settings (e.g. the sample rate), then restart LMMS."));
