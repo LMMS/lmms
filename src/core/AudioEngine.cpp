@@ -682,6 +682,11 @@ AudioDevice * AudioEngine::tryAudioDevices()
 	bool success_ful = false;
 	AudioDevice * dev = nullptr;
 	QString dev_name = ConfigManager::inst()->value( "audioengine", "audiodev" );
+#ifdef LMMS_BUILD_WASM
+	// For now: SDL's browser output calls back on the page's main thread, which LMMS's engine can end up
+	// waiting on (deadlock). A Web Audio output on the audio thread replaces this.
+	dev_name = AudioDummy::name();
+#endif
 	if( !isAudioDevNameValid( dev_name ) )
 	{
 		dev_name = "";
