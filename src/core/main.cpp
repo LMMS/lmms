@@ -849,11 +849,17 @@ int main( int argc, char * * argv )
 
 		// [Settel] workaround: showMaximized() doesn't work with
 		// FVWM2 unless the window is already visible -> show() first
+#ifdef LMMS_BUILD_WASM
+		// In the browser the page is the window: fill it, with no title bar of our own.
+		getGUI()->mainWindow()->setWindowFlag(Qt::FramelessWindowHint);
+		getGUI()->mainWindow()->showMaximized();
+#else
 		getGUI()->mainWindow()->show();
 		if( fullscreen )
 		{
 			getGUI()->mainWindow()->showMaximized();
 		}
+#endif
 
 		// Handle macOS-style FileOpen QEvents, unless the user chose to recover
 		QString queuedFile = static_cast<MainApplication *>( app )->queuedFile();
