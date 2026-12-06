@@ -187,6 +187,8 @@ void printHelp()
 		"  -a, --float                    Use 32bit float bit depth\n"
 		"  -b, --bitrate <bitrate>        Specify output bitrate in KBit/s\n"
 		"          Default: 160.\n"
+		"      --dither                   Add triangular (TPDF) dither before\n"
+		"          rounding to 16-bit integers (wav, flac)\n"
 		"  -f, --format <format>         Specify format of render-output where\n"
 		"          Format is either 'wav', 'flac', 'ogg' or 'mp3'.\n"
 		"  -l, --loop                     Render as a loop\n"
@@ -607,6 +609,10 @@ int main( int argc, char * * argv )
 		else if( arg =="--float" || arg == "-a" )
 		{
 			os.setBitDepth(OutputSettings::BitDepth::Depth32Bit);
+		}
+		else if (arg == "--dither")
+		{
+			os.setDither(true);
 		}
 		else if( arg == "--import" )
 		{

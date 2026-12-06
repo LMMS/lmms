@@ -65,6 +65,8 @@ ExportProjectDialog::ExportProjectDialog(const QString& path, Mode mode, QWidget
 	, m_stereoModeComboBox(new QComboBox())
 	, m_compressionLevelLabel(new QLabel(tr("Compression level:")))
 	, m_compressionLevelComboBox(new QComboBox())
+	, m_ditherLabel(new QLabel(tr("Dither:")))
+	, m_ditherBox(new QCheckBox(tr("Triangular (TPDF), for 16 Bit integer")))
 	, m_fileFormatSettingsGroupBox(new QGroupBox(tr("File format settings")))
 	, m_fileFormatSettingsLayout(new QFormLayout(m_fileFormatSettingsGroupBox))
 	, m_exportAsLoopBox(new QCheckBox(tr("Export as loop (remove extra bar)")))
@@ -196,6 +198,12 @@ ExportProjectDialog::ExportProjectDialog(const QString& path, Mode mode, QWidget
 		std::max(0, m_stereoModeComboBox->findData(static_cast<int>(defaultStereoMode))));
 	m_compressionLevelComboBox->setCurrentIndex(defaultCompressionLevel);
 
+	m_ditherBox->setToolTip(tr("Adds noise of one step before rounding to 16 bits, so quiet passages and fade-outs "
+		"keep their sound instead of turning into distortion."));
+	connect(m_bitDepthComboBox, qOverload<int>(&QComboBox::currentIndexChanged), this,
+		&ExportProjectDialog::updateDitherRow);
+	updateDitherRow();
+
 	connect(m_startButton, &QPushButton::clicked, this, &ExportProjectDialog::onStartButtonClicked);
 	connect(m_cancelButton, &QPushButton::clicked, this, &ExportProjectDialog::reject);
 }
@@ -239,6 +247,42 @@ void ExportProjectDialog::onFileFormatChanged(int index)
 	default:
 		break;
 	}
+
+	updateDitherRow();
+}
+
+bool ExportProjectDialog::ditherApplies() const
+{
+	// Dither belongs to the rounding to 16-bit integers; 24 bits are rounded by libsndfile, 32 bits stay float
+	const auto format = static_cast<ProjectRenderer::ExportFileFormat>(m_fileFormatComboBox->currentData().toInt());
+	const auto bitDepth = static_cast<OutputSettings::BitDepth>(m_bitDepthComboBox->currentData().toInt());
+	return (format == ProjectRenderer::ExportFileFormat::Wave || format == ProjectRenderer::ExportFileFormat::Flac)
+		&& bitDepth == OutputSettings::BitDepth::Depth16Bit;
+}
+
+void ExportProjectDialog::updateDitherRow()
+{
+	// The dither row is shown only where dither applies, right below the bit depth. A disabled checkbox would look
+	// the same as an enabled one in the default theme, and a ticked one would read as "dither on".
+	int row = -1;
+	auto role = QFormLayout::FieldRole;
+	m_fileFormatSettingsLayout->getWidgetPosition(m_ditherBox, &row, &role);
+	const bool shown = row >= 0;
+	if (shown == ditherApplies()) { return; }
+
+	if (shown)
+	{
+		const auto taken = m_fileFormatSettingsLayout->takeRow(row);
+		delete taken.labelItem;
+		delete taken.fieldItem;
+		m_ditherLabel->setParent(nullptr);
+		m_ditherBox->setParent(nullptr);
+		return;
+	}
+
+	int bitDepthRow = -1;
+	m_fileFormatSettingsLayout->getWidgetPosition(m_bitDepthComboBox, &bitDepthRow, &role);
+	m_fileFormatSettingsLayout->insertRow(bitDepthRow + 1, m_ditherLabel, m_ditherBox);
 }
 
 void ExportProjectDialog::onStartButtonClicked()
@@ -251,6 +295,7 @@ void ExportProjectDialog::onStartButtonClicked()
 
 	const auto compressionLevel = m_compressionLevelComboBox->currentData().toDouble();
 	outputSettings.setCompressionLevel(compressionLevel);
+	outputSettings.setDither(ditherApplies() && m_ditherBox->isChecked());
 
 	const auto format = static_cast<ProjectRenderer::ExportFileFormat>(m_fileFormatComboBox->currentData().toInt());
 	m_renderManager = std::make_unique<RenderManager>(outputSettings, format, m_path);

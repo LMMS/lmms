@@ -58,6 +58,8 @@ private:
 	void onFileFormatChanged(int index);
 	void onStartButtonClicked();
 	void updateTitleBar(int prog);
+	bool ditherApplies() const;
+	void updateDitherRow();
 
 	QLabel* m_fileFormatLabel = nullptr;
 	QComboBox* m_fileFormatComboBox = nullptr;
@@ -76,6 +78,9 @@ private:
 
 	QLabel* m_compressionLevelLabel = nullptr;
 	QComboBox* m_compressionLevelComboBox = nullptr;
+
+	QLabel* m_ditherLabel = nullptr;
+	QCheckBox* m_ditherBox = nullptr;
 
 	QGroupBox* m_fileFormatSettingsGroupBox = nullptr;
 	QFormLayout* m_fileFormatSettingsLayout = nullptr;

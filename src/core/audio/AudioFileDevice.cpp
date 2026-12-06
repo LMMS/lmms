@@ -23,11 +23,16 @@
  *
  */
 
+#include <cassert>
+
 #include <QMessageBox>
 
 #include "AudioFileDevice.h"
+#include "AudioEngine.h"
 #include "ExportProjectDialog.h"
 #include "GuiApplication.h"
+#include "endian_handling.h"
+#include "lmms_constants.h"
 
 namespace lmms
 {
@@ -76,6 +81,51 @@ AudioFileDevice::AudioFileDevice( OutputSettings const & outputSettings,
 AudioFileDevice::~AudioFileDevice()
 {
 	m_outputFile.close();
+}
+
+
+
+
+void AudioFileDevice::toInt16leInterleavedForFile(std::span<const SampleFrame> src, std::span<int_sample_t> dst)
+{
+	if (!m_outputSettings.dither())
+	{
+		toInt16leInterleaved(src, dst);
+		return;
+	}
+
+	const auto dithered = [this](sample_t sample) {
+		return byteswapIfBE(roundToInt16(AudioEngine::clip(sample) * OUTPUT_SAMPLE_MULTIPLIER + ditherTpdf()));
+	};
+	assert(channels() <= 2);
+	if (channels() == 2)
+	{
+		assert(dst.size() == src.size() * 2);
+		for (std::size_t f = 0; f < src.size(); ++f)
+		{
+			dst[DEFAULT_CHANNELS * f + 0] = dithered(src[f].left());
+			dst[DEFAULT_CHANNELS * f + 1] = dithered(src[f].right());
+		}
+	}
+	else if (channels() == 1)
+	{
+		assert(dst.size() == src.size());
+		for (std::size_t f = 0; f < src.size(); ++f)
+		{
+			dst[f] = dithered(src[f].average());
+		}
+	}
+}
+
+
+
+
+float AudioFileDevice::ditherTpdf()
+{
+	// Two uniform draws in [-0.5, 0.5) from the top 24 bits of a 32-bit draw - exact in a float
+	const auto uniform = [this] { return static_cast<float>(m_ditherNoise() >> 8) * (1.0f / 16777216.0f) - 0.5f; };
+	const float first = uniform();
+	return first + uniform();
 }
 
 
