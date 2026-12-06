@@ -83,6 +83,17 @@ AutomationClip::AutomationClip( const AutomationClip & _clip_to_copy ) :
 		// Sets the node's clip to this one
 		m_timeMap[POS(it)].setClip(this);
 	}
+
+	// Like addObject(), get notified when a copied object is destroyed, so it
+	// is removed from m_objects and from the song's automation state
+	for (const auto& object : m_objects)
+	{
+		if (object)
+		{
+			connect(object, SIGNAL(destroyed(lmms::jo_id_t)), this, SLOT(objectDestroyed(lmms::jo_id_t)),
+				Qt::DirectConnection);
+		}
+	}
 }
 
 bool AutomationClip::addObject( AutomatableModel * _obj, bool _search_dup )
