@@ -22,6 +22,7 @@
  *
  */
 
+#include <QScrollArea>
 #include <QToolButton>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -46,10 +47,21 @@ InstrumentMidiIOView::InstrumentMidiIOView( QWidget* parent ) :
 	m_rpBtn( nullptr ),
 	m_wpBtn( nullptr )
 {
-	auto layout = new QVBoxLayout(this);
+	// With the addition of MPE, the midi IO tab is too tall for the normal fixed-size instrument views,
+	// so we put it in a scroll area to allow it to shrink a bit.
+	auto* scrollArea = new QScrollArea;
+	scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+	scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	scrollArea->setFrameStyle(QFrame::NoFrame);
+	// Widget to contain the actual contents of the scroll area
+	auto* scrollWidget = new QWidget(this);
+	scrollWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+
+	auto layout = new QVBoxLayout(scrollWidget);
 	layout->setContentsMargins(5, 5, 5, 5);
 	m_midiInputGroupBox = new GroupBox( tr( "ENABLE MIDI INPUT" ) );
 	layout->addWidget( m_midiInputGroupBox );
+	scrollWidget->setLayout(layout);
 
 	auto midiInputLayout = new QHBoxLayout(m_midiInputGroupBox);
 	midiInputLayout->setContentsMargins( 8, 18, 8, 8 );
@@ -192,6 +204,15 @@ InstrumentMidiIOView::InstrumentMidiIOView( QWidget* parent ) :
 	baseVelocityLayout->addWidget( m_baseVelocitySpinBox );
 
 	layout->addStretch();
+
+	// Add the container widget to the scroll area to make all the contents scroll
+	scrollArea->setWidget(scrollWidget);
+	scrollArea->setWidgetResizable(true);
+
+	// Layout to contain the scroll area
+	auto mainLayout = new QVBoxLayout(this);
+	mainLayout->addWidget(scrollArea);
+	mainLayout->setContentsMargins(0, 0, 0, 0);
 }
 
 

@@ -765,6 +765,12 @@ void InstrumentTrackWindow::updateSubWindow()
 		}
 		else
 		{
+			// Unfortunately, for non-resizable instruments, if one of the tabs (the midi IO tab in particular) is naturally too tall to fit in the normal instrument view space,
+			// *even if it has a ScrollArea to allow it to shrink*, the default sizeHint() decides to include the max height
+			// so the instrument becomes too tall and the instrument view start to tile.
+			// This is a quick fix, simply forcing the tab widget to remain its minimum size (the instrument view's size + some margin)
+			m_tabWidget->setFixedHeight(m_tabWidget->minimumHeight());
+
 			setFixedSize(sizeHint());
 
 			// The sub window might be reused from an instrument that was maximized. Show the sub window
