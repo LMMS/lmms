@@ -31,20 +31,18 @@ namespace lmms {
 MixerChannelLcdModel::MixerChannelLcdModel(Model* parent)
 	: IntModel(0, 0, 0, parent, tr("Mixer channel"))
 {
-	const auto mixer = Engine::mixer();
-	setRange(0, mixer->numChannels() - 1);
+	updateRange();
 
-	connect(mixer, &Mixer::channelsSwapped, this, &MixerChannelLcdModel::channelsSwapped);
-	connect(mixer, &Mixer::channelDeleted, this, &MixerChannelLcdModel::channelDeleted);
-	connect(mixer, &Mixer::channelCreated, this, &MixerChannelLcdModel::channelCreated);
+	connect(Engine::mixer(), &Mixer::channelsSwapped, this, &MixerChannelLcdModel::channelsSwapped);
+	connect(Engine::mixer(), &Mixer::channelDeleted, this, &MixerChannelLcdModel::channelDeleted);
+	connect(Engine::mixer(), &Mixer::channelCreated, this, &MixerChannelLcdModel::updateRange);
 
-	mixer->registerChannelModel(this);
+	Engine::mixer()->registerChannelModel(this);
 }
 
 MixerChannelLcdModel::~MixerChannelLcdModel()
 {
-	const auto mixer = Engine::mixer();
-	mixer->unregisterChannelModel(this);
+	Engine::mixer()->unregisterChannelModel(this);
 }
 
 void MixerChannelLcdModel::channelsSwapped(int fromIndex, int toIndex)
@@ -57,12 +55,13 @@ void MixerChannelLcdModel::channelDeleted(int index)
 {
 	if (value() == index) { setValue(0); }
 	else if (value() > index) { setValue(value() - 1); }
-	setRange(0, maxValue() - 1);
+	updateRange();
 }
 
-void MixerChannelLcdModel::channelCreated(int index)
+void MixerChannelLcdModel::updateRange()
 {
-	setRange(0, maxValue() + 1);
+	// Subtract 1 because the master channel is already included
+	setRange(0, Engine::mixer()->numChannels() - 1);
 }
 
 } // namespace lmms

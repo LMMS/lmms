@@ -48,7 +48,7 @@ public:
 private:
 	void channelsSwapped(int fromIndex, int toIndex);
 	void channelDeleted(int index);
-	void channelCreated(int index);
+	void updateRange();
 };
 
 } // namespace lmms
