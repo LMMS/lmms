@@ -341,7 +341,14 @@ void SampleClip::loadSettings( const QDomElement & _this )
 	changeLength( _this.attribute( "len" ).toInt() );
 	setMuted( _this.attribute( "muted" ).toInt() );
 	setStartTimeOffset( _this.attribute( "off" ).toInt() );
-	setAutoResize(_this.attribute("autoresize", "1").toInt());
+
+	// Check if the clip has been resized to determine what the implied autoresize value should be
+	// (autoresize is true by default for new clips, but turns off as soon a resizing starts).
+	// If we just default to true, then old projects that has no autoresize value will break when changing tempo.
+	// TODO fix this bug in the correct place instead of covering up the symptoms
+	QString defaultAutoResize = (length() == sampleLength() && startTimeOffset() == 0) ? "1" : "0";
+
+	setAutoResize(_this.attribute("autoresize", defaultAutoResize).toInt());
 
 	if (_this.hasAttribute("color"))
 	{
