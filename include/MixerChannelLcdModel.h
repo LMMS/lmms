@@ -36,6 +36,7 @@ namespace lmms {
  */
 class MixerChannelLcdModel : public IntModel
 {
+	Q_OBJECT
 public:
 	MixerChannelLcdModel(Model* parent = nullptr);
 	~MixerChannelLcdModel();
