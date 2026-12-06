@@ -38,18 +38,13 @@ MixerChannelLcdModel::MixerChannelLcdModel(Model* parent)
 	connect(mixer, &Mixer::channelDeleted, this, &MixerChannelLcdModel::channelDeleted);
 	connect(mixer, &Mixer::channelCreated, this, &MixerChannelLcdModel::channelCreated);
 
-	connect(this, &MixerChannelLcdModel::valueChanged, mixer, [mixer](float newValue, float previousValue) {
-		mixer->mixerChannel(previousValue)->decrementUseCount();
-		mixer->mixerChannel(newValue)->incrementUseCount();
-	});
-
-	mixer->mixerChannel(0)->incrementUseCount();
+	mixer->registerChannelModel(this);
 }
 
 MixerChannelLcdModel::~MixerChannelLcdModel()
 {
 	const auto mixer = Engine::mixer();
-	mixer->mixerChannel(value())->decrementUseCount();
+	mixer->unregisterChannelModel(this);
 }
 
 void MixerChannelLcdModel::channelsSwapped(int fromIndex, int toIndex)

@@ -74,8 +74,7 @@ MixerChannel::MixerChannel( int idx, Model * _parent ) :
 	m_lock(),
 	m_queued( false ),
 	m_dependenciesMet(0),
-	m_channelIndex(idx),
-	m_useCount(0)
+	m_channelIndex(idx)
 {
 	m_buffer.allocateInterleavedBuffer();
 }
@@ -818,12 +817,18 @@ void Mixer::validateChannelName( int index, int oldIndex )
 bool Mixer::isChannelInUse(int index)
 {
 	assert(index >= 0 && index < m_mixerChannels.size());
-
-	// check if the index mixer channel receives audio from any other channel
-	if (!m_mixerChannels[index]->m_receives.empty()) { return true; }
-
-	return m_mixerChannels[index]->useCount() > 0;
+	return std::ranges::any_of(m_channelModels, [&index](auto& model) { return model->value() == index; });
 }
 
+void Mixer::registerChannelModel(MixerChannelLcdModel *model)
+{
+	m_channelModels.emplace_back(model);
+}
+
+void Mixer::unregisterChannelModel(MixerChannelLcdModel *model)
+{
+	const auto it = std::ranges::remove(m_channelModels, model);
+	m_channelModels.erase(it.begin(), it.end());
+}
 
 } // namespace lmms
