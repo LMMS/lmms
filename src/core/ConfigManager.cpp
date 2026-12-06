@@ -85,6 +85,9 @@ ConfigManager::ConfigManager() :
 	initDevelopmentWorkingDir();
 
 #ifdef LMMS_BUILD_WIN32
+#ifdef LMMS_BUILD_WASM
+	QDir::addSearchPath("data", "/data/"); // packed into lmms.data by the browser build
+#endif
 	QDir::addSearchPath("data", qApp->applicationDirPath() + "/data/");
 #else
 	QDir::addSearchPath("data", qApp->applicationDirPath().section('/', 0, -2) + "/share/lmms/");

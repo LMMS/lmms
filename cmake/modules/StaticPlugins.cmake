@@ -38,4 +38,10 @@ MESSAGE(STATUS "Plugins linked into the browser build: ${_static}")
 # plus the audio, MIDI and file threads; waiting on a thread the pool can't supply would freeze the page.
 set_target_properties(lmms PROPERTIES QT_WASM_PTHREAD_POOL_SIZE "navigator.hardwareConcurrency+8"
 	QT_WASM_INITIAL_MEMORY "268435456")
+# LMMS's data (themes, presets, samples, wavetables, demo projects) at /data, where it looks next to the program;
+# Emscripten packs it into lmms.data, loaded with the page. Function names stay in the build for useful stacks.
+foreach(_d themes presets samples wavetables backgrounds projects)
+	target_link_options(lmms PRIVATE "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/data/${_d}@/data/${_d}")
+endforeach()
+target_link_options(lmms PRIVATE "--profiling-funcs")
 qt_finalize_target(lmms)
