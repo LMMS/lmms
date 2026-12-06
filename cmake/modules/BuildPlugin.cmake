@@ -28,6 +28,9 @@ MACRO(BUILD_PLUGIN PLUGIN_NAME)
 		SET(PLUGIN_EMBEDDED_RESOURCES ${NEW_ARGS})
 
 		ADD_GEN_QRC(RCC_OUT "${PLUGIN_NAME}.qrc" PREFIX artwork/${PLUGIN_NAME} ${PLUGIN_EMBEDDED_RESOURCES})
+		# The browser build links plugins as static libraries, where nothing would pull in the resource file;
+		# StaticPlugins.cpp registers them by name.
+		SET_PROPERTY(GLOBAL APPEND PROPERTY PLUGINS_WITH_RESOURCES ${PLUGIN_NAME})
 	ENDIF(ER_LEN)
 
 	cmake_language(CALL QT${QT_VERSION_MAJOR}_WRAP_CPP plugin_MOC_out ${PLUGIN_MOCFILES})

@@ -27,9 +27,17 @@ jobs:
       - name: Libraries (sndfile, samplerate, fftw)
         run: bash buildtools/web/build-deps.sh $HOME/webdeps
       - name: Configure
+        # The instruments and effects that are plain C++ (no LADSPA/LV2/VST/Carla hosts, no external sound banks).
+        env:
+          WEB_PLUGINS: >-
+            Amplifier BassBooster BitInvader Bitcrush Compressor CrossoverEQ Delay Dispersion DualFilter
+            DynamicsProcessor Eq Flanger FrequencyShifter GranularPitchShifter HydrogenImport LOMM Lb302 MidiImport
+            MidiExport MultitapEcho Monstro Nes OpulenZ Organic Oscilloscope FreeBoy Patman PeakControllerEffect
+            ReverbSC Sfxr Sid SlewDistortion SlicerT SpectrumAnalyzer StereoEnhancer StereoMatrix TapTempo Watsyn
+            WaveShaper Vectorscope Vibed Xpressive
         run: |
           $HOME/Qt/$QT_VERSION/wasm_multithread/bin/qt-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DWANT_QT6=ON -DLMMS_MINIMAL=ON -DCMAKE_PREFIX_PATH=$HOME/webdeps -DCMAKE_FIND_ROOT_PATH=$HOME/webdeps \
+            -DWANT_QT6=ON -DLMMS_MINIMAL=ON -DPLUGIN_LIST="$WEB_PLUGINS" -DCMAKE_PREFIX_PATH=$HOME/webdeps -DCMAKE_FIND_ROOT_PATH=$HOME/webdeps \
             -DQT_HOST_PATH=$HOME/Qt/$QT_VERSION/gcc_64
       - name: Build
         run: |
