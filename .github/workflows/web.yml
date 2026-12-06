@@ -34,7 +34,10 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build --target lmms -- -k 0 2>&1 | tail -400
+          cmake --build build --target lmms -- -k 0 > build.log 2>&1 || {
+            echo "::group::Every error"; grep -E "error:|undefined symbol|FAILED:" build.log | sort -u | head -300; echo "::endgroup::"
+            tail -60 build.log; exit 1; }
+          tail -20 build.log
       - name: Page
         if: always()
         run: |
@@ -43,4 +46,4 @@ jobs:
           ls -la web
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: lmms-web, path: web/, if-no-files-found: ignore }
+        with: { name: lmms-web, path: "web/\nbuild.log", if-no-files-found: ignore }

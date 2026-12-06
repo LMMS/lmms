@@ -33,6 +33,7 @@ ADD_SUBDIRECTORY(core)
 IF(LMMS_BUILD_WASM)
 	# Starts plugins as separate programs: the browser can't start programs, and has no such plugins.
 	LIST(REMOVE_ITEM LMMS_SRCS core/RemotePlugin.cpp)
+	LIST(REMOVE_ITEM LMMS_INCLUDES "${CMAKE_SOURCE_DIR}/include/RemotePlugin.h")
 ENDIF()
 ADD_SUBDIRECTORY(gui)
 ADD_SUBDIRECTORY(tracks)
