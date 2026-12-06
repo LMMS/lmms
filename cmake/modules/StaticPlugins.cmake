@@ -34,4 +34,8 @@ TARGET_LINK_LIBRARIES(lmms PRIVATE ${_static})
 MESSAGE(STATUS "Plugins linked into the browser build: ${_static}")
 
 # Qt for WebAssembly: write lmms.html, lmms.js and the loader, and link the platform plugin.
+# Browser threads come from a pool made before the program starts. LMMS starts one audio worker per processor core
+# plus the audio, MIDI and file threads; waiting on a thread the pool can't supply would freeze the page.
+set_target_properties(lmms PROPERTIES QT_WASM_PTHREAD_POOL_SIZE "navigator.hardwareConcurrency+8"
+	QT_WASM_INITIAL_MEMORY "268435456")
 qt_finalize_target(lmms)
