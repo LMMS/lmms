@@ -511,7 +511,6 @@ void InstrumentTrackWindow::updateInstrumentView()
 void InstrumentTrackWindow::textChanged( const QString& newName )
 {
 	m_track->setName( newName );
-	Engine::getSong()->setModified();
 }
 
 

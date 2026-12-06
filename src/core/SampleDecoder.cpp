@@ -67,7 +67,7 @@ auto decodeSampleSF(const QString& audioFile) -> std::optional<SampleDecoder::Re
 	if (!file.open(QIODevice::ReadOnly)) { return std::nullopt; }
 
 	sndFile = sf_open_fd(file.handle(), SFM_READ, &sfInfo, false);
-	if (sf_error(sndFile) != 0) { return std::nullopt; }
+	if (!sndFile) { return std::nullopt; }
 
 	auto buf = std::vector<sample_t>(sfInfo.channels * sfInfo.frames);
 	sf_read_float(sndFile, buf.data(), buf.size());
