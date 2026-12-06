@@ -34,6 +34,7 @@
 #include <QString>
 
 #include "lmms_export.h"
+#include "lmmsconfig.h"
 #include "Plugin.h"
 
 class QLibrary;  // IWYU pragma: keep
@@ -50,10 +51,24 @@ public:
 		QFileInfo file;
 		std::shared_ptr<QLibrary> library = nullptr;
 		Plugin::Descriptor* descriptor = nullptr;
+		//! A plugin linked into the program (the browser build) starts through this instead of a library.
+		Plugin* (*instantiate)(Model*, void*) = nullptr;
 
-		bool isNull() const {return ! library;}
+		bool isNull() const {return ! library && ! instantiate;}
 	};
 	using PluginInfoList = QList<PluginInfo>;
+
+#ifdef LMMS_BUILD_WASM
+	//! One plugin linked into the program (the browser build has no plugin files).
+	struct StaticPlugin
+	{
+		const char* name;
+		Plugin::Descriptor* descriptor;
+		Plugin* (*instantiate)(Model*, void*);
+	};
+	//! The linked plugins, ending with an entry whose name is null. Written by the build (StaticPlugins.cpp).
+	static const StaticPlugin* staticPlugins();
+#endif
 	using DescriptorMap = QMultiMap<Plugin::Type, Plugin::Descriptor*>;
 
 	PluginFactory();

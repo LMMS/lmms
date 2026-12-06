@@ -48,10 +48,22 @@ MACRO(BUILD_PLUGIN PLUGIN_NAME)
 	IF (NOT PLUGIN_LINK)
 		SET(PLUGIN_LINK "MODULE")
 	ENDIF()
+	IF(LMMS_BUILD_WASM)
+		# The browser can't load plugin files: every plugin is a static library linked into the program, its
+		# entry point renamed so they don't clash (listed in the generated StaticPlugins.cpp).
+		SET(PLUGIN_LINK "STATIC")
+		ADD_DEFINITIONS(-Dlmms_plugin_main=${PLUGIN_NAME}_lmms_plugin_main -DPLUGIN_STATIC_DEFINE)
+	ENDIF()
 
 	ADD_LIBRARY(${PLUGIN_NAME} ${PLUGIN_LINK} ${PLUGIN_SOURCES} ${plugin_MOC_out} ${RCC_OUT})
 
-	target_link_libraries("${PLUGIN_NAME}" lmms Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Xml)
+	IF(LMMS_BUILD_WASM)
+		target_include_directories("${PLUGIN_NAME}" PRIVATE $<TARGET_PROPERTY:lmmsobjs,INTERFACE_INCLUDE_DIRECTORIES>)
+		target_compile_definitions("${PLUGIN_NAME}" PRIVATE $<TARGET_PROPERTY:lmmsobjs,INTERFACE_COMPILE_DEFINITIONS>)
+		target_link_libraries("${PLUGIN_NAME}" PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Xml)
+	ELSE()
+		target_link_libraries("${PLUGIN_NAME}" lmms Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Xml)
+	ENDIF()
 
 	INSTALL(TARGETS ${PLUGIN_NAME}
 		LIBRARY DESTINATION "${PLUGIN_DIR}"

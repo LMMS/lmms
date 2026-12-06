@@ -225,6 +225,16 @@ ELSE()
 	SET(STATUS_WINMM "<not supported on this platform>")
 ENDIF()
 
+IF(LMMS_BUILD_WASM)
+	# In the browser: sound goes through SDL (Emscripten's port, on the Web Audio API). Nothing that needs
+	# other programs, sound servers, plugin files or extra libraries.
+	FOREACH(_off ALSA JACK WEAKJACK PULSEAUDIO PORTAUDIO SNDIO CARLA LV2 SUIL VST VST_32 VST_64 GIG SF2 STK
+			CALF CAPS CMT SWH TAP MP3LAME OGGVORBIS WINMM)
+		SET(WANT_${_off} OFF)
+		SET(STATUS_${_off} "<not available in the browser>")
+	ENDFOREACH()
+ENDIF()
+
 IF(LMMS_BUILD_OPENBSD)
 	# LMMS finds SDL and compiles fine with it enabled, but it doesn't
 	# appear as an option when choosing an audio backend in settings for
@@ -426,7 +436,15 @@ ENDIF(WANT_CARLA)
 
 
 # check for SDL2
-IF(WANT_SDL)
+IF(WANT_SDL AND LMMS_BUILD_WASM)
+	# Emscripten's own SDL2 port (-sUSE_SDL=2)
+	SET(LMMS_HAVE_SDL TRUE)
+	SET(STATUS_SDL "OK (Emscripten port)")
+	ADD_LIBRARY(lmms_emscripten_sdl2 INTERFACE)
+	TARGET_COMPILE_OPTIONS(lmms_emscripten_sdl2 INTERFACE "-sUSE_SDL=2")
+	TARGET_LINK_OPTIONS(lmms_emscripten_sdl2 INTERFACE "-sUSE_SDL=2")
+	SET(SDL2_LIBRARY lmms_emscripten_sdl2)
+ELSEIF(WANT_SDL)
 	FIND_PACKAGE(SDL2)
 	IF(SDL2_FOUND)
 		SET(LMMS_HAVE_SDL TRUE)
@@ -823,6 +841,9 @@ include(CompileCache)
 ADD_SUBDIRECTORY(cmake)
 ADD_SUBDIRECTORY(src)
 ADD_SUBDIRECTORY(plugins)
+IF(LMMS_BUILD_WASM)
+	INCLUDE(StaticPlugins)
+ENDIF()
 ADD_SUBDIRECTORY(tests)
 ADD_SUBDIRECTORY(data)
 

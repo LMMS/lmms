@@ -1,0 +1,44 @@
+name: Web (browser) build
+# LMMS compiled to WebAssembly with Emscripten and Qt for WebAssembly (multithreaded). Branch: web.
+on:
+  push:
+    branches: [web]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QT_VERSION: "6.8.3"
+  EMSDK_VERSION: "3.1.56"   # the Emscripten Qt 6.8 is built with
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - name: Tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build perl && pip install aqtinstall
+      - uses: mymindstorm/setup-emsdk@v14
+        with: { version: "${{ env.EMSDK_VERSION }}", actions-cache-folder: emsdk-cache }
+      - name: Qt for WebAssembly (and the desktop Qt its tools need)
+        run: |
+          aqt list-qt all_os wasm --modules $QT_VERSION wasm_multithread || true
+          aqt install-qt all_os wasm $QT_VERSION wasm_multithread --autodesktop -m qtimageformats -O $HOME/Qt
+          ls $HOME/Qt/$QT_VERSION
+      - name: Libraries (sndfile, samplerate, fftw)
+        run: bash buildtools/web/build-deps.sh $HOME/webdeps
+      - name: Configure
+        run: |
+          $HOME/Qt/$QT_VERSION/wasm_multithread/bin/qt-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DWANT_QT6=ON -DLMMS_MINIMAL=ON -DCMAKE_PREFIX_PATH=$HOME/webdeps -DCMAKE_FIND_ROOT_PATH=$HOME/webdeps \
+            -DQT_HOST_PATH=$HOME/Qt/$QT_VERSION/gcc_64
+      - name: Build
+        run: cmake --build build --target lmms -- -k 0 2>&1 | tail -400
+      - name: Page
+        if: always()
+        run: |
+          mkdir -p web && cp build/lmms.js build/lmms.wasm build/qtloader.js web/ 2>/dev/null || find build -maxdepth 3 -name "lmms.*" -o -maxdepth 3 -name "qtloader.js"
+          cp buildtools/web/index.html web/
+          ls -la web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: lmms-web, path: web/, if-no-files-found: ignore }

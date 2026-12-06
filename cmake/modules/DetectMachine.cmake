@@ -1,4 +1,7 @@
-IF(WIN32)
+IF(EMSCRIPTEN)
+	# The browser (WebAssembly, built with Emscripten and Qt for WebAssembly)
+	SET(LMMS_BUILD_WASM 1)
+ELSEIF(WIN32)
 	SET(LMMS_BUILD_WIN32 1)
 ELSEIF(APPLE)
 	SET(LMMS_BUILD_APPLE 1)
