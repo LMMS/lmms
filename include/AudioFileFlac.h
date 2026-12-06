@@ -53,8 +53,10 @@ public:
 
 private:
 	void* m_sf = nullptr; // SNDFILE*
+	bool m_failed = false; //!< the encoder refused a write - reported once
 
 	void writeBuffer(const SampleFrame* buffer, const f_cnt_t frames) override;
+	void reportShortWrite(long long written, f_cnt_t frames);
 
 	bool startEncoding();
 	void finishEncoding();
