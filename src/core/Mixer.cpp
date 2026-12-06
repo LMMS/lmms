@@ -834,10 +834,7 @@ void Mixer::unregisterChannelModel(MixerChannelLcdModel *model)
 {
 	assert(model);
 
-	const auto it = std::ranges::remove(m_channelModels, model);
-	assert(it.begin() != it.end());
-
-	m_channelModels.erase(it.begin(), it.end());
+	std::erase(m_channelModels, model);
 }
 
 } // namespace lmms
