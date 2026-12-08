@@ -70,11 +70,11 @@ MixerChannel::MixerChannel( int idx, Model * _parent ) :
 	m_muteModel( false, _parent ),
 	m_soloModel( false, _parent ),
 	m_volumeModel(1.f, 0.f, 2.f, 0.001f, _parent),
-	m_name(),
 	m_lock(),
 	m_queued( false ),
 	m_dependenciesMet(0),
-	m_channelIndex(idx)
+	m_channelIndex(idx),
+	m_name()
 {
 	m_buffer.allocateInterleavedBuffer();
 }
@@ -229,6 +229,14 @@ void MixerChannel::doProcessing()
 	processed();
 }
 
+
+void MixerChannel::setName(const QString& name)
+{
+	m_name = name;
+	m_muteModel.setDisplayName(m_name + ">" + Mixer::tr( "Mute" ));
+	m_soloModel.setDisplayName(m_name + ">" + Mixer::tr( "Solo" ));
+	m_volumeModel.setDisplayName(m_name + ">" + Mixer::tr( "Volume" ));
+}
 
 
 Mixer::Mixer() :
@@ -686,10 +694,7 @@ void Mixer::clearChannel(mix_ch_t index)
 	ch->m_volumeModel.setValue( 1.0f );
 	ch->m_muteModel.setValue( false );
 	ch->m_soloModel.setValue( false );
-	ch->m_name = ( index == 0 ) ? tr( "Master" ) : tr( "Channel %1" ).arg( index );
-	ch->m_volumeModel.setDisplayName( ch->m_name + ">" + tr( "Volume" ) );
-	ch->m_muteModel.setDisplayName( ch->m_name + ">" + tr( "Mute" ) );
-	ch->m_soloModel.setDisplayName( ch->m_name + ">" + tr( "Solo" ) );
+	ch->setName(( index == 0 ) ? tr( "Master" ) : tr( "Channel %1" ).arg( index ));
 	ch->setColor(std::nullopt);
 
 	// send only to master
@@ -728,7 +733,7 @@ void Mixer::saveSettings( QDomDocument & _doc, QDomElement & _this )
 		ch->m_soloModel.saveSettings( _doc, mixch, "soloed" );
 		mixch.setAttribute("mutedBeforeSolo", static_cast<int>(ch->m_muteBeforeSolo));
 		mixch.setAttribute("num", static_cast<qulonglong>(i));
-		mixch.setAttribute( "name", ch->m_name );
+		mixch.setAttribute( "name", ch->name() );
 		if (const auto& color = ch->color()) { mixch.setAttribute("color", color->name()); }
 
 		// add the channel sends
@@ -778,10 +783,7 @@ void Mixer::loadSettings( const QDomElement & _this )
 		// Older projects don't have this attribute. Assume the channel wasn't muted before the solo
 		m_mixerChannels[num]->m_muteBeforeSolo = mixch.attribute("mutedBeforeSolo", "0").toInt();
 		if (m_mixerChannels[num]->m_soloModel.value()) { m_lastSoloed = num; }
-		m_mixerChannels[num]->m_name = mixch.attribute( "name" );
-		m_mixerChannels[num]->m_volumeModel.setDisplayName(m_mixerChannels[num]->m_name + ">" + tr("Volume"));
-		m_mixerChannels[num]->m_muteModel.setDisplayName(m_mixerChannels[num]->m_name + ">" + tr("Mute"));
-		m_mixerChannels[num]->m_soloModel.setDisplayName(m_mixerChannels[num]->m_name + ">" + tr("Solo"));
+		m_mixerChannels[num]->setName( mixch.attribute( "name" ));
 		if (mixch.hasAttribute("color"))
 		{
 			m_mixerChannels[num]->setColor(QColor{mixch.attribute("color")});
@@ -815,9 +817,9 @@ void Mixer::loadSettings( const QDomElement & _this )
 
 void Mixer::validateChannelName( int index, int oldIndex )
 {
-	if( m_mixerChannels[index]->m_name == tr( "Channel %1" ).arg( oldIndex ) )
+	if( m_mixerChannels[index]->name() == tr( "Channel %1" ).arg( oldIndex ) )
 	{
-		m_mixerChannels[index]->m_name = tr( "Channel %1" ).arg( index );
+		m_mixerChannels[index]->setName( tr( "Channel %1" ).arg( index ));
 	}
 }
 

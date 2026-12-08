@@ -97,7 +97,7 @@ MixerChannelView::MixerChannelView(QWidget* parent, MixerView* mixerView, int ch
 	retainSizeWhenHidden(m_channelNumberLcd);
 
 	const auto mixerChannel = Engine::mixer()->mixerChannel(channelIndex);
-	const auto mixerName = mixerChannel->m_name;
+	const auto mixerName = mixerChannel->name();
 	setToolTip(mixerName);
 
 	m_renameLineEdit = new QLineEdit{mixerName, nullptr};
@@ -163,7 +163,7 @@ MixerChannelView::MixerChannelView(QWidget* parent, MixerView* mixerView, int ch
 
 void MixerChannelView::contextMenuEvent(QContextMenuEvent*)
 {
-	auto contextMenu = new CaptionMenu(mixerChannel()->m_name, this);
+	auto contextMenu = new CaptionMenu(mixerChannel()->name(), this);
 
 	if (!isMasterChannel()) // no move-options in master
 	{
@@ -261,7 +261,7 @@ void MixerChannelView::renameChannel()
 
 	m_channelNumberLcd->hide();
 	m_renameLineEdit->setFixedWidth(m_renameLineEdit->width());
-	m_renameLineEdit->setText(mixerChannel()->m_name);
+	m_renameLineEdit->setText(mixerChannel()->name());
 
 	m_renameLineEditView->setFocus();
 	m_renameLineEdit->selectAll();
@@ -281,17 +281,14 @@ void MixerChannelView::renameFinished()
 	setFocus();
 
 	const auto mc = mixerChannel();
-	if (!newName.isEmpty() && mc->m_name != newName)
+	if (!newName.isEmpty() && mc->name() != newName)
 	{
-		mc->m_name = newName;
+		mc->setName(newName);
 		m_renameLineEdit->setText(elideName(newName));
-		mc->m_volumeModel.setDisplayName(newName + ">" + tr("Volume"));
-		mc->m_muteModel.setDisplayName(newName + ">" + tr("Mute"));
-		mc->m_soloModel.setDisplayName(newName + ">" + tr("Solo"));
 		Engine::getSong()->setModified();
 	}
 
-	setToolTip(mc->m_name);
+	setToolTip(mc->name());
 }
 
 void MixerChannelView::resetColor()
