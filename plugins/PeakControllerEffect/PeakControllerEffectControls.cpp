@@ -66,7 +66,7 @@ void PeakControllerEffectControls::loadSettings( const QDomElement & _this )
 	m_absModel.loadSettings( _this, "abs" );
 	m_amountMultModel.loadSettings( _this, "amountmult" );
 	
-	m_thresholdModel.loadSettings( _this, "threshold" );
+	m_thresholdModel.loadSettings( _this, "treshold" );
 
 	/*If the peak controller effect is NOT loaded from project,
 	 * m_effectId stored is useless.
@@ -104,7 +104,7 @@ void PeakControllerEffectControls::saveSettings( QDomDocument & _doc,
 	m_absModel.saveSettings( _doc,  _this, "abs" );
 	m_amountMultModel.saveSettings( _doc, _this, "amountmult" );
 	
-	m_thresholdModel.saveSettings( _doc, _this, "threshold" );
+	m_thresholdModel.saveSettings( _doc, _this, "treshold" );
 }
 
 
