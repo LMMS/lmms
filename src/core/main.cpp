@@ -181,8 +181,7 @@ void printHelp()
 		"      --geometry <geometry>      Specify the size and position of\n"
 		"          the main window\n"
 		"          geometry is <xsizexysize+xoffset+yoffsety>.\n"
-		"      --import <in> [-e]         Import MIDI or Hydrogen file <in>.\n"
-		"          If -e is specified lmms exits after importing the file.\n"
+		"      --import <in>              Import MIDI or Hydrogen file <in>.\n"
 		"\nOptions for \"render\" and \"rendertracks\":\n"
 		"  -a, --float                    Use 32bit float bit depth\n"
 		"  -b, --bitrate <bitrate>        Specify output bitrate in KBit/s\n"
@@ -204,8 +203,7 @@ void printHelp()
 		"  -p, --profile <out>            Dump profiling information to file <out>\n"
 		"  -s, --samplerate <samplerate>  Specify output samplerate in Hz\n"
 		"          Range: 44100 (default) to 192000\n"
-		"          Possible values: 1, 2, 4, 8\n"
-		"          Default: 2\n\n",
+		"          Default: 44100\n\n",
 		LMMS_VERSION, LMMS_PROJECT_COPYRIGHT );
 }
 
@@ -618,13 +616,6 @@ int main( int argc, char * * argv )
 			}
 
 			fileToImport = QString::fromLocal8Bit( argv[i] );
-
-			// exit after import? (only for debugging)
-			if( QString( argv[i + 1] ) == "-e" )
-			{
-				exitAfterImport = true;
-				++i;
-			}
 		}
 		else if( arg == "--profile" || arg == "-p" )
 		{
