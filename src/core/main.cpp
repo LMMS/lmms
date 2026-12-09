@@ -36,7 +36,6 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTextStream>
-#include <filesystem>
 
 #ifdef LMMS_BUILD_WIN32
 #include <windows.h>
