@@ -91,6 +91,12 @@ void RenderManager::renderNextTrack()
 // Render the song into individual tracks
 void RenderManager::renderTracks()
 {
+	// Create directory in which to place the rendered tracks
+	if (!QDir().mkpath(m_outputPath)) {
+		fprintf(stderr, "Could not create directory to contain rendered tracks: %s", m_outputPath.toUtf8().constData());
+		return;
+	}
+
 	const TrackContainer::TrackList& tl = Engine::getSong()->tracks();
 
 	// find all currently unnmuted tracks -- we want to render these.
