@@ -321,6 +321,42 @@ const TrackView * TrackContainerView::trackViewAt( const int _y ) const
 
 
 
+TrackView * TrackContainerView::trackViewClosestToBottomEdge( const int _globalY, const int _maxDistance ) const
+{
+	QVector<int> bottomEdges;
+	bottomEdges.reserve( m_trackViews.size() );
+	for (const auto& trackView : m_trackViews)
+	{
+		// Tracks are stacked in a zero-spaced vertical layout, so every bottom edge can be
+		// mapped to global coordinates and compared with the cursor directly.
+		bottomEdges.append( trackView->mapToGlobal( QPoint( 0, trackView->height() ) ).y() );
+	}
+	const int index = indexOfClosestBottomEdge( bottomEdges, _globalY, _maxDistance );
+	return (index >= 0) ? m_trackViews.at( index ) : nullptr;
+}
+
+
+
+
+int TrackContainerView::indexOfClosestBottomEdge( const QVector<int>& _bottomEdges, const int _y, const int _maxDistance )
+{
+	int closestIndex = -1;
+	int closestDistance = 0;
+	for (int i = 0; i < _bottomEdges.size(); ++i)
+	{
+		const int distance = qAbs( _bottomEdges.at( i ) - _y );
+		if( distance <= _maxDistance && (closestIndex < 0 || distance < closestDistance) )
+		{
+			closestIndex = i;
+			closestDistance = distance;
+		}
+	}
+	return closestIndex;
+}
+
+
+
+
 bool TrackContainerView::allowRubberband() const
 {
 	return( false );

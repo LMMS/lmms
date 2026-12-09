@@ -101,6 +101,25 @@ public:
 
 	const TrackView * trackViewAt( const int _y ) const;
 
+	//! @brief Find the track whose bottom edge is closest to a global y coordinate.
+	//!
+	//! A vertical resize can start on either side of the boundary between two tracks, so
+	//! picking the track under the cursor resizes the wrong one whenever the press lands
+	//! just below a divider. The closest bottom edge is unambiguous for both sides.
+	//!
+	//! @param _globalY The y coordinate in global (screen) coordinates.
+	//! @param _maxDistance The largest distance that still counts as grabbing the edge.
+	//! @return The track view with the nearest bottom edge within @a _maxDistance, or nullptr.
+	TrackView * trackViewClosestToBottomEdge( const int _globalY, const int _maxDistance ) const;
+
+	//! @brief Index of the bottom edge nearest to @a _y in a column of stacked tracks.
+	//!
+	//! @param _bottomEdges The bottom edge of every track, in ascending order.
+	//! @param _y The y coordinate to match.
+	//! @param _maxDistance The largest distance that still counts as matching the edge.
+	//! @return The index of the nearest bottom edge within @a _maxDistance, or -1 when none.
+	static int indexOfClosestBottomEdge( const QVector<int>& _bottomEdges, const int _y, const int _maxDistance );
+
 	virtual bool allowRubberband() const;
 	virtual bool knifeMode() const;
 
