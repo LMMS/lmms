@@ -1,104 +1,289 @@
-.\"                                      Hey, EMACS: -*- nroff -*-
-.\" First parameter, NAME, should be all caps
-.\" Second parameter, SECTION, should be 1-8, maybe w/ subsection
-.\" other parameters are allowed: see man(7), man(1)
-.TH LMMS 1 "September 10, 2018"
-.\" Please adjust this date whenever revising the manpage.
-.\"
-.\" Some roff macros, for reference:
-.\" .nh        disable hyphenation
-.\" .hy        enable hyphenation
-.\" .ad l      left justify
-.\" .ad b      justify to both left and right margins
-.\" .nf        disable filling
-.\" .fi        enable filling
-.\" .br        insert line break
-.\" .sp <n>    insert n+1 empty lines
-.\" for manpage-specific macros, see man(7)
-.SH NAME
-lmms \- software for easy music production
-.SH SYNOPSIS
-.B lmms
-.RB "[\fBglobal options...\fP] [\fBaction\fP [\fBaction parameters\fP...]]
-.br
-.SH DESCRIPTION
-.PP
-.\" TeX users may be more comfortable with the \fB<whatever>\fP and
-.\" \fI<whatever>\fP escape sequences to invode bold face and italics, 
-.\" respectively.
-.B LMMS
-is a free cross-platform alternative to commercial programs like FL Studio®, which allow you to produce music with your computer. This includes the creation of melodies and beats, the synthesis and mixing of sounds, and arranging of samples. You can have fun with your MIDI-keyboard and much more; all in a user-friendly and modern interface.
-
-LMMS features components such as a Song Editor, a Beat+Bassline Editor, a Piano Roll, a Mixer as well as many powerful instruments and effects.
-
-.SH ACTIONS
-
-.IP "<no action> [\fIoptions\fP...] [\fIproject\fP]
-Start LMMS in normal GUI mode.
-.IP "\fBdump\fP \fIin\fP
-Dump XML of compressed (MMPZ) file \fIin\fP.
-.IP "\fBrender\fP \fIproject\fP [\fIoptions\fP...]
-Render given project file.
-.IP "\fBrendertracks\fP \fIproject\fP [\fIoptions\fP...]
-Render each track to a different file.
-.IP "\fBupgrade\fP \fIin\fP [\fIout\fP]
-Upgrade file \fIin\fP and save as \fIout\fP. Standard out is used if no output file is specified.
-
-.SH GLOBAL OPTIONS
-
-.IP "\fB\    --allowroot
+.\" This manual is written in mdoc.
+.\" https://mandoc.bsd.lv/man/mdoc.7.html
+.Dd December 9, 2026
+.Dt LMMS 1
+.Os
+.Sh NAME
+.Nm lmms
+.Nd digital audio workstation
+.Sh SYNOPSIS
+.Nm
+.Op Fl \-allowroot
+.Op Fl c | \-config Ar cfg
+.Op Fl h | \-help
+.Op Fl v | \-version
+.Op Fl \-geometry Ar geometry
+.Op Fl \-import Ar in
+.Op Ar project
+.
+.Nm
+.Cm compress
+.Ar project
+.Op Fl \-allowroot
+.
+.Nm
+.Cm dump
+.Ar project
+.Op Fl \-allowroot
+.
+.Nm
+.\" This should have just been 'bundle' ffs
+.Cm makebundle
+.Ar project Ar bundledir
+.Op Fl \-allowroot
+.Op Fl c | \-config Ar cfg
+.
+.Nm
+.Cm render
+.Ar project
+.Op Fl \-allowroot
+.Op Fl c | \-config Ar cfg
+.Op Fl a | \-float
+.Op Fl b | \-bitrate Ar bitrate
+.Op Fl f | \-format Ar format
+.Op Fl l | \-loop
+.Op Fl m | \-mode Ar stereomode
+.Op Fl o | \-output Ar path
+.Op Fl p | \-profile Ar out
+.Op Fl s | \-samplerate Ar rate
+.
+.Nm
+.Cm rendertracks
+.Ar project
+.Op Fl \-allowroot
+.Op Fl c | \-config Ar cfg
+.Op Fl a | \-float
+.Op Fl b | \-bitrate Ar bitrate
+.Op Fl f | \-format Ar format
+.Op Fl l | \-loop
+.Op Fl m | \-mode Ar stereomode
+.Op Fl o | \-output Ar dir
+.Op Fl p | \-profile Ar out
+.Op Fl s | \-samplerate Ar rate
+.
+.Nm
+.Cm upgrade
+.Ar if Op Ar of
+.Op Fl \-allowroot
+.Op Fl c | \-config Ar cfg
+.Sh DESCRIPTION
+A digital audio workstation with integrated instruments and effects for
+making music with. Supports VST2, LADSPA, and LV2 plugins.
+.Bl -tag -width Ds
+.It Eo
+.Nm
+.Op Ar options ...
+.Op Ar project
+.Ec
+Starts
+.Nm
+in normal GUI mode, opening
+.Ar project
+if provided, or a new project otherwise.
+.It Eo
+.Nm
+.Cm compress
+.Ar project
+.Op Ar options ...
+.Ec
+Compress the uncompressed MMP project file
+.Ar project ,
+printing the compressed data to the standard output.
+.It Eo
+.Nm
+.Cm dump
+.Ar project
+.Op Ar options ...
+.Ec
+Uncompress the compressed MMPZ project file
+.Ar project ,
+printing the XML to the standard output.
+.It Eo
+.Nm
+.Cm makebundle
+.Ar project Ar bundledir
+.Op Ar options ...
+.Ec
+Bundle together a copy of the project file
+.Ar project
+and all the samples it uses into the directory
+.Ar bundledir .
+.It Eo
+.Nm
+.Cm render
+.Ar project
+.Op Ar options ...
+.Ec
+Render project file
+.Ar project
+to an audio file.
+.It Eo
+.Nm
+.Cm rendertracks
+.Ar project
+.Op Ar options ...
+.Ec
+Render each track in project file
+.Ar project
+to individual audio files.
+.It Eo
+.Nm
+.Cm upgrade
+.Ar if Op Ar of
+.Op Ar options ...
+.Ec
+Upgrade project file
+.Ar if
+to be used with the current
+.Nm
+version, saving the results to
+.Ar of
+if specified, or printing the results to standard output otherwise.
+.El
+.Ss OPTIONS
+The following options are supported in all modes:
+.Bl -tag -width Ds
+.It Fl \-allowroot
 Bypass root user startup check (use with caution).
-.IP "\fB\-c, --config\fP \fIconfigfile\fP
-Get the configuration from \fIconfigfile\fP instead of ~/.lmmsrc.xml (default).
-.IP "\fB\-h, --help\fP
+.It Fl c | \-config Ar cfg
+Use the configuration file at
+.Ar cfg
+rather than the default
+.Pa ~/.lmmsrc.xml .
+.El
+.Pp
+The following options are supported when invoking
+.Nm
+on its own:
+.Bl -tag -width Ds
+.It Fl h | \-help
 Show usage information and exit.
-.IP "\fB\-v, --version
+.It Fl v | \-version
 Show version information and exit.
-
-.SH OPTIONS IF NO ACTION IS GIVEN
-
-.IP "\fB\    --geometry\fP \fIgeometry\fP
+.It Fl \-geometry Ar geometry
 Specify the preferred size and position of the main window.
-.br
-\fIgeometry\fP syntax is \fIxsize\fPx\fIysize\fP+\fIxoffset\fP+\fIyoffset\fP.
-.br
-Default: full screen.
-.IP "\fB\    --import\fP \fIin\fP \fB\-e\fP
-Import MIDI or Hydrogen file \fIin\fP.
-.br
-
-.SH OPTIONS FOR RENDER AND RENDERTRACKS
-
-.IP "\fB\-a, --float\fP
-Use 32bit float bit depth.
-.IP "\fB\-b, --bitrate\fP \fIbitrate\fP
-Specify output bitrate in KBit/s (for OGG encoding only), default is 160.
-.IP "\fB\-f, --format\fP \fIformat\fP
-Specify format of render-output where \fIformat\fP is either 'wav', 'flac', 'ogg' or 'mp3'.
-.IP "\fB\-i, --interpolation\fP \fImethod\fP
-Specify interpolation method - possible values are \fIlinear\fP, \fIsincfastest\fP (default), \fIsincmedium\fP, \fIsincbest\fP.
-
-If -e is specified lmms exits after importing the file.
-.IP "\fB\-l, --loop
-Render the given file as a loop, i.e. stop rendering at exactly the end of the song. Additional silence or reverb tails at the end of the song are not rendered.
-.IP "\fB\-m, --mode\fP \fIstereomode\fP
-Set the stereo mode used for the MP3 export. \fIstereomode\fP can be either 's' (stereo mode), 'j' (joint stereo) or 'm' (mono). If no mode is given 'j' is used as the default.
-.IP "\fB\-o, --output\fP \fIpath\fP
-Render into \fIpath\fP.
-.br
-For --render, this is interpreted as a file path.
-.br
-For --render-tracks, this is interpreted as a path to an existing directory.
-.IP "\fB\-p, --profile\fP \fIout\fP
-Dump profiling information to file \fIout\fP.
-.IP "\fB\-s, --samplerate\fP \fIsamplerate\fP
-Specify output samplerate in Hz - range is 44100 (default) to 192000.
-.IP "\fB\-x, --oversampling\fP \fIvalue\fP
-Specify oversampling, possible values: 1, 2 (default), 4, 8.
-
-.SH SEE ALSO
-.BR https://lmms.io/
-.BR https://lmms.io/documentation/
-.BR https://github.com/LMMS/lmms
-.SH AUTHORS
-Tobias Doerffel <tobydox/at/users.sourceforge.net>, Paul Giblock and others. See AUTHORS for details.
+.Ar geometry
+syntax is
+.Sm off
+.Em w No x Em h No + Em x No + Em y No
+.Sm on ,
+e.g.
+.Ql 640x480+1280+600
+would open the window
+with a width of 640, a height of 480, and at the position (1280, 600).
+.It Fl \-import Ar in
+.\" TODO: What happens when both a project and an import are provided?
+Import MIDI or Hydrogen file
+.Ar in .
+.El
+.Pp
+The following options are supported when invoking
+.Nm
+.Cm render
+and
+.Nm
+.Cm rendertracks :
+.Bl -tag -width Ds
+.It Fl a | \-float
+Use 32-bit float bit depth, as available depending on output format.
+.It Fl b | \-bitrate Ar bitrate
+Set output bitrate in KBit/s, rather than use the default of 160. This
+option only applies to the
+.Sq ogg
+output format.
+.It Fl f | \-format Ar format
+Select the output format, from among
+.Sq wav ,
+.Sq flac ,
+.Sq ogg ,
+or
+.Sq mp3 .
+The default encoding is
+.Sq wav .
+.It Fl l | \-loop
+Render
+.Dq "as a loop" ,
+such that the rendered output is exactly the length of the content of
+the song. By default, some time is added to the end of the song to allow
+reverb tails to naturally fade; this option omits this extra time.
+.It Fl m | \-mode Ar stereomode
+Set stereo mode, from among
+.Sq s
+(stereo),
+.Sq j
+(joint stereo), or
+.Sq m
+(mono).
+The default stereo mode is
+.Sq j .
+This option only applies to the
+.Sq mp3
+output format.
+.It Fl o | \-output Ar path
+The destination path. For
+.Nm
+.Cm render ,
+this is the path of the output audio file; for
+.Nm
+.Cm rendertracks ,
+this is the path of the directory in which the output files for each
+track will be written.
+.It Fl p | \-profile Ar out
+Save performance profiling information to the file
+.Ar out .
+.It Fl s | \-samplerate Ar rate
+Set output sample rate in Hz, within the range [44100, 192000].
+The default sample rate is 44100.
+.El
+.Sh ENVIRONMENT
+.Bl -tag -width LMMS_ENABLE_BLOCKED_PLUGINS
+.It Ev LMMS_DATA_DIR
+.\" TODO: Does this work with multiple paths, like $PATH?
+Additional search path for resource URIs beginning with
+.Ql data: .
+.It Ev LMMS_ENABLE_BLOCKED_PLUGINS
+If set, allows the use of LV2 plugins that would otherwise have been
+blocked from loading.
+.It Ev LMMS_EXCLUDE_LADSPA
+.\" XXX: This assumes commas cannot appear in file paths
+A comma-separated list of regular expressions. LADSPA plugins whose path
+matches any of these regular expressions are not loaded.
+.It Ev LMMS_EXCLUDE_PLUGINS
+.\" XXX: This assumes commas cannot appear in file paths
+A comma-separated list of regular expressions. LMMS plugins whose path
+matches any of these regular expressions are not loaded.
+.It Ev LMMS_PLUGIN_DIR
+Additional search path for LMMS and VST plugins.
+.It Ev LMMS_THEME_PATH
+Additional search path for themes.
+.El
+.Sh FILES
+.\" TODO: Working directory?
+.Bl -tag -width "~/.lmmsrc.xml"
+.It Pa "~/.lmmsrc.xml"
+.\" TODO: lmms(5) once this is not in evil XML format?
+The default config file location.
+.El
+.Sh SEE ALSO
+.Lk https://lmms.io "Website"
+.Pp
+.Lk https://lmms.io/documentation "Detailed user manual"
+.Pp
+.Lk https://github.com/LMMS/lmms "Source code"
+.Sh HISTORY
+.Nm ,
+originally named
+.Dq Linux MultiMedia Studio ,
+was created by
+.An Tobias Junghans Aq Mt tobydox@veyon.io
+in 2005.
+.Sh AUTHORS
+.An -nosplit
+.Lk https://github.com/LMMS/lmms/blob/master/doc/CONTRIBUTORS "LMMS contributors"
+.Pp
+.Lk https://github.com/LMMS/lmms/wiki/Project-Maintainers "LMMS project maintainers"
+.Pp
+This manual page was authored by
+.An Florian Ragwitz Aq Mt rafl@debian.org
+and
+.An Fawn Aq Mt rubiefawn@proton.me .
