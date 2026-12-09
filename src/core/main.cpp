@@ -36,6 +36,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTextStream>
+#include <filesystem>
 
 #ifdef LMMS_BUILD_WIN32
 #include <windows.h>
@@ -98,10 +99,19 @@ void sigfpeHandler(int signum)
 }
 #endif
 
-static inline QString baseName( const QString & file )
+static inline QString baseName(const QString& file)
 {
-	return QFileInfo( file ).absolutePath() + "/" +
-			QFileInfo( file ).completeBaseName();
+	const QFileInfo i{file};
+	if (i.isFile())
+	{
+		return i.absolutePath() + '/' + i.completeBaseName();
+	}
+	else if (i.isDir())
+	{
+		return i.absoluteFilePath();
+	}
+	std::fprintf(stderr, "Path is not a file nor directory: `%s`\n", file.toUtf8().constData());
+	std::abort();
 }
 
 
