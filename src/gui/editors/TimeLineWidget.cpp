@@ -52,6 +52,7 @@ TimeLineWidget::TimeLineWidget(const int xoff, const int yoff, const float ppb, 
 	m_xOffset{xoff},
 	m_ppb{ppb},
 	m_timeline{&timeline},
+	m_syncedTimeline{&timeline},
 	m_begin{begin}
 {
 	move( 0, yoff );
@@ -60,7 +61,9 @@ TimeLineWidget::TimeLineWidget(const int xoff, const int yoff, const float ppb, 
 
 	connect( Engine::getSong(), SIGNAL(timeSignatureChanged(int,int)),
 					this, SLOT(update()));
-	connect(m_timeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
+	// Update whenever the timeline changes. By default, the synced timeline is the parent timeline, so this sets up the initial connection
+	// when the TimeLineWidget is created. If setSyncedTimeline is called below, this will be reset to connect to the new timeline.
+	connect(m_syncedTimeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
 }
 
 
@@ -71,6 +74,20 @@ TimeLineWidget::~TimeLineWidget()
 	delete m_hint;
 }
 
+
+void TimeLineWidget::setSyncedTimeline(Timeline* timeline, TimePos offset)
+{
+	// Reset any connections to the previous timeline
+	disconnect(m_syncedTimeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
+	disconnect(m_syncedTimeline, &Timeline::positionChanged, this, &TimeLineWidget::syncedTimelinePositionChanged);
+	// If nullptr is passed, set the synced timeline to the original parent timeline.
+	m_syncedTimeline = timeline ? timeline : m_timeline;
+	m_syncedTimelineOffset = offset;
+	// Update whenever the new timeline changes
+	connect(m_syncedTimeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
+	// Emit a signal to the editors to let them know when the timeline has moved so they can update the auto-scrolling
+	connect(m_syncedTimeline, &Timeline::positionChanged, this, &TimeLineWidget::syncedTimelinePositionChanged);
+}
 
 
 void TimeLineWidget::setXOffset(const int x)
@@ -215,12 +232,12 @@ void TimeLineWidget::paintEvent( QPaintEvent * )
 	const QPixmap& marker = !m_isRecording ? m_posMarkerPixmap : m_recordingPosMarkerPixmap;
 
 	// Only draw the position marker if the position line is in view
-	if (m_isPlayheadVisible && markerX(m_timeline->pos()) >= m_xOffset && markerX(m_timeline->pos()) < width() - marker.width() / 2)
+	if (m_isPlayheadVisible && markerX(m_syncedTimeline->pos() - m_syncedTimelineOffset) >= m_xOffset && markerX(m_syncedTimeline->pos() - m_syncedTimelineOffset) < width() - marker.width() / 2)
 	{
 		// Let the position marker extrude to the left
 		p.setClipping(false);
 		p.setOpacity(0.6);
-		p.drawPixmap(markerX(m_timeline->pos()) - (marker.width() / 2),
+		p.drawPixmap(markerX(m_syncedTimeline->pos() - m_syncedTimelineOffset) - (marker.width() / 2),
 			height() - marker.height(), marker);
 	}
 }

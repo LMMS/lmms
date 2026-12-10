@@ -287,7 +287,28 @@ PianoRoll::PianoRoll() :
 		Engine::getSong()->getTimeline(Song::PlayMode::MidiClip),
 		m_currentPosition, this
 	);
-	connect(m_timeLine->timeline(), &Timeline::positionChanged, this, &PianoRoll::updatePosition);
+	// Depending on whether the Piano Roll is playing or the Song Editor or Pattern Editor, the TimeLineWidget may be synced to different Timelines
+	connect(Engine::getSong(), &Song::playbackStateChanged, this, [&](){
+		if (Engine::getSong()->playMode() == Song::PlayMode::MidiClip
+			|| Engine::getSong()->playMode() == Song::PlayMode::None
+			|| Engine::getSong()->isPlaying() == false
+			|| !hasValidMidiClip())
+		{
+			m_timeLine->setSyncedTimeline(&Engine::getSong()->getTimeline(Song::PlayMode::MidiClip), 0);
+		}
+		else if (Engine::getSong()->playMode() == Song::PlayMode::Song && m_midiClip->getTrack()->trackContainer() == Engine::getSong())
+		{
+			m_timeLine->setSyncedTimeline(&Engine::getSong()->getTimeline(Song::PlayMode::Song), m_midiClip->startPosition() + m_midiClip->startTimeOffset());
+		}
+		else if (Engine::getSong()->playMode() == Song::PlayMode::Pattern && m_midiClip->getTrack()->trackContainer() == Engine::patternStore())
+		{
+			m_timeLine->setSyncedTimeline(&Engine::getSong()->getTimeline(Song::PlayMode::Pattern), m_midiClip->startPosition() + m_midiClip->startTimeOffset());
+		}
+		// Sometimes the position line updates before the synced timeline switches, so update it again just to make sure.
+		updatePositionLinePos();
+	});
+	// Update the auto-scrolling and position line based on whichever timeline is currently synced
+	connect(m_timeLine, &TimeLineWidget::syncedTimelinePositionChanged, this, &PianoRoll::updatePosition);
 
 	// white position line follows timeline marker
 	m_positionLine = new PositionLine(this, Song::PlayMode::MidiClip);
@@ -297,11 +318,6 @@ PianoRoll::PianoRoll() :
 	//update timeline when in step-recording mode
 	connect( &m_stepRecorderWidget, SIGNAL( positionChanged( const lmms::TimePos& ) ),
 			this, SLOT( updatePositionStepRecording( const lmms::TimePos& ) ) );
-
-	// Update timeline position when parent editors are playing
-	connect(&Engine::getSong()->getTimeline(Song::PlayMode::Song), &Timeline::positionChanged, this, &PianoRoll::updatePositionAccompany);
-	connect(&Engine::getSong()->getTimeline(Song::PlayMode::Pattern), &Timeline::positionChanged, this, &PianoRoll::updatePositionAccompany);
-
 
 	removeSelection();
 
@@ -4854,9 +4870,9 @@ void PianoRoll::autoScroll(const TimePos & t)
 
 void PianoRoll::updatePosition()
 {
-	if (Engine::getSong()->isPlaying())
+	if (Engine::getSong()->isPlaying() && Engine::getSong()->playMode() == Song::PlayMode::MidiClip)
 	{
-		autoScroll(m_timeLine->timeline()->pos());
+		autoScroll(m_timeLine->syncedTimeline()->pos() - m_timeLine->syncedTimelineOffset());
 	}
 	updatePositionLinePos();
 }
@@ -4866,7 +4882,7 @@ void PianoRoll::updatePositionLinePos()
 	// ticks relative to m_currentPosition
 	// < 0 = outside viewport left
 	// > width = outside viewport right
-	const int pos = (static_cast<int>(m_timeLine->timeline()->pos()) - m_currentPosition) * m_ppb / TimePos::ticksPerBar();
+	const int pos = (static_cast<int>(m_timeLine->syncedTimeline()->pos() - m_timeLine->syncedTimelineOffset()) - m_currentPosition) * m_ppb / TimePos::ticksPerBar();
 	// if pos is within visible range, show it
 	if (hasValidMidiClip() && pos >= 0 && pos <= width() - m_whiteKeyWidth)
 	{
@@ -4884,40 +4900,6 @@ void PianoRoll::updatePositionLinePos()
 void PianoRoll::updatePositionLineHeight()
 {
 	m_positionLine->setFixedHeight(keyAreaBottom() - keyAreaTop());
-}
-
-
-
-
-void PianoRoll::updatePositionAccompany()
-{
-	if (!hasValidMidiClip()) { return; }
-	Song * s = Engine::getSong();
-
-	if (m_midiClip->getTrack()->trackContainer() ==	Engine::patternStore())
-	{
-		if (s->playMode() == Song::PlayMode::Pattern)
-		{
-			// Don't offset the timeline position by the clip start position when in the pattern editor, since
-			// the internal position of each clip depends on which pattern they are part of, and isn't visible to the user.
-			TimePos newTimelinePos = s->getPlayPos(Song::PlayMode::Pattern);
-			// Don't update the timeline if the playhead isn't within the clip bounds
-			if (newTimelinePos >= m_midiClip->startTimeOffset() && newTimelinePos < m_midiClip->length() - m_midiClip->startTimeOffset())
-			{
-				m_timeLine->timeline()->setTicks(newTimelinePos);
-			}
-		}
-	}
-	else if (s->playMode() == Song::PlayMode::Song)
-	{
-		TimePos newTimelinePos = s->getPlayPos(Song::PlayMode::Song) - m_midiClip->startPosition() - m_midiClip->startTimeOffset();
-		if (newTimelinePos >= m_midiClip->startTimeOffset() && newTimelinePos < m_midiClip->length() - m_midiClip->startTimeOffset())
-		{
-			// Passing false to prevent any `positionJumped` signals from being emitted, since this movement is supposed
-			// to be smoothly tracking the Song's timeline, not the from user forcefully dragging it.
-			m_timeLine->timeline()->setTicks(newTimelinePos, false);
-		}
-	}
 }
 
 

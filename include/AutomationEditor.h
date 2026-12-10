@@ -163,7 +163,6 @@ protected slots:
 	void setTension();
 
 	void updatePosition();
-	void updatePositionAccompany();
 
 	void zoomingXChanged();
 	void zoomingYChanged();

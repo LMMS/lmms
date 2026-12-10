@@ -222,7 +222,6 @@ protected slots:
 	bool deleteSelectedNotes();
 
 	void updatePosition();
-	void updatePositionAccompany();
 	void updatePositionStepRecording(const lmms::TimePos & t );
 
 	void zoomingChanged();

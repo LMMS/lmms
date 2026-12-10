@@ -158,6 +158,14 @@ public:
 		return m_timeline;
 	}
 
+	//! Sets the timeline which the widget displays/tracks, instead of the original timeline it was connected to.
+	//! Passing nullptr resets it and disables syncing.
+	//! An offset can also be specified, for example if the PianoRoll has a clip open which is offset from the song start, the timeline should be offset by the same amount.
+	void setSyncedTimeline(Timeline* timeline, TimePos offset = TimePos{0});
+	Timeline* syncedTimeline() const { return m_syncedTimeline; }
+	//! Returns the offset at which the TimeLineWidget displays the synced timeline
+	TimePos syncedTimelineOffset() const { return m_syncedTimelineOffset; }
+
 	bool isRecording() const { return m_isRecording; }
 	void setRecording(bool recording) { m_isRecording = recording; }
 
@@ -165,6 +173,9 @@ public:
 	void setPlayheadVisible(bool visible) { m_isPlayheadVisible = visible; }
 
 signals:
+	//! This signal is emitted whenever the timeline which this TimeLineWidget is synced to has moved.
+	//! This is useful when getting auto-scroll to work in editors, where you want to know when the current timeline playback position has moved, not necessarily the parent timeline position, but whichever one is currently synced.
+	void syncedTimelinePositionChanged();
 	void regionSelectedFromPixels( int, int );
 	void selectionFinished();
 
@@ -223,7 +234,14 @@ private:
 	int m_xOffset;
 	float m_ppb;
 	float m_snapSize = 1.f;
-	Timeline* m_timeline;
+	//! Primary timeline which the displays/interfaces to, regardless of the timeline which it may currently be synced to.
+	Timeline* m_timeline = nullptr;
+	//! When another timeline is playing, the TimeLineWidget may sync its position to that timeline. This variable points to that other timeline.
+	//! This should be updated whenever the song playback state changes, depending on the editor. The Piano Roll may want to sync to the Song Editor, but not the Automation Editor.
+	//! If no other timeline is synced, this variable will be equal to m_timeline.
+	Timeline* m_syncedTimeline = nullptr;
+	//! Offset of playback relative to synced timeline, such as if the Piano Roll has a clip which starts partway through the song
+	TimePos m_syncedTimelineOffset = 0;
 	// Leftmost position visible in parent editor
 	const TimePos & m_begin;
 
