@@ -172,9 +172,9 @@ e.g.
 would open the window
 with a width of 640, a height of 480, and at the position (1280, 600).
 .It Fl \-import Ar in
-.\" TODO: What happens when both a project and an import are provided?
 Import MIDI or Hydrogen file
 .Ar in .
+This option is ignored if a project file to load is also specified.
 .El
 .Pp
 The following options are supported when invoking
@@ -238,7 +238,6 @@ The default sample rate is 44100.
 .Sh ENVIRONMENT
 .Bl -tag -width LMMS_ENABLE_BLOCKED_PLUGINS
 .It Ev LMMS_DATA_DIR
-.\" TODO: Does this work with multiple paths, like $PATH?
 Additional search path for resource URIs beginning with
 .Ql data: .
 .It Ev LMMS_ENABLE_BLOCKED_PLUGINS
@@ -258,11 +257,46 @@ Additional search path for LMMS and VST plugins.
 Additional search path for themes.
 .El
 .Sh FILES
-.\" TODO: Working directory?
-.Bl -tag -width "~/.lmmsrc.xml"
+.Bl -tag -width "~/Documents/lmms"
 .It Pa "~/.lmmsrc.xml"
 .\" TODO: lmms(5) once this is not in evil XML format?
 The default config file location.
+.Pp
+If a file named
+.Pa portable_mode.txt
+exists in the same directory as the
+.Nm
+binary, it will instead consider the
+.Pa .lmmsrc.xml
+file in the same directory as the
+.Nm
+binary as the default config file location instead.
+.It Pa "~/Documents/lmms"
+The
+.Dq "working directory" .
+User content is stored here by default in one of the subdirectories:
+.Pa plugins/ladspa
+for LADSPA plugins,
+.Pa plugins/vst
+for VST plugins,
+.Pa presets
+for preset files,
+.Pa projects
+for project files,
+.Pa samples
+for audio samples,
+.Pa templates
+for project file templates.
+.Pp
+If a file named
+.Pa portable_mode.txt
+exists in the same directory as the
+.Nm
+binary, it will instead use the
+.Pa lmms-workspace
+subdirectory in the same directory as the
+.Nm
+binary as the working directory instead.
 .El
 .Sh SEE ALSO
 .Lk https://lmms.io "Website"

@@ -247,7 +247,6 @@ int main( int argc, char * * argv )
 
 	bool coreOnly = false;
 	bool fullscreen = true;
-	bool exitAfterImport = false;
 	bool allowRoot = false;
 	bool renderLoop = false;
 	bool renderTracks = false;
@@ -862,10 +861,6 @@ int main( int argc, char * * argv )
 		else if( !fileToImport.isEmpty() )
 		{
 			ImportFilter::import( fileToImport, Engine::getSong() );
-			if( exitAfterImport )
-			{
-				return EXIT_SUCCESS;
-			}
 		}
 		// If enabled, open last project if there is one. Else, create
 		// a new one.
