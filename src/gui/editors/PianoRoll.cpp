@@ -197,7 +197,6 @@ PianoRoll::PianoRoll() :
 	m_editMode( EditMode::Draw ),
 	m_ctrlMode( EditMode::Draw ),
 	m_mouseDownRight( false ),
-	m_scrollBack( false ),
 	m_stepRecorderWidget(this, DEFAULT_PR_PPB, PR_TOP_MARGIN, PR_BOTTOM_MARGIN + m_notesEditHeight, WHITE_KEY_WIDTH, 0),
 	m_stepRecorder(*this, m_stepRecorderWidget),
 	m_barLineColor( 0, 0, 0 ),
@@ -288,7 +287,28 @@ PianoRoll::PianoRoll() :
 		Engine::getSong()->getTimeline(Song::PlayMode::MidiClip),
 		m_currentPosition, this
 	);
-	connect(m_timeLine->timeline(), &Timeline::positionChanged, this, &PianoRoll::updatePosition);
+	// Depending on whether the Piano Roll is playing or the Song Editor or Pattern Editor, the TimeLineWidget may be synced to different Timelines
+	connect(Engine::getSong(), &Song::playbackStateChanged, this, [&](){
+		if (Engine::getSong()->playMode() == Song::PlayMode::MidiClip
+			|| Engine::getSong()->playMode() == Song::PlayMode::None
+			|| Engine::getSong()->isPlaying() == false
+			|| !hasValidMidiClip())
+		{
+			m_timeLine->setSyncedTimeline(&Engine::getSong()->getTimeline(Song::PlayMode::MidiClip), 0);
+		}
+		else if (Engine::getSong()->playMode() == Song::PlayMode::Song && m_midiClip->getTrack()->trackContainer() == Engine::getSong())
+		{
+			m_timeLine->setSyncedTimeline(&Engine::getSong()->getTimeline(Song::PlayMode::Song), m_midiClip->startPosition() + m_midiClip->startTimeOffset());
+		}
+		else if (Engine::getSong()->playMode() == Song::PlayMode::Pattern && m_midiClip->getTrack()->trackContainer() == Engine::patternStore())
+		{
+			m_timeLine->setSyncedTimeline(&Engine::getSong()->getTimeline(Song::PlayMode::Pattern), m_midiClip->startPosition() + m_midiClip->startTimeOffset());
+		}
+		// Sometimes the position line updates before the synced timeline switches, so update it again just to make sure.
+		updatePositionLinePos();
+	});
+	// Update the auto-scrolling and position line based on whichever timeline is currently synced
+	connect(m_timeLine, &TimeLineWidget::syncedTimelinePositionChanged, this, &PianoRoll::updatePosition);
 
 	// white position line follows timeline marker
 	m_positionLine = new PositionLine(this, Song::PlayMode::MidiClip);
@@ -298,14 +318,6 @@ PianoRoll::PianoRoll() :
 	//update timeline when in step-recording mode
 	connect( &m_stepRecorderWidget, SIGNAL( positionChanged( const lmms::TimePos& ) ),
 			this, SLOT( updatePositionStepRecording( const lmms::TimePos& ) ) );
-
-	// update timeline when in record-accompany mode
-	connect(&Engine::getSong()->getTimeline(Song::PlayMode::Song), &Timeline::positionChanged, this, &PianoRoll::updatePositionAccompany);
-	// TODO
-/*	connect( engine::getSong()->getPlayPos( Song::PlayMode::Pattern ).m_timeLine,
-				SIGNAL( positionChanged( const lmms::TimePos& ) ),
-			this,
-			SLOT( updatePositionAccompany( const lmms::TimePos& ) ) );*/
 
 	removeSelection();
 
@@ -870,6 +882,9 @@ void PianoRoll::setCurrentMidiClip( MidiClip* newMidiClip )
 	m_startKey = INITIAL_START_KEY;
 
 	m_stepRecorder.setCurrentMidiClip(newMidiClip);
+
+	// Update visibility of position line so that it hides itself if the clip is deleted
+	updatePositionLinePos();
 
 	if( ! hasValidMidiClip() )
 	{
@@ -4436,7 +4451,8 @@ void PianoRoll::stop()
 {
 	Engine::getSong()->stop();
 	m_recording = false;
-	m_scrollBack = m_timeLine->autoScroll() != TimeLineWidget::AutoScrollState::Disabled;
+	// Scroll back to the start if autoscroll is enabled
+	autoScroll(m_timeLine->timeline()->pos());
 
 	auto* songEditor = GuiApplication::instance()->songEditor()->m_editor;
 
@@ -4849,40 +4865,33 @@ bool PianoRoll::deleteSelectedNotes()
 
 
 
-void PianoRoll::autoScroll( const TimePos & t )
+void PianoRoll::autoScroll(const TimePos & t)
 {
 	const int w = width() - m_whiteKeyWidth;
-	if (m_timeLine->autoScroll() == TimeLineWidget::AutoScrollState::Stepped) 
+	if (m_timeLine->autoScroll() == TimeLineWidget::AutoScrollState::Disabled)
 	{
-		if (t > m_currentPosition + w * TimePos::ticksPerBar() / m_ppb)
+		return;
+	}
+	else if (m_timeLine->autoScroll() == TimeLineWidget::AutoScrollState::Stepped)
+	{
+		if (t < m_currentPosition || t > m_currentPosition + w * TimePos::ticksPerBar() / m_ppb)
 		{
-			m_leftRightScroll->setValue(t.getBar() * TimePos::ticksPerBar());
-		}
-		else if (t < m_currentPosition)
-		{
-			TimePos t2 = std::max(t - w * TimePos::ticksPerBar() *
-						TimePos::ticksPerBar() / m_ppb, static_cast<tick_t>(0));
-			m_leftRightScroll->setValue(t2.getBar() * TimePos::ticksPerBar());
+			m_leftRightScroll->setValue(t.getTicks());
 		}
 	}
 	else if (m_timeLine->autoScroll() == TimeLineWidget::AutoScrollState::Continuous)
 	{
 		m_leftRightScroll->setValue(std::max(t.getTicks() - w * TimePos::ticksPerBar() / m_ppb / 2, 0));
 	}
-	m_scrollBack = false;
 }
 
 
 
 void PianoRoll::updatePosition()
 {
-	const TimePos& t = m_timeLine->timeline()->pos();
-	if ((Engine::getSong()->isPlaying()
-			&& Engine::getSong()->playMode() == Song::PlayMode::MidiClip
-			&& m_timeLine->autoScroll() != TimeLineWidget::AutoScrollState::Disabled
-		) || m_scrollBack)
+	if (Engine::getSong()->isPlaying() && Engine::getSong()->playMode() == Song::PlayMode::MidiClip)
 	{
-		autoScroll(t);
+		autoScroll(m_timeLine->syncedTimeline()->pos() - m_timeLine->syncedTimelineOffset());
 	}
 	updatePositionLinePos();
 }
@@ -4892,7 +4901,7 @@ void PianoRoll::updatePositionLinePos()
 	// ticks relative to m_currentPosition
 	// < 0 = outside viewport left
 	// > width = outside viewport right
-	const int pos = (static_cast<int>(m_timeLine->timeline()->pos()) - m_currentPosition) * m_ppb / TimePos::ticksPerBar();
+	const int pos = (static_cast<int>(m_timeLine->syncedTimeline()->pos() - m_timeLine->syncedTimelineOffset()) - m_currentPosition) * m_ppb / TimePos::ticksPerBar();
 	// if pos is within visible range, show it
 	if (hasValidMidiClip() && pos >= 0 && pos <= width() - m_whiteKeyWidth)
 	{
@@ -4910,32 +4919,6 @@ void PianoRoll::updatePositionLinePos()
 void PianoRoll::updatePositionLineHeight()
 {
 	m_positionLine->setFixedHeight(keyAreaBottom() - keyAreaTop());
-}
-
-
-
-
-void PianoRoll::updatePositionAccompany()
-{
-	const TimePos& t = Engine::getSong()->getPlayPos(Song::PlayMode::Song);
-	Song * s = Engine::getSong();
-
-	if( m_recording && hasValidMidiClip() &&
-					s->playMode() != Song::PlayMode::MidiClip )
-	{
-		TimePos pos = t;
-		if (s->playMode() != Song::PlayMode::Pattern)
-		{
-			pos -= m_midiClip->startPosition() + m_midiClip->startTimeOffset();
-		}
-		if( (int) pos > 0 )
-		{
-			// Passing false to prevent any `positionJumped` signals from being emitted, since this movement is supposed
-			// to be smoothly tracking the Song's timeline, not the from user forcefully dragging it.
-			m_timeLine->timeline()->setTicks(pos, false);
-			autoScroll( pos );
-		}
-	}
 }
 
 

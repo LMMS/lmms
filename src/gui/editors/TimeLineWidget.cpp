@@ -52,6 +52,7 @@ TimeLineWidget::TimeLineWidget(const int xoff, const int yoff, const float ppb, 
 	m_xOffset{xoff},
 	m_ppb{ppb},
 	m_timeline{&timeline},
+	m_syncedTimeline{&timeline},
 	m_begin{begin}
 {
 	move( 0, yoff );
@@ -60,7 +61,9 @@ TimeLineWidget::TimeLineWidget(const int xoff, const int yoff, const float ppb, 
 
 	connect( Engine::getSong(), SIGNAL(timeSignatureChanged(int,int)),
 					this, SLOT(update()));
-	connect(m_timeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
+	// Update whenever the timeline changes. By default, the synced timeline is the parent timeline, so this sets up the initial connection
+	// when the TimeLineWidget is created. If setSyncedTimeline is called below, this will be reset to connect to the new timeline.
+	connect(m_syncedTimeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
 }
 
 
@@ -72,6 +75,20 @@ TimeLineWidget::~TimeLineWidget()
 }
 
 
+void TimeLineWidget::setSyncedTimeline(Timeline* timeline, TimePos offset)
+{
+	// Reset any connections to the previous timeline
+	disconnect(m_syncedTimeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
+	disconnect(m_syncedTimeline, &Timeline::positionChanged, this, &TimeLineWidget::syncedTimelinePositionChanged);
+	// If nullptr is passed, set the synced timeline to the original parent timeline.
+	m_syncedTimeline = timeline ? timeline : m_timeline;
+	m_syncedTimelineOffset = offset;
+	// Update whenever the new timeline changes
+	connect(m_syncedTimeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
+	// Emit a signal to the editors to let them know when the timeline has moved so they can update the auto-scrolling
+	connect(m_syncedTimeline, &Timeline::positionChanged, this, &TimeLineWidget::syncedTimelinePositionChanged);
+}
+
 
 void TimeLineWidget::setXOffset(const int x)
 {
@@ -79,51 +96,52 @@ void TimeLineWidget::setXOffset(const int x)
 	update();
 }
 
-void TimeLineWidget::addToolButtons( QToolBar * _tool_bar )
+void TimeLineWidget::addToolButtons(QToolBar* _tool_bar, bool addAutoScrolling, bool addLoopPoints, bool addStopBehavior)
 {
-	auto autoScroll = new NStateButton(_tool_bar);
-	autoScroll->setGeneralToolTip(tr("Auto scrolling"));
-	autoScroll->addState(embed::getIconPixmap("autoscroll_stepped_on"), tr("Stepped auto scrolling"));
-	autoScroll->addState(embed::getIconPixmap("autoscroll_continuous_on"), tr("Continuous auto scrolling"));
-	autoScroll->addState(embed::getIconPixmap("autoscroll_off"), tr("Auto scrolling disabled"));
-	autoScroll->changeState(static_cast<int>(m_autoScroll));
-	connect( autoScroll, SIGNAL(changedState(int)), this,
-					SLOT(toggleAutoScroll(int)));
+	if (addAutoScrolling)
+	{
+		auto autoScroll = new NStateButton(_tool_bar);
+		autoScroll->setGeneralToolTip(tr("Auto scrolling"));
+		autoScroll->addState(embed::getIconPixmap("autoscroll_stepped_on"), tr("Stepped auto scrolling"));
+		autoScroll->addState(embed::getIconPixmap("autoscroll_continuous_on"), tr("Continuous auto scrolling"));
+		autoScroll->addState(embed::getIconPixmap("autoscroll_off"), tr("Auto scrolling disabled"));
+		autoScroll->changeState(static_cast<int>(m_autoScroll));
+		connect(autoScroll, &NStateButton::changedState, this, &TimeLineWidget::toggleAutoScroll);
+		_tool_bar->addWidget(autoScroll);
+	}
 
-	auto loopPoints = new NStateButton(_tool_bar);
-	loopPoints->setGeneralToolTip( tr( "Loop points" ) );
-	loopPoints->addState( embed::getIconPixmap( "loop_points_off" ) );
-	loopPoints->addState( embed::getIconPixmap( "loop_points_on" ) );
-	connect(loopPoints, &NStateButton::changedState, m_timeline, &Timeline::setLoopEnabled);
-	connect(m_timeline, &Timeline::loopEnabledChanged, loopPoints, &NStateButton::changeState);
-	connect(m_timeline, &Timeline::loopEnabledChanged, this, static_cast<void (QWidget::*)()>(&QWidget::update));
-	loopPoints->changeState(static_cast<int>(m_timeline->loopEnabled()));
+	if (addLoopPoints)
+	{
+		auto loopPoints = new NStateButton(_tool_bar);
+		loopPoints->setGeneralToolTip(tr("Loop points"));
+		loopPoints->addState(embed::getIconPixmap("loop_points_off"));
+		loopPoints->addState(embed::getIconPixmap("loop_points_on"));
+		connect(loopPoints, &NStateButton::changedState, m_timeline, &Timeline::setLoopEnabled);
+		connect(m_timeline, &Timeline::loopEnabledChanged, loopPoints, &NStateButton::changeState);
+		connect(m_timeline, &Timeline::loopEnabledChanged, this, static_cast<void (QWidget::*)()>(&QWidget::update));
+		loopPoints->changeState(static_cast<int>(m_timeline->loopEnabled()));
+		_tool_bar->addWidget(loopPoints);
+	}
 
-	auto behaviourAtStop = new NStateButton(_tool_bar);
-	behaviourAtStop->addState( embed::getIconPixmap( "back_to_zero" ),
-					tr( "After stopping go back to beginning" )
-									);
-	behaviourAtStop->addState( embed::getIconPixmap( "back_to_start" ),
-					tr( "After stopping go back to "
-						"position at which playing was "
-						"started" ) );
-	behaviourAtStop->addState( embed::getIconPixmap( "keep_stop_position" ),
-					tr( "After stopping keep position" ) );
-	connect(behaviourAtStop, &NStateButton::changedState, m_timeline,
-		[timeline = m_timeline](int value) {
-			timeline->setStopBehaviour(static_cast<Timeline::StopBehaviour>(value));
-		}
-	);
-	connect(m_timeline, &Timeline::stopBehaviourChanged, behaviourAtStop,
-		[button = behaviourAtStop](Timeline::StopBehaviour value) {
-			button->changeState(static_cast<int>(value));
-		}
-	);
-	behaviourAtStop->changeState(static_cast<int>(m_timeline->stopBehaviour()));
-
-	_tool_bar->addWidget( autoScroll );
-	_tool_bar->addWidget( loopPoints );
-	_tool_bar->addWidget( behaviourAtStop );
+	if (addStopBehavior)
+	{
+		auto behaviourAtStop = new NStateButton(_tool_bar);
+		behaviourAtStop->addState(embed::getIconPixmap("back_to_zero"), tr("After stopping go back to beginning"));
+		behaviourAtStop->addState(embed::getIconPixmap("back_to_start"), tr("After stopping go back to position at which playing was started"));
+		behaviourAtStop->addState(embed::getIconPixmap("keep_stop_position"), tr("After stopping keep position"));
+		connect(behaviourAtStop, &NStateButton::changedState, m_timeline,
+			[timeline = m_timeline](int value) {
+				timeline->setStopBehaviour(static_cast<Timeline::StopBehaviour>(value));
+			}
+		);
+		connect(m_timeline, &Timeline::stopBehaviourChanged, behaviourAtStop,
+			[button = behaviourAtStop](Timeline::StopBehaviour value) {
+				button->changeState(static_cast<int>(value));
+			}
+		);
+		behaviourAtStop->changeState(static_cast<int>(m_timeline->stopBehaviour()));
+		_tool_bar->addWidget(behaviourAtStop);
+	}
 }
 
 void TimeLineWidget::toggleAutoScroll( int _n )
@@ -214,12 +232,12 @@ void TimeLineWidget::paintEvent( QPaintEvent * )
 	const QPixmap& marker = !m_isRecording ? m_posMarkerPixmap : m_recordingPosMarkerPixmap;
 
 	// Only draw the position marker if the position line is in view
-	if (m_isPlayheadVisible && markerX(m_timeline->pos()) >= m_xOffset && markerX(m_timeline->pos()) < width() - marker.width() / 2)
+	if (m_isPlayheadVisible && markerX(m_syncedTimeline->pos() - m_syncedTimelineOffset) >= m_xOffset && markerX(m_syncedTimeline->pos() - m_syncedTimelineOffset) < width() - marker.width() / 2)
 	{
 		// Let the position marker extrude to the left
 		p.setClipping(false);
 		p.setOpacity(0.6);
-		p.drawPixmap(markerX(m_timeline->pos()) - (marker.width() / 2),
+		p.drawPixmap(markerX(m_syncedTimeline->pos() - m_syncedTimelineOffset) - (marker.width() / 2),
 			height() - marker.height(), marker);
 	}
 }
