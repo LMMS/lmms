@@ -172,8 +172,14 @@ Vestige::~Vestige()
 		p_subWindow = nullptr;
 	}
 
-	if (knobFModel != nullptr) {
-		delete []knobFModel;
+	if (knobFModel != nullptr)
+	{
+		for (int i = 0; i < paramCount; i++)
+		{
+			delete knobFModel[i];
+		}
+
+		delete[] knobFModel;
 		knobFModel = nullptr;
 	}
 

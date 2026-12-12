@@ -155,19 +155,9 @@ void VestigeParameterControlsView::displayAutomatedOnly(void)
 
 VestigeParameterControlsView::~VestigeParameterControlsView()
 {
-	if (m_vi->knobFModel != nullptr)
+	for (int i = 0; i < m_vi->paramCount; i++)
 	{
-		for (int i = 0; i < m_vi->paramCount; i++)
-		{
-			delete m_vi->knobFModel[i];
-			delete m_vstKnobs[i];
-		}
-	}
-
-	if (m_vi->knobFModel != nullptr)
-	{
-		delete[] m_vi->knobFModel;
-		m_vi->knobFModel = nullptr;
+		delete m_vstKnobs[i];
 	}
 
 	if (m_vi->m_scrollArea != nullptr)
