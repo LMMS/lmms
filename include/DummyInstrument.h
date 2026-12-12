@@ -26,6 +26,8 @@
 #ifndef LMMS_DUMMY_INSTRUMENT_H
 #define LMMS_DUMMY_INSTRUMENT_H
 
+#include <QDomElement>
+
 #include "Instrument.h"
 #include "InstrumentView.h"
 #include "Engine.h"
@@ -67,10 +69,23 @@ public:
 		return "dummyinstrument";
 	}
 
+	const QDomElement& originalPluginData() const
+	{
+		return m_originalPluginData;
+	}
+
+	void setOriginalPluginData(const QDomElement& originalPluginData)
+	{
+		m_originalPluginData = originalPluginData;
+	}
+
 	gui::PluginView * instantiateView( QWidget * _parent ) override
 	{
 		return new gui::InstrumentViewFixedSize( this, _parent );
 	}
+
+private:
+	QDomElement m_originalPluginData;
 } ;
 
 
