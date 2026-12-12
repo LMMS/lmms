@@ -267,7 +267,29 @@ void Vestige::reloadPlugin()
 	loadFile( m_pluginDLL );
 }
 
+void Vestige::refreshParameters()
+{
+	const auto& dump = m_plugin->parameterDump();
+	auto dumpValues = QStringList{};
+	auto paramStr = std::array<char, 35>{};
 
+	for (int i = 0; i < paramCount; i++)
+	{
+		// only not automated knobs are synced from VST
+		// those auto-setted values are not jurnaled, tracked for undo / redo
+		if (!(knobFModel[i]->isAutomated() || knobFModel[i]->controllerConnection()))
+		{
+			std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
+			dumpValues = dump[paramStr.data()].split(":");
+			float f_value = LocaleHelper::toFloat(dumpValues.at(2));
+			knobFModel[i]->setValue(f_value, true);
+			knobFModel[i]->setInitValue(f_value);
+		}
+	}
+
+	m_plugin->loadParameterLabels();
+	m_plugin->loadParameterDisplays();
+}
 
 
 void Vestige::saveSettings( QDomDocument & _doc, QDomElement & _this )

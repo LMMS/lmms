@@ -64,7 +64,7 @@ VestigeParameterControlsView::VestigeParameterControlsView(
 	l->setHorizontalSpacing(23);
 
 	m_syncButton = new QPushButton(tr("VST Sync"), this);
-	connect(m_syncButton, SIGNAL(clicked()), this, SLOT(syncPlugin()));
+	connect(m_syncButton, &QPushButton::clicked, m_vi, &Vestige::refreshParameters);
 
 	l->addWidget(m_syncButton, 0, 0, 1, 2, Qt::AlignLeft);
 
@@ -150,29 +150,6 @@ VestigeParameterControlsView::VestigeParameterControlsView(
 void VestigeParameterControlsView::closeWindow()
 {
 	m_vi->m_subWindow->hide();
-}
-
-void VestigeParameterControlsView::syncPlugin(void)
-{
-	auto paramStr = std::array<char, 35>{};
-	QStringList s_dumpValues;
-	const QMap<QString, QString>& dump = m_vi->m_plugin->parameterDump();
-
-	for (int i = 0; i < m_vi->paramCount; i++)
-	{
-		// only not automated knobs are synced from VST
-		// those auto-setted values are not jurnaled, tracked for undo / redo
-		if (!(m_vi->knobFModel[i]->isAutomated() || m_vi->knobFModel[i]->controllerConnection()))
-		{
-			std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
-			s_dumpValues = dump[paramStr.data()].split(":");
-			float f_value = LocaleHelper::toFloat(s_dumpValues.at(2));
-			m_vi->knobFModel[i]->setValue(f_value, true);
-			m_vi->knobFModel[i]->setInitValue(f_value);
-		}
-	}
-	m_vi->m_plugin->loadParameterLabels();
-	m_vi->m_plugin->loadParameterDisplays();
 }
 
 void VestigeParameterControlsView::displayAutomatedOnly(void)

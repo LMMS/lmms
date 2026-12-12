@@ -64,6 +64,8 @@ public:
 
 	void loadFile(const QString& _file) override;
 
+	void refreshParameters();
+
 	bool handleMidiEvent(const MidiEvent& event, const TimePos& time, f_cnt_t offset = 0) override;
 
 	gui::PluginView* instantiateView(QWidget* _parent) override;

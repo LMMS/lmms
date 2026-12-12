@@ -47,7 +47,6 @@ public:
 	~VestigeParameterControlsView() override;
 
 protected slots:
-	void syncPlugin();
 	void displayAutomatedOnly();
 	void setParameter(lmms::Model* action);
 	void closeWindow();
