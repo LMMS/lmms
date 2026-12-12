@@ -38,6 +38,7 @@
 #include "FileDialog.h"
 #include "FontHelper.h"
 #include "InstrumentTrack.h"
+#include "TextFloat.h"
 #include "VestigeParameterControlsView.h"
 #include "Midi.h"
 #include "MidiEvent.h"
@@ -236,7 +237,10 @@ void VestigeView::openPlugin()
 			m_vi->p_subWindow = nullptr;
 		}
 
+		const auto loadMessage = std::unique_ptr<TextFloat>{gui::TextFloat::displayMessage(tr("Loading plugin"),
+			tr("Please wait while loading the VST plugin..."), PLUGIN_NAME::getIconPixmap("logo", 24, 24), 0)};
 		m_vi->loadFile(ofd.selectedFiles()[0]);
+
 		Engine::audioEngine()->doneChangeInModel();
 		if (m_vi->m_plugin && m_vi->m_plugin->pluginWidget())
 		{

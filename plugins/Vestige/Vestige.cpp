@@ -346,23 +346,15 @@ void Vestige::loadFile( const QString & _file )
 	{
 		closePlugin();
 	}
-	m_pluginDLL = PathUtil::toShortestRelative( _file );
-	gui::TextFloat * tf = nullptr;
-	if( gui::getGUI() != nullptr )
-	{
-		tf = gui::TextFloat::displayMessage(
-				tr( "Loading plugin" ),
-				tr( "Please wait while loading the VST plugin..." ),
-				PLUGIN_NAME::getIconPixmap( "logo", 24, 24 ), 0 );
-	}
 
+	m_pluginDLL = PathUtil::toShortestRelative( _file );
 	m_pluginMutex.lock();
 	m_plugin = new VstInstrumentPlugin( m_pluginDLL );
+
 	if( m_plugin->failed() )
 	{
 		m_pluginMutex.unlock();
 		closePlugin();
-		delete tf;
 		collectErrorForUI( VstPlugin::tr( "The VST plugin %1 could not be loaded." ).arg( m_pluginDLL ) );
 		m_pluginDLL = "";
 		return;
@@ -382,8 +374,6 @@ void Vestige::loadFile( const QString & _file )
 	m_pluginMutex.unlock();
 
 	emit dataChanged();
-
-	delete tf;
 }
 
 
