@@ -202,7 +202,8 @@ void Vestige::loadSettings( const QDomElement & _this )
 
 	loadFile( plugin );
 	m_pluginMutex.lock();
-	if( m_plugin != nullptr )
+
+	if (m_plugin != nullptr)
 	{
 		m_plugin->loadSettings( _this );
 
@@ -213,34 +214,13 @@ void Vestige::loadSettings( const QDomElement & _this )
 		else if (_this.attribute( "guivisible" ).toInt())
 		{
 			m_plugin->showUI();
-		} else
+		}
+		else
 		{
 			m_plugin->hideUI();
 		}
-
-		const QMap<QString, QString> & dump = m_plugin->parameterDump();
-		paramCount = dump.size();
-		auto paramStr = std::array<char, 35>{};
-		knobFModel = new FloatModel *[ paramCount ];
-		QStringList s_dumpValues;
-		for( int i = 0; i < paramCount; i++ )
-		{
-			std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
-			s_dumpValues = dump[paramStr.data()].split(":");
-
-			knobFModel[i] = new FloatModel( 0.0f, 0.0f, 1.0f, 0.01f, this, QString::number(i) );
-			knobFModel[i]->loadSettings(_this, paramStr.data());
-
-			if( !( knobFModel[ i ]->isAutomated() || knobFModel[ i ]->controllerConnection() ) )
-			{
-				knobFModel[ i ]->setValue(LocaleHelper::toFloat(s_dumpValues.at(2)));
-				knobFModel[ i ]->setInitValue(LocaleHelper::toFloat(s_dumpValues.at(2)));
-			}
-
-			connect( knobFModel[i], &FloatModel::dataChanged, this,
-				[this, i]() { setParameter( knobFModel[i] ); }, Qt::DirectConnection);
-		}
 	}
+
 	m_pluginMutex.unlock();
 }
 
