@@ -51,8 +51,8 @@
 
 namespace lmms::gui {
 
-VestigeView::VestigeView(Instrument* _instrument, QWidget* _parent)
-	: InstrumentViewFixedSize(_instrument, _parent)
+VestigeView::VestigeView(Vestige* instrument, QWidget* parent)
+	: InstrumentViewFixedSize(instrument, parent)
 	, lastPosInMenu(0)
 {
 	m_openPluginButton = new PixmapButton(this, "");
@@ -135,27 +135,25 @@ VestigeView::VestigeView(Instrument* _instrument, QWidget* _parent)
 	connect(note_off_all_btn, SIGNAL(clicked()), this, SLOT(noteOffAll()));
 
 	setAcceptDrops(true);
-	_instrument2 = _instrument;
-	_parent2 = _parent;
 }
 
 void VestigeView::managePlugin()
 {
-	if (m_vi->m_plugin != nullptr && m_vi->m_subWindow == nullptr)
+	if (instrument()->m_plugin != nullptr && instrument()->m_subWindow == nullptr)
 	{
-		m_vi->p_subWindow = new VestigeParameterControlsView(_instrument2, _parent2, m_vi);
+		instrument()->p_subWindow = new VestigeParameterControlsView(instrument(), parentWidget());
 	}
-	else if (m_vi->m_subWindow != nullptr)
+	else if (instrument()->m_subWindow != nullptr)
 	{
-		if (m_vi->m_subWindow->widget()->isVisible() == false)
+		if (instrument()->m_subWindow->widget()->isVisible() == false)
 		{
-			m_vi->m_scrollArea->show();
-			m_vi->m_subWindow->show();
+			instrument()->m_scrollArea->show();
+			instrument()->m_subWindow->show();
 		}
 		else
 		{
-			m_vi->m_scrollArea->hide();
-			m_vi->m_subWindow->hide();
+			instrument()->m_scrollArea->hide();
+			instrument()->m_subWindow->hide();
 		}
 	}
 }
@@ -164,12 +162,12 @@ void VestigeView::updateMenu()
 {
 
 	// get all presets -
-	if (m_vi->m_plugin != nullptr)
+	if (instrument()->m_plugin != nullptr)
 	{
-		m_vi->m_plugin->loadProgramNames();
+		instrument()->m_plugin->loadProgramNames();
 		QWidget::update();
 
-		QString str = m_vi->m_plugin->allProgramNames();
+		QString str = instrument()->m_plugin->allProgramNames();
 
 		QStringList list1 = str.split("|");
 
@@ -193,9 +191,9 @@ void VestigeView::updateMenu()
 	}
 }
 
-void VestigeView::modelChanged()
+Vestige* VestigeView::instrument()
 {
-    m_vi = castModel<Vestige>();
+	return castModel<Vestige>();
 }
 
 void VestigeView::openPlugin()
@@ -215,9 +213,9 @@ void VestigeView::openPlugin()
 
 	ofd.setNameFilters(types);
 
-	if (m_vi->m_pluginDLL != "")
+	if (instrument()->m_pluginDLL != "")
 	{
-		QString f = PathUtil::toAbsolute(m_vi->m_pluginDLL);
+		QString f = PathUtil::toAbsolute(instrument()->m_pluginDLL);
 		ofd.setDirectory(QFileInfo(f).absolutePath());
 		ofd.selectFile(QFileInfo(f).fileName());
 	}
@@ -231,20 +229,20 @@ void VestigeView::openPlugin()
 		if (ofd.selectedFiles().isEmpty()) { return; }
 		Engine::audioEngine()->requestChangeInModel();
 
-		if (m_vi->p_subWindow != nullptr)
+		if (instrument()->p_subWindow != nullptr)
 		{
-			delete m_vi->p_subWindow;
-			m_vi->p_subWindow = nullptr;
+			delete instrument()->p_subWindow;
+			instrument()->p_subWindow = nullptr;
 		}
 
 		const auto loadMessage = std::unique_ptr<TextFloat>{gui::TextFloat::displayMessage(tr("Loading plugin"),
 			tr("Please wait while loading the VST plugin..."), PLUGIN_NAME::getIconPixmap("logo", 24, 24), 0)};
-		m_vi->loadFile(ofd.selectedFiles()[0]);
+		instrument()->loadFile(ofd.selectedFiles()[0]);
 
 		Engine::audioEngine()->doneChangeInModel();
-		if (m_vi->m_plugin && m_vi->m_plugin->pluginWidget())
+		if (instrument()->m_plugin && instrument()->m_plugin->pluginWidget())
 		{
-			m_vi->m_plugin->pluginWidget()->setWindowIcon(PLUGIN_NAME::getIconPixmap("logo"));
+			instrument()->m_plugin->pluginWidget()->setWindowIcon(PLUGIN_NAME::getIconPixmap("logo"));
 		}
 	}
 }
@@ -252,11 +250,11 @@ void VestigeView::openPlugin()
 void VestigeView::openPreset()
 {
 
-	if (m_vi->m_plugin != nullptr)
+	if (instrument()->m_plugin != nullptr)
 	{
-		m_vi->m_plugin->openPreset();
+		instrument()->m_plugin->openPreset();
 		bool converted;
-		QString str = m_vi->m_plugin->currentProgramName().section("/", 0, 0);
+		QString str = instrument()->m_plugin->currentProgramName().section("/", 0, 0);
 		if (str != "") lastPosInMenu = str.toInt(&converted, 10) - 1;
 		QWidget::update();
 	}
@@ -265,11 +263,11 @@ void VestigeView::openPreset()
 void VestigeView::savePreset()
 {
 
-	if (m_vi->m_plugin != nullptr)
+	if (instrument()->m_plugin != nullptr)
 	{
-		m_vi->m_plugin->savePreset();
+		instrument()->m_plugin->savePreset();
 		/*    		bool converted;
-					QString str = m_vi->m_plugin->presetString().section("/", 0, 0);
+					QString str = instrument()->m_plugin->presetString().section("/", 0, 0);
 					if (str != "")
 					lastPosInMenu = str.toInt(&converted, 10) - 1;
 				QWidget::update();*/
@@ -279,11 +277,11 @@ void VestigeView::savePreset()
 void VestigeView::nextProgram()
 {
 
-	if (m_vi->m_plugin != nullptr)
+	if (instrument()->m_plugin != nullptr)
 	{
-		m_vi->m_plugin->rotateProgram(1);
+		instrument()->m_plugin->rotateProgram(1);
 		bool converted;
-		QString str = m_vi->m_plugin->currentProgramName().section("/", 0, 0);
+		QString str = instrument()->m_plugin->currentProgramName().section("/", 0, 0);
 		if (str != "") lastPosInMenu = str.toInt(&converted, 10) - 1;
 		QWidget::update();
 	}
@@ -292,11 +290,11 @@ void VestigeView::nextProgram()
 void VestigeView::previousProgram()
 {
 
-	if (m_vi->m_plugin != nullptr)
+	if (instrument()->m_plugin != nullptr)
 	{
-		m_vi->m_plugin->rotateProgram(-1);
+		instrument()->m_plugin->rotateProgram(-1);
 		bool converted;
-		QString str = m_vi->m_plugin->currentProgramName().section("/", 0, 0);
+		QString str = instrument()->m_plugin->currentProgramName().section("/", 0, 0);
 		if (str != "") lastPosInMenu = str.toInt(&converted, 10) - 1;
 		QWidget::update();
 	}
@@ -305,31 +303,31 @@ void VestigeView::previousProgram()
 void VestigeView::selPreset()
 {
 	auto action = qobject_cast<QAction*>(sender());
-	if (action && m_vi->m_plugin != nullptr)
+	if (action && instrument()->m_plugin != nullptr)
 	{
 		lastPosInMenu = action->data().toInt();
-		m_vi->m_plugin->setProgram(action->data().toInt());
+		instrument()->m_plugin->setProgram(action->data().toInt());
 		QWidget::update();
 	}
 }
 
 void VestigeView::toggleGUI()
 {
-	if (m_vi == nullptr || m_vi->m_plugin == nullptr) { return; }
-	m_vi->m_plugin->toggleUI();
+	if (instrument() == nullptr || instrument()->m_plugin == nullptr) { return; }
+	instrument()->m_plugin->toggleUI();
 }
 
 void VestigeView::noteOffAll()
 {
-	m_vi->m_pluginMutex.lock();
-	if (m_vi->m_plugin != nullptr)
+	instrument()->m_pluginMutex.lock();
+	if (instrument()->m_plugin != nullptr)
 	{
 		for (int key = 0; key <= MidiMaxKey; ++key)
 		{
-			m_vi->m_plugin->processMidiEvent(MidiEvent(MidiNoteOff, 0, key, 0), 0);
+			instrument()->m_plugin->processMidiEvent(MidiEvent(MidiNoteOff, 0, key, 0), 0);
 		}
 	}
-	m_vi->m_pluginMutex.unlock();
+	instrument()->m_pluginMutex.unlock();
 }
 
 void VestigeView::dragEnterEvent(QDragEnterEvent* event)
@@ -358,7 +356,7 @@ void VestigeView::dropEvent(QDropEvent* event)
 	QString value = StringPairDrag::decodeValue(event);
 	if (type == "vstplugin")
 	{
-		m_vi->loadFile(value);
+		instrument()->loadFile(value);
 		event->accept();
 		return;
 	}
@@ -372,7 +370,7 @@ void VestigeView::paintEvent(QPaintEvent* event)
 	static auto s_artwork = PLUGIN_NAME::getIconPixmap("artwork");
 	p.drawPixmap(0, 0, s_artwork);
 
-	QString plugin_name = (m_vi->m_plugin != nullptr) ? m_vi->m_plugin->name() /* + QString::number(
+	QString plugin_name = (instrument()->m_plugin != nullptr) ? instrument()->m_plugin->name() /* + QString::number(
 																 m_plugin->version() )*/
 													  : tr("No VST plugin loaded");
 	QFont f = p.font();
@@ -385,19 +383,19 @@ void VestigeView::paintEvent(QPaintEvent* event)
 	p.drawText(10, 211, tr("Preset"));
 
 	//	m_pluginMutex.lock();
-	if (m_vi->m_plugin != nullptr)
+	if (instrument()->m_plugin != nullptr)
 	{
 		p.setPen(QColor(0, 0, 0));
 		f.setBold(false);
 		p.setFont(adjustedToPixelSize(f, SMALL_FONT_SIZE));
-		p.drawText(10, 114, tr("by ") + m_vi->m_plugin->vendorString());
+		p.drawText(10, 114, tr("by ") + instrument()->m_plugin->vendorString());
 		p.setPen(QColor(255, 255, 255));
-		p.drawText(10, 225, m_vi->m_plugin->currentProgramName());
+		p.drawText(10, 225, instrument()->m_plugin->currentProgramName());
 	}
 
-	if (m_vi->m_subWindow != nullptr)
+	if (instrument()->m_subWindow != nullptr)
 	{
-		m_vi->m_subWindow->setWindowTitle(m_vi->instrumentTrack()->name() + tr(" - VST plugin control"));
+		instrument()->m_subWindow->setWindowTitle(instrument()->instrumentTrack()->name() + tr(" - VST plugin control"));
 	}
 	//	m_pluginMutex.unlock();
 }

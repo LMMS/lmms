@@ -40,7 +40,7 @@ class VestigeView : public InstrumentViewFixedSize
 {
 	Q_OBJECT
 public:
-	VestigeView(Instrument* _instrument, QWidget* _parent);
+	VestigeView(Vestige* instrument, QWidget* parent);
 	virtual ~VestigeView() = default;
 
 protected slots:
@@ -61,9 +61,7 @@ protected:
 	void paintEvent(QPaintEvent* event) override;
 
 private:
-	void modelChanged() override;
-
-	Vestige* m_vi;
+	Vestige* instrument();
 	PixmapButton* m_openPluginButton;
 	PixmapButton* m_openPresetButton;
 	QPushButton* m_rolLPresetButton;
@@ -72,9 +70,6 @@ private:
 	QPushButton* m_toggleGUIButton;
 	PixmapButton* m_managePluginButton;
 	PixmapButton* m_savePresetButton;
-	Instrument* _instrument2;
-	QWidget* _parent2;
-
 	int lastPosInMenu;
 };
 } // namespace lmms::gui

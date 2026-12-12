@@ -38,12 +38,13 @@ class Vestige;
 
 namespace lmms::gui {
 class VstPluginKnob;
+class VestigeView;
 
 class VestigeParameterControlsView : public InstrumentViewFixedSize
 {
 	Q_OBJECT
 public:
-	VestigeParameterControlsView(Instrument* instrument, QWidget* parent, Vestige* vestigeInstrument);
+	VestigeParameterControlsView(Vestige* instrument, QWidget* parent);
 	~VestigeParameterControlsView() override;
 
 protected slots:
@@ -57,7 +58,7 @@ protected:
 	void paintEvent(QPaintEvent* event) override;
 
 private:
-	Vestige* m_vi;
+	Vestige* instrument();
 
 	QWidget* widget;
 	QGridLayout* l;

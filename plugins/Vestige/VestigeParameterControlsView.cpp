@@ -42,28 +42,26 @@
 
 namespace lmms::gui {
 
-VestigeParameterControlsView::VestigeParameterControlsView(
-	Instrument* _instrument, QWidget* _parent, Vestige* m_vi2)
-	: InstrumentViewFixedSize(_instrument, _parent)
+VestigeParameterControlsView::VestigeParameterControlsView(Vestige* vestigeInstrument, QWidget* parent)
+	: InstrumentViewFixedSize(vestigeInstrument, parent)
 {
-	m_vi = m_vi2;
-	m_vi->m_scrollArea = new QScrollArea(this);
+	instrument()->m_scrollArea = new QScrollArea(this);
 	widget = new QWidget(this);
 	l = new QGridLayout(this);
 
-	m_vi->m_subWindow = getGUI()->mainWindow()->addWindowedWidget(m_vi->m_scrollArea);
-	m_vi->m_scrollArea->setFixedWidth(960);
-	m_vi->m_scrollArea->setMinimumHeight(300);
-	m_vi->m_subWindow->setWindowTitle(m_vi->instrumentTrack()->name() + tr(" - VST plugin control"));
-	m_vi->m_subWindow->setWindowIcon(PLUGIN_NAME::getIconPixmap("logo"));
-	m_vi->m_subWindow->setAttribute(Qt::WA_DeleteOnClose, false);
+	instrument()->m_subWindow = getGUI()->mainWindow()->addWindowedWidget(instrument()->m_scrollArea);
+	instrument()->m_scrollArea->setFixedWidth(960);
+	instrument()->m_scrollArea->setMinimumHeight(300);
+	instrument()->m_subWindow->setWindowTitle(instrument()->instrumentTrack()->name() + tr(" - VST plugin control"));
+	instrument()->m_subWindow->setWindowIcon(PLUGIN_NAME::getIconPixmap("logo"));
+	instrument()->m_subWindow->setAttribute(Qt::WA_DeleteOnClose, false);
 
 	l->setContentsMargins(20, 10, 10, 10);
 	l->setVerticalSpacing(10);
 	l->setHorizontalSpacing(23);
 
 	m_syncButton = new QPushButton(tr("VST Sync"), this);
-	connect(m_syncButton, &QPushButton::clicked, m_vi, &Vestige::refreshParameters);
+	connect(m_syncButton, &QPushButton::clicked, instrument(), &Vestige::refreshParameters);
 
 	l->addWidget(m_syncButton, 0, 0, 1, 2, Qt::AlignLeft);
 
@@ -82,60 +80,60 @@ VestigeParameterControlsView::VestigeParameterControlsView(
 		l->addItem(new QSpacerItem(68, 45, QSizePolicy::Fixed, QSizePolicy::Fixed), 0, i);
 	}
 
-	const auto& dump = m_vi->m_plugin->parameterDump();
+	const auto& dump = instrument()->m_plugin->parameterDump();
 	auto paramStr = std::array<char, 35>{};
 	auto dumpValues = QStringList{};
-	m_vstKnobs.reserve(m_vi->numParameters());
+	m_vstKnobs.reserve(instrument()->numParameters());
 
-	for (int i = 0; i < m_vi->numParameters(); i++)
+	for (int i = 0; i < instrument()->numParameters(); i++)
 	{
 		std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
 		dumpValues = dump[paramStr.data()].split(":");
 
 		const auto& description = dumpValues.at(1);
-		auto knob = new VstPluginKnob{m_vi->m_plugin, i, description, this};
+		auto knob = new VstPluginKnob{instrument()->m_plugin, i, description, this};
 
 		m_vstKnobs.emplace_back(knob);
-		knob->setModel(m_vi->parameter(i));
+		knob->setModel(instrument()->parameter(i));
 	}
 
 	int i = 0;
-	for (int lrow = 1; lrow < (int(m_vi->numParameters() / 10) + 1) + 1; lrow++)
+	for (int lrow = 1; lrow < (int(instrument()->numParameters() / 10) + 1) + 1; lrow++)
 	{
 		for (int lcolumn = 0; lcolumn < 10; lcolumn++)
 		{
-			if (i < m_vi->numParameters()) { l->addWidget(m_vstKnobs[i], lrow, lcolumn, Qt::AlignCenter); }
+			if (i < instrument()->numParameters()) { l->addWidget(m_vstKnobs[i], lrow, lcolumn, Qt::AlignCenter); }
 			i++;
 		}
 	}
 
-	l->setRowStretch((int(m_vi->numParameters() / 10) + 1), 1);
+	l->setRowStretch((int(instrument()->numParameters() / 10) + 1), 1);
 	l->setColumnStretch(10, 1);
 
 	widget->setLayout(l);
 	widget->setAutoFillBackground(true);
 
-	m_vi->m_scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
-	m_vi->m_scrollArea->setPalette(QApplication::palette(m_vi->m_scrollArea));
-	m_vi->m_scrollArea->setMinimumHeight(64);
+	instrument()->m_scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+	instrument()->m_scrollArea->setPalette(QApplication::palette(instrument()->m_scrollArea));
+	instrument()->m_scrollArea->setMinimumHeight(64);
 
-	m_vi->m_scrollArea->setWidget(widget);
+	instrument()->m_scrollArea->setWidget(widget);
 
-	m_vi->m_subWindow->show();
+	instrument()->m_subWindow->show();
 }
 
 void VestigeParameterControlsView::closeWindow()
 {
-	m_vi->m_subWindow->hide();
+	instrument()->m_subWindow->hide();
 }
 
 void VestigeParameterControlsView::displayAutomatedOnly()
 {
 	bool isAuto = QString::compare(m_displayAutomatedOnly->text(), tr("Automated")) == 0;
 
-	for (int i = 0; i < m_vi->numParameters(); i++)
+	for (int i = 0; i < instrument()->numParameters(); i++)
 	{
-		if (!(m_vi->parameter(i)->isAutomated() || m_vi->parameter(i)->controllerConnection()))
+		if (!(instrument()->parameter(i)->isAutomated() || instrument()->parameter(i)->controllerConnection()))
 		{
 			if (m_vstKnobs[i]->isVisible() && isAuto)
 			{
@@ -153,31 +151,31 @@ void VestigeParameterControlsView::displayAutomatedOnly()
 
 VestigeParameterControlsView::~VestigeParameterControlsView()
 {
-	for (int i = 0; i < m_vi->numParameters(); i++)
+	for (int i = 0; i < instrument()->numParameters(); i++)
 	{
 		delete m_vstKnobs[i];
 	}
 
-	if (m_vi->m_scrollArea != nullptr)
+	if (instrument()->m_scrollArea != nullptr)
 	{
-		delete m_vi->m_scrollArea;
-		m_vi->m_scrollArea = nullptr;
+		delete instrument()->m_scrollArea;
+		instrument()->m_scrollArea = nullptr;
 	}
 
-	if (m_vi->m_subWindow != nullptr)
+	if (instrument()->m_subWindow != nullptr)
 	{
-		delete m_vi->m_subWindow;
-		m_vi->m_subWindow = nullptr;
+		delete instrument()->m_subWindow;
+		instrument()->m_subWindow = nullptr;
 	}
 
-	m_vi->p_subWindow = nullptr;
+	instrument()->p_subWindow = nullptr;
 }
 
 void VestigeParameterControlsView::setParameter(Model* action)
 {
 	int knobUNID = action->displayName().toInt();
 
-	if (m_vi->m_plugin != nullptr) { m_vi->m_plugin->setParam(knobUNID, m_vi->parameter(knobUNID)->value()); }
+	if (instrument()->m_plugin != nullptr) { instrument()->m_plugin->setParam(knobUNID, instrument()->parameter(knobUNID)->value()); }
 }
 
 void VestigeParameterControlsView::dragEnterEvent(QDragEnterEvent* event)
@@ -206,7 +204,7 @@ void VestigeParameterControlsView::dropEvent(QDropEvent* _de)
 	QString value = StringPairDrag::decodeValue(_de);
 	if (type == "vstplugin")
 	{
-		m_vi->loadFile(value);
+		instrument()->loadFile(value);
 		_de->accept();
 		return;
 	}
@@ -215,7 +213,12 @@ void VestigeParameterControlsView::dropEvent(QDropEvent* _de)
 
 void VestigeParameterControlsView::paintEvent(QPaintEvent*)
 {
-	m_vi->m_subWindow->setWindowTitle(m_vi->instrumentTrack()->name() + tr(" - VST plugin control"));
+	instrument()->m_subWindow->setWindowTitle(instrument()->instrumentTrack()->name() + tr(" - VST plugin control"));
+}
+
+Vestige* VestigeParameterControlsView::instrument()
+{
+	return castModel<Vestige>();
 }
 
 } // namespace lmms::gui
