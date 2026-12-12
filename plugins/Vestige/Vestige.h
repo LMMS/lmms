@@ -30,13 +30,9 @@
 #include <QMutex>
 
 #include "Instrument.h"
-#include "InstrumentView.h"
 #include "SubWindow.h"
 
 
-class QGridLayout;
-class QMdiSubWindow;
-class QPushButton;
 class QScrollArea;
 
 namespace lmms
@@ -48,9 +44,7 @@ class VstPlugin;
 namespace gui
 {
 class ManageVestigeInstrumentView;
-class PixmapButton;
 class VestigeInstrumentView;
-class VstPluginKnob;
 } // namespace gui
 
 
@@ -98,92 +92,6 @@ private:
 	friend class gui::ManageVestigeInstrumentView;
 
 } ;
-
-
-namespace gui
-{
-
-class ManageVestigeInstrumentView : public InstrumentViewFixedSize
-{
-	Q_OBJECT
-public:
-	ManageVestigeInstrumentView( Instrument * _instrument, QWidget * _parent, VestigeInstrument * m_vi2 );
-	~ManageVestigeInstrumentView() override;
-
-protected slots:
-	void syncPlugin();
-	void displayAutomatedOnly();
-	void setParameter( lmms::Model * action );
-	void closeWindow();
-
-protected:
-	virtual void dragEnterEvent( QDragEnterEvent * _dee );
-	virtual void dropEvent( QDropEvent * _de );
-	virtual void paintEvent( QPaintEvent * _pe );
-
-private:
-	VestigeInstrument * m_vi;
-
-	QWidget *widget;
-	QGridLayout * l;
-	QPushButton * m_syncButton;
-	QPushButton * m_displayAutomatedOnly;
-	QPushButton * m_closeButton;
-	std::vector<VstPluginKnob*> m_vstKnobs;
-};
-
-
-class VestigeInstrumentView : public InstrumentViewFixedSize
-{
-	Q_OBJECT
-public:
-	VestigeInstrumentView( Instrument * _instrument, QWidget * _parent );
-	virtual ~VestigeInstrumentView() = default;
-
-
-protected slots:
-	void updateMenu();
-	void openPlugin();
-	void managePlugin();
-	void openPreset();
-	void savePreset();
-	void nextProgram();
-	void previousProgram();
-	void selPreset();
-	void toggleGUI();
-	void noteOffAll();
-
-
-protected:
-	virtual void dragEnterEvent( QDragEnterEvent * _dee );
-	virtual void dropEvent( QDropEvent * _de );
-	virtual void paintEvent( QPaintEvent * _pe );
-
-
-private:
-	virtual void modelChanged();
-
-
-	VestigeInstrument * m_vi;
-
-	int lastPosInMenu;
-
-	PixmapButton * m_openPluginButton;
-	PixmapButton * m_openPresetButton;
-	QPushButton* m_rolLPresetButton;
-	QPushButton* m_rolRPresetButton;
-	QPushButton * m_selPresetButton;
-	QPushButton * m_toggleGUIButton;
-	PixmapButton * m_managePluginButton;
-	PixmapButton * m_savePresetButton;
-
-	Instrument * _instrument2;
-	QWidget * _parent2;
-
-} ;
-
-
-} // namespace gui
 
 } // namespace lmms
 
