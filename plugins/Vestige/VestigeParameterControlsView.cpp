@@ -129,7 +129,7 @@ void VestigeParameterControlsView::closeWindow()
 	m_vi->m_subWindow->hide();
 }
 
-void VestigeParameterControlsView::displayAutomatedOnly(void)
+void VestigeParameterControlsView::displayAutomatedOnly()
 {
 	bool isAuto = QString::compare(m_displayAutomatedOnly->text(), tr("Automated")) == 0;
 

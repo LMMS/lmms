@@ -139,7 +139,7 @@ VestigeView::VestigeView(Instrument* _instrument, QWidget* _parent)
 	_parent2 = _parent;
 }
 
-void VestigeView::managePlugin(void)
+void VestigeView::managePlugin()
 {
 	if (m_vi->m_plugin != nullptr && m_vi->m_subWindow == nullptr)
 	{
@@ -160,7 +160,7 @@ void VestigeView::managePlugin(void)
 	}
 }
 
-void VestigeView::updateMenu(void)
+void VestigeView::updateMenu()
 {
 
 	// get all presets -
@@ -302,7 +302,7 @@ void VestigeView::previousProgram()
 	}
 }
 
-void VestigeView::selPreset(void)
+void VestigeView::selPreset()
 {
 	auto action = qobject_cast<QAction*>(sender());
 	if (action && m_vi->m_plugin != nullptr)
@@ -313,13 +313,13 @@ void VestigeView::selPreset(void)
 	}
 }
 
-void VestigeView::toggleGUI(void)
+void VestigeView::toggleGUI()
 {
 	if (m_vi == nullptr || m_vi->m_plugin == nullptr) { return; }
 	m_vi->m_plugin->toggleUI();
 }
 
-void VestigeView::noteOffAll(void)
+void VestigeView::noteOffAll()
 {
 	m_vi->m_pluginMutex.lock();
 	if (m_vi->m_plugin != nullptr)
