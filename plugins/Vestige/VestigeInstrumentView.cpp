@@ -38,7 +38,7 @@
 #include "FileDialog.h"
 #include "FontHelper.h"
 #include "InstrumentTrack.h"
-#include "ManageVestigeInstrumentView.h"
+#include "VestigeParameterControlsView.h"
 #include "Midi.h"
 #include "MidiEvent.h"
 #include "PathUtil.h"
