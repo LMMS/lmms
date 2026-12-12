@@ -199,6 +199,16 @@ protected:
 private:
 	void resizeToHeight(int height);
 
+	//! @brief The track a vertical resize drag applies to.
+	//!
+	//! A shift-drag can start on either side of the boundary between two tracks, so the track
+	//! that gets resized is the one whose bottom edge is nearest the press. That is normally this
+	//! track but can be a neighbour; when no drag has started the target is this track.
+	TrackView* resizeTarget();
+
+	//! @brief Move the cursor onto this track's bottom edge, keeping its x position.
+	void moveCursorToBottomEdge(const QPoint& globalPos);
+
 private:
 	enum class Action
 	{
@@ -216,6 +226,10 @@ private:
 	TrackContentWidget m_trackContentWidget;
 
 	Action m_action = Action::None;
+
+	//! The track a vertical resize drag resizes; it is this track unless the press landed on the
+	//! boundary with a neighbouring track, whose bottom edge was then the closer one.
+	TrackView* m_resizeTarget = this;
 
 	virtual FadeButton * getActivityIndicator()
 	{
