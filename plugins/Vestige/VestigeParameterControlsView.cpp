@@ -83,44 +83,22 @@ VestigeParameterControlsView::VestigeParameterControlsView(
 		l->addItem(new QSpacerItem(68, 45, QSizePolicy::Fixed, QSizePolicy::Fixed), 0, i);
 	}
 
-	const QMap<QString, QString>& dump = m_vi->m_plugin->parameterDump();
-	m_vi->paramCount = dump.size();
-
-	m_vstKnobs.reserve(m_vi->paramCount);
-
-	bool hasKnobModel = true;
-	if (m_vi->knobFModel == nullptr)
-	{
-		m_vi->knobFModel = new FloatModel*[m_vi->paramCount];
-		hasKnobModel = false;
-	}
-
+	const auto& dump = m_vi->m_plugin->parameterDump();
 	auto paramStr = std::array<char, 35>{};
-	QStringList s_dumpValues;
+	auto dumpValues = QStringList{};
+	m_vstKnobs.reserve(m_vi->paramCount);
 
 	for (int i = 0; i < m_vi->paramCount; i++)
 	{
 		std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
-		s_dumpValues = dump[paramStr.data()].split(":");
+		dumpValues = dump[paramStr.data()].split(":");
 
-		const auto& description = s_dumpValues.at(1);
-
+		const auto& description = dumpValues.at(1);
 		auto knob = new VstPluginKnob{m_vi->m_plugin, i, description, this};
-		m_vstKnobs.push_back(knob);
 
-		if (!hasKnobModel)
-		{
-			std::snprintf(paramStr.data(), paramStr.size(), "%d", i);
-			m_vi->knobFModel[i] = new FloatModel(LocaleHelper::toFloat(s_dumpValues.at(2)), 0.0f, 1.0f, 0.01f,
-				castModel<Vestige>(), paramStr.data());
-		}
-
-		FloatModel* model = m_vi->knobFModel[i];
-		connect(model, &FloatModel::dataChanged, this, [this, model]() { setParameter(model); }, Qt::DirectConnection);
-		knob->setModel(model);
+		m_vstKnobs.emplace_back(knob);
+		knob->setModel(m_vi->knobFModel[i]);
 	}
-	m_vi->m_plugin->loadParameterLabels();
-	m_vi->m_plugin->loadParameterDisplays();
 
 	int i = 0;
 	for (int lrow = 1; lrow < (int(m_vi->paramCount / 10) + 1) + 1; lrow++)

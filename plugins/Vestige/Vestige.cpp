@@ -48,7 +48,6 @@
 #include "PathUtil.h"
 #include "Song.h"
 #include "SubWindow.h"
-#include "TextFloat.h"
 #include "VstPlugin.h"
 
 namespace lmms
@@ -381,6 +380,28 @@ void Vestige::loadFile( const QString & _file )
 		m_pluginDLL = "";
 		return;
 	}
+
+	const auto& dump = m_plugin->parameterDump();
+	paramCount = dump.size();
+	knobFModel = new FloatModel*[paramCount];
+
+	auto paramStr = std::array<char, 35>{};
+	QStringList s_dumpValues;
+
+	for (int i = 0; i < paramCount; i++)
+	{
+		std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
+		s_dumpValues = dump[paramStr.data()].split(":");
+
+		std::snprintf(paramStr.data(), paramStr.size(), "%d", i);
+		knobFModel[i] = new FloatModel(LocaleHelper::toFloat(s_dumpValues.at(2)), 0.0f, 1.0f, 0.01f, this, paramStr.data());
+
+		FloatModel* model = knobFModel[i];
+		connect(model, &FloatModel::dataChanged, this, [this, model]() { setParameter(model); }, Qt::DirectConnection);
+	}
+
+	m_plugin->loadParameterLabels();
+	m_plugin->loadParameterDisplays();
 
 	if ( !(instrumentTrack() != nullptr && instrumentTrack()->isPreviewMode()))
 	{
