@@ -43,7 +43,7 @@ PeakControllerEffectControls( PeakControllerEffect * _eff ) :
 	m_amountModel(1.f, -1.f, 1.f, 0.005f, this, tr("Modulation amount")),
 	m_attackModel(0, 0, 0.999f, 0.001f, this, tr("Attack")),
 	m_decayModel(0, 0, 0.999f, 0.001f, this, tr("Release")),
-	m_tresholdModel(0, 0, 1.f, 0.001f, this, tr("Treshold")),
+	m_thresholdModel(0, 0, 1.f, 0.001f, this, tr("Threshold")),
 	m_muteModel( false, this, tr( "Mute output" ) ),
 	m_absModel( true, this, tr("Absolute value") ),
 	m_amountMultModel(1.f, 0, 32, 0.2f, this, tr("Amount multiplicator"))
@@ -66,7 +66,7 @@ void PeakControllerEffectControls::loadSettings( const QDomElement & _this )
 	m_absModel.loadSettings( _this, "abs" );
 	m_amountMultModel.loadSettings( _this, "amountmult" );
 	
-	m_tresholdModel.loadSettings( _this, "treshold" );
+	m_thresholdModel.loadSettings( _this, "treshold" );
 
 	/*If the peak controller effect is NOT loaded from project,
 	 * m_effectId stored is useless.
@@ -104,7 +104,7 @@ void PeakControllerEffectControls::saveSettings( QDomDocument & _doc,
 	m_absModel.saveSettings( _doc,  _this, "abs" );
 	m_amountMultModel.saveSettings( _doc, _this, "amountmult" );
 	
-	m_tresholdModel.saveSettings( _doc, _this, "treshold" );
+	m_thresholdModel.saveSettings( _doc, _this, "treshold" );
 }
 
 
