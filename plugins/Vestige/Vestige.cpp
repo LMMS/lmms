@@ -37,7 +37,7 @@
 
 #include "AudioEngine.h"
 #include "ConfigManager.h"
-#include "VestigeInstrumentView.h"
+#include "VestigeView.h"
 #include "embed.h"
 #include "Engine.h"
 #include "GuiApplication.h"
@@ -466,7 +466,7 @@ void Vestige::closePlugin( void )
 
 gui::PluginView * Vestige::instantiateView( QWidget * _parent )
 {
-	return new gui::VestigeInstrumentView( this, _parent );
+	return new gui::VestigeView( this, _parent );
 }
 
 extern "C"

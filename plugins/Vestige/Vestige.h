@@ -44,7 +44,7 @@ class VstPlugin;
 namespace gui
 {
 class VestigeParameterControlsView;
-class VestigeInstrumentView;
+class VestigeView;
 } // namespace gui
 
 
@@ -88,7 +88,7 @@ private:
 	int paramCount;
 
 
-	friend class gui::VestigeInstrumentView;
+	friend class gui::VestigeView;
 	friend class gui::VestigeParameterControlsView;
 
 } ;

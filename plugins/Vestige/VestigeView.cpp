@@ -22,7 +22,7 @@
  *
  */
 
-#include "VestigeInstrumentView.h"
+#include "VestigeView.h"
 
 #include <QDragEnterEvent>
 #include <QMenu>
@@ -50,7 +50,7 @@
 
 namespace lmms::gui {
 
-VestigeInstrumentView::VestigeInstrumentView(Instrument* _instrument, QWidget* _parent)
+VestigeView::VestigeView(Instrument* _instrument, QWidget* _parent)
 	: InstrumentViewFixedSize(_instrument, _parent)
 	, lastPosInMenu(0)
 {
@@ -138,7 +138,7 @@ VestigeInstrumentView::VestigeInstrumentView(Instrument* _instrument, QWidget* _
 	_parent2 = _parent;
 }
 
-void VestigeInstrumentView::managePlugin(void)
+void VestigeView::managePlugin(void)
 {
 	if (m_vi->m_plugin != nullptr && m_vi->m_subWindow == nullptr)
 	{
@@ -159,7 +159,7 @@ void VestigeInstrumentView::managePlugin(void)
 	}
 }
 
-void VestigeInstrumentView::updateMenu(void)
+void VestigeView::updateMenu(void)
 {
 
 	// get all presets -
@@ -192,12 +192,12 @@ void VestigeInstrumentView::updateMenu(void)
 	}
 }
 
-void VestigeInstrumentView::modelChanged()
+void VestigeView::modelChanged()
 {
     m_vi = castModel<Vestige>();
 }
 
-void VestigeInstrumentView::openPlugin()
+void VestigeView::openPlugin()
 {
 	FileDialog ofd(nullptr, tr("Open VST plugin"));
 
@@ -245,7 +245,7 @@ void VestigeInstrumentView::openPlugin()
 	}
 }
 
-void VestigeInstrumentView::openPreset()
+void VestigeView::openPreset()
 {
 
 	if (m_vi->m_plugin != nullptr)
@@ -258,7 +258,7 @@ void VestigeInstrumentView::openPreset()
 	}
 }
 
-void VestigeInstrumentView::savePreset()
+void VestigeView::savePreset()
 {
 
 	if (m_vi->m_plugin != nullptr)
@@ -272,7 +272,7 @@ void VestigeInstrumentView::savePreset()
 	}
 }
 
-void VestigeInstrumentView::nextProgram()
+void VestigeView::nextProgram()
 {
 
 	if (m_vi->m_plugin != nullptr)
@@ -285,7 +285,7 @@ void VestigeInstrumentView::nextProgram()
 	}
 }
 
-void VestigeInstrumentView::previousProgram()
+void VestigeView::previousProgram()
 {
 
 	if (m_vi->m_plugin != nullptr)
@@ -298,7 +298,7 @@ void VestigeInstrumentView::previousProgram()
 	}
 }
 
-void VestigeInstrumentView::selPreset(void)
+void VestigeView::selPreset(void)
 {
 	auto action = qobject_cast<QAction*>(sender());
 	if (action && m_vi->m_plugin != nullptr)
@@ -309,13 +309,13 @@ void VestigeInstrumentView::selPreset(void)
 	}
 }
 
-void VestigeInstrumentView::toggleGUI(void)
+void VestigeView::toggleGUI(void)
 {
 	if (m_vi == nullptr || m_vi->m_plugin == nullptr) { return; }
 	m_vi->m_plugin->toggleUI();
 }
 
-void VestigeInstrumentView::noteOffAll(void)
+void VestigeView::noteOffAll(void)
 {
 	m_vi->m_pluginMutex.lock();
 	if (m_vi->m_plugin != nullptr)
@@ -328,7 +328,7 @@ void VestigeInstrumentView::noteOffAll(void)
 	m_vi->m_pluginMutex.unlock();
 }
 
-void VestigeInstrumentView::dragEnterEvent(QDragEnterEvent* event)
+void VestigeView::dragEnterEvent(QDragEnterEvent* event)
 {
 	// For mimeType() and MimeType enum class
 	using namespace Clipboard;
@@ -348,7 +348,7 @@ void VestigeInstrumentView::dragEnterEvent(QDragEnterEvent* event)
 	}
 }
 
-void VestigeInstrumentView::dropEvent(QDropEvent* event)
+void VestigeView::dropEvent(QDropEvent* event)
 {
 	QString type = StringPairDrag::decodeKey(event);
 	QString value = StringPairDrag::decodeValue(event);
@@ -361,7 +361,7 @@ void VestigeInstrumentView::dropEvent(QDropEvent* event)
 	event->ignore();
 }
 
-void VestigeInstrumentView::paintEvent(QPaintEvent* event)
+void VestigeView::paintEvent(QPaintEvent* event)
 {
 	QPainter p(this);
 

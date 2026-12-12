@@ -1,5 +1,5 @@
 /*
- * VestigeInstrumentView.h - instrument VeSTige for hosting VST-plugins
+ * VestigeView.h - instrument VeSTige for hosting VST-plugins
  *
  * Copyright (c) 2005-2014 Tobias Doerffel <tobydox/at/users.sourceforge.net>
  *
@@ -36,12 +36,12 @@ class Vestige;
 namespace lmms::gui {
 class PixmapButton;
 
-class VestigeInstrumentView : public InstrumentViewFixedSize
+class VestigeView : public InstrumentViewFixedSize
 {
 	Q_OBJECT
 public:
-	VestigeInstrumentView(Instrument* _instrument, QWidget* _parent);
-	virtual ~VestigeInstrumentView() = default;
+	VestigeView(Instrument* _instrument, QWidget* _parent);
+	virtual ~VestigeView() = default;
 
 protected slots:
 	void updateMenu();
