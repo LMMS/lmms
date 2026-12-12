@@ -3874,7 +3874,7 @@ void PianoRoll::paintEvent(QPaintEvent * pe )
 					// we've done and checked all, let's draw the note
 					drawNoteRect(
 						p, x + m_whiteKeyWidth, noteYPos(note->key()), note_width,
-						note, m_ghostNoteColor, m_ghostNoteTextColor, m_selectedNoteColor,
+						note, m_ghostNoteColor, m_ghostNoteTextColor, m_selectedNoteColor, // TODO
 						m_ghostNoteOpacity, m_ghostNoteBorders, drawNoteNames);
 				}
 
@@ -3919,11 +3919,16 @@ void PianoRoll::paintEvent(QPaintEvent * pe )
 				const auto regularColor = (note->family() == -1)
 					? m_noteColor
 					: m_midiClip->noteFamilyAlbum()->getFamilyColor(note->family());
-				const auto fillColor = note->type() == Note::Type::Regular ? regularColor : m_stepNoteColor;
+				auto fillColor = note->type() == Note::Type::Regular ? regularColor : m_stepNoteColor;
+
+				int h, s, v;
+				fillColor.getHsv(&h, &s, &v);
+
+				QColor selCol = QColor::fromHsv((h + 70) % 360, s, v);
 
 				drawNoteRect(
 					p, x + m_whiteKeyWidth, noteYPos(note->key()), note_width,
-					note, fillColor, m_noteTextColor, m_selectedNoteColor,
+					note, fillColor, m_noteTextColor, selCol,
 					m_noteOpacity, m_noteBorders, drawNoteNames
 				);
 			}
