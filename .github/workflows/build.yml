@@ -394,7 +394,7 @@ jobs:
           path: ~\AppData\Local\ccache
           # yamllint enable rule:line-length
       - name: Install tools
-        run: choco install ccache nsis
+        run: choco install ccache nsis rsvg-convert imagemagick
       - name: Install Qt
         uses: jurplel/install-qt-action@bcb88e3bed2e992f5f9e24c0f9e364a231d278eb
         with:
