@@ -34,7 +34,6 @@
 #include "Clipboard.h"
 #include "GuiApplication.h"
 #include "InstrumentTrack.h"
-#include "LocaleHelper.h"
 #include "MainWindow.h"
 #include "StringPairDrag.h"
 #include "Vestige.h"
@@ -86,9 +85,9 @@ VestigeParameterControlsView::VestigeParameterControlsView(
 	const auto& dump = m_vi->m_plugin->parameterDump();
 	auto paramStr = std::array<char, 35>{};
 	auto dumpValues = QStringList{};
-	m_vstKnobs.reserve(m_vi->paramCount);
+	m_vstKnobs.reserve(m_vi->numParameters());
 
-	for (int i = 0; i < m_vi->paramCount; i++)
+	for (int i = 0; i < m_vi->numParameters(); i++)
 	{
 		std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
 		dumpValues = dump[paramStr.data()].split(":");
@@ -101,16 +100,16 @@ VestigeParameterControlsView::VestigeParameterControlsView(
 	}
 
 	int i = 0;
-	for (int lrow = 1; lrow < (int(m_vi->paramCount / 10) + 1) + 1; lrow++)
+	for (int lrow = 1; lrow < (int(m_vi->numParameters() / 10) + 1) + 1; lrow++)
 	{
 		for (int lcolumn = 0; lcolumn < 10; lcolumn++)
 		{
-			if (i < m_vi->paramCount) { l->addWidget(m_vstKnobs[i], lrow, lcolumn, Qt::AlignCenter); }
+			if (i < m_vi->numParameters()) { l->addWidget(m_vstKnobs[i], lrow, lcolumn, Qt::AlignCenter); }
 			i++;
 		}
 	}
 
-	l->setRowStretch((int(m_vi->paramCount / 10) + 1), 1);
+	l->setRowStretch((int(m_vi->numParameters() / 10) + 1), 1);
 	l->setColumnStretch(10, 1);
 
 	widget->setLayout(l);
@@ -134,7 +133,7 @@ void VestigeParameterControlsView::displayAutomatedOnly(void)
 {
 	bool isAuto = QString::compare(m_displayAutomatedOnly->text(), tr("Automated")) == 0;
 
-	for (int i = 0; i < m_vi->paramCount; i++)
+	for (int i = 0; i < m_vi->numParameters(); i++)
 	{
 		if (!(m_vi->parameter(i)->isAutomated() || m_vi->parameter(i)->controllerConnection()))
 		{
@@ -154,7 +153,7 @@ void VestigeParameterControlsView::displayAutomatedOnly(void)
 
 VestigeParameterControlsView::~VestigeParameterControlsView()
 {
-	for (int i = 0; i < m_vi->paramCount; i++)
+	for (int i = 0; i < m_vi->numParameters(); i++)
 	{
 		delete m_vstKnobs[i];
 	}

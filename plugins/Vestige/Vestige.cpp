@@ -150,7 +150,6 @@ Vestige::Vestige( InstrumentTrack * _instrument_track ) :
 	m_pluginMutex(),
 	m_subWindow( nullptr ),
 	m_scrollArea( nullptr ),
-	knobFModel( nullptr ),
 	p_subWindow( nullptr )
 {
 	// now we need a play-handle which cares for calling play()
@@ -167,22 +166,6 @@ Vestige::Vestige( InstrumentTrack * _instrument_track ) :
 
 Vestige::~Vestige()
 {
-	if (p_subWindow != nullptr) {
-		delete p_subWindow;
-		p_subWindow = nullptr;
-	}
-
-	if (knobFModel != nullptr)
-	{
-		for (int i = 0; i < paramCount; i++)
-		{
-			delete knobFModel[i];
-		}
-
-		delete[] knobFModel;
-		knobFModel = nullptr;
-	}
-
 	Engine::audioEngine()->removePlayHandlesOfTypes( instrumentTrack(),
 				PlayHandle::Type::NotePlayHandle
 				| PlayHandle::Type::InstrumentPlayHandle );
@@ -229,11 +212,8 @@ void Vestige::loadSettings( const QDomElement & _this )
 
 void Vestige::setParameter( Model * action )
 {
-	int knobUNID = action->displayName().toInt();
-
-	if ( m_plugin != nullptr ) {
-		m_plugin->setParam( knobUNID, knobFModel[knobUNID]->value() );
-	}
+	const int unid = action->displayName().toInt();
+	if (m_plugin != nullptr) { m_plugin->setParam(unid, m_parameters[unid]->value()); }
 }
 
 void Vestige::handleConfigChange(QString cls, QString attr, QString value)
@@ -255,33 +235,28 @@ void Vestige::reloadPlugin()
 void Vestige::refreshParameters()
 {
 	const auto& dump = m_plugin->parameterDump();
+	assert(m_parameters.size() == dump.size());
+
 	auto dumpValues = QStringList{};
 	auto paramStr = std::array<char, 35>{};
 
-	for (int i = 0; i < paramCount; i++)
+	for (int i = 0; i < m_parameters.size(); i++)
 	{
 		// only not automated knobs are synced from VST
 		// those auto-setted values are not jurnaled, tracked for undo / redo
-		if (!(knobFModel[i]->isAutomated() || knobFModel[i]->controllerConnection()))
+		if (!(m_parameters[i]->isAutomated() || m_parameters[i]->controllerConnection()))
 		{
 			std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
 			dumpValues = dump[paramStr.data()].split(":");
 			float f_value = LocaleHelper::toFloat(dumpValues.at(2));
-			knobFModel[i]->setValue(f_value, true);
-			knobFModel[i]->setInitValue(f_value);
+			m_parameters[i]->setValue(f_value, true);
+			m_parameters[i]->setInitValue(f_value);
 		}
 	}
 
 	m_plugin->loadParameterLabels();
 	m_plugin->loadParameterDisplays();
 }
-
-FloatModel* Vestige::parameter(int index)
-{
-	assert(index >= 0 && index < paramCount && "invalid parameter index");
-	return knobFModel[index];
-}
-
 
 void Vestige::saveSettings( QDomDocument & _doc, QDomElement & _this )
 {
@@ -290,40 +265,41 @@ void Vestige::saveSettings( QDomDocument & _doc, QDomElement & _this )
 	if( m_plugin != nullptr )
 	{
 		m_plugin->saveSettings( _doc, _this );
-		if (knobFModel != nullptr) {
-			const QMap<QString, QString> & dump = m_plugin->parameterDump();
-			paramCount = dump.size();
-			auto paramStr = std::array<char, 35>{};
-			for( int i = 0; i < paramCount; i++ )
-			{
-				if (knobFModel[i]->isAutomated() || knobFModel[i]->controllerConnection()) {
-					std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
-					knobFModel[i]->saveSettings(_doc, _this, paramStr.data());
-				}
 
-/*				QDomElement me = _doc.createElement( paramStr );
-				me.setAttribute( "id", knobFModel[i]->id() );
-				me.setAttribute( "value", knobFModel[i]->value() );
-				_this.appendChild( me );
+		const auto & dump = m_plugin->parameterDump();
+		assert(m_parameters.size() == dump.size());
+		auto paramStr = std::array<char, 35>{};
 
-				ControllerConnection * m_controllerConnection = knobFModel[i]->controllerConnection();
-				if (m_controllerConnection) {
-					QDomElement controller_element;
-					QDomNode node = _this.namedItem( "connection" );
-					if( node.isElement() )
-					{
-						controller_element = node.toElement();
-					}
-					else
-					{
-						controller_element = _doc.createElement( "connection" );
-						_this.appendChild( controller_element );
-					}
-					QDomElement element = _doc.createElement( paramStr );
-					m_controllerConnection->saveSettings( _doc, element );
-					controller_element.appendChild( element );
-				}*/
+		for (int i = 0; i < m_parameters.size(); i++)
+		{
+			if (m_parameters[i]->isAutomated() || m_parameters[i]->controllerConnection()) {
+				std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
+				m_parameters[i]->saveSettings(_doc, _this, paramStr.data());
 			}
+
+/*			QDomElement me = _doc.createElement( paramStr );
+			me.setAttribute( "id", knobFModel[i]->id() );
+			me.setAttribute( "value", knobFModel[i]->value() );
+			_this.appendChild( me );
+
+			ControllerConnection * m_controllerConnection = knobFModel[i]->controllerConnection();
+			if (m_controllerConnection) {
+				QDomElement controller_element;
+				QDomNode node = _this.namedItem( "connection" );
+				if( node.isElement() )
+				{
+					controller_element = node.toElement();
+				}
+				else
+				{
+					controller_element = _doc.createElement( "connection" );
+					_this.appendChild( controller_element );
+				}
+				QDomElement element = _doc.createElement( paramStr );
+				m_controllerConnection->saveSettings( _doc, element );
+				controller_element.appendChild( element );
+			}
+*/
 		}
 	}
 	m_pluginMutex.unlock();
@@ -373,22 +349,22 @@ void Vestige::loadFile( const QString & _file )
 		return;
 	}
 
+
 	const auto& dump = m_plugin->parameterDump();
-	paramCount = dump.size();
-	knobFModel = new FloatModel*[paramCount];
+	m_parameters.resize(dump.size());
 
 	auto paramStr = std::array<char, 35>{};
-	QStringList s_dumpValues;
+	auto dumpValues = QStringList{};
 
-	for (int i = 0; i < paramCount; i++)
+	for (int i = 0; i < m_parameters.size(); i++)
 	{
 		std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
-		s_dumpValues = dump[paramStr.data()].split(":");
+		dumpValues = dump[paramStr.data()].split(":");
 
 		std::snprintf(paramStr.data(), paramStr.size(), "%d", i);
-		knobFModel[i] = new FloatModel(LocaleHelper::toFloat(s_dumpValues.at(2)), 0.0f, 1.0f, 0.01f, this, paramStr.data());
+		m_parameters[i] = new FloatModel(LocaleHelper::toFloat(dumpValues.at(2)), 0.0f, 1.0f, 0.01f, this, paramStr.data());
 
-		FloatModel* model = knobFModel[i];
+		const auto model = m_parameters[i];
 		connect(model, &FloatModel::dataChanged, this, [this, model]() { setParameter(model); }, Qt::DirectConnection);
 	}
 
@@ -449,20 +425,12 @@ bool Vestige::handleMidiEvent( const MidiEvent& event, const TimePos& time, f_cn
 
 void Vestige::closePlugin( void )
 {
-	// disconnect all signals
-	if( knobFModel != nullptr )
+	for (auto& parameter : m_parameters)
 	{
-		for( int i = 0; i < paramCount; i++ )
-		{
-			delete knobFModel[ i ];
-		}
+		delete parameter;
 	}
 
-	if( knobFModel != nullptr )
-	{
-		delete [] knobFModel;
-		knobFModel = nullptr;
-	}
+	m_parameters.clear();
 
 	if( m_scrollArea != nullptr )
 	{

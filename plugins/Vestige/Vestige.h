@@ -65,7 +65,9 @@ public:
 	void loadFile(const QString& _file) override;
 
 	void refreshParameters();
-	FloatModel* parameter(int index);
+
+	FloatModel* parameter(int index) { return m_parameters[index]; }
+	int numParameters() { return m_parameters.size(); }
 
 	bool handleMidiEvent(const MidiEvent& event, const TimePos& time, f_cnt_t offset = 0) override;
 
@@ -79,17 +81,14 @@ protected slots:
 private:
 	void closePlugin();
 
-
 	VstPlugin * m_plugin;
 	QMutex m_pluginMutex;
 
 	QString m_pluginDLL;
 	gui::SubWindow* m_subWindow;
 	QScrollArea * m_scrollArea;
-	FloatModel ** knobFModel;
+	std::vector<FloatModel*> m_parameters;
 	QObject * p_subWindow;
-	int paramCount;
-
 
 	friend class gui::VestigeView;
 	friend class gui::VestigeParameterControlsView;
