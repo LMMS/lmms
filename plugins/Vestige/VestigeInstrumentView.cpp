@@ -142,7 +142,7 @@ void VestigeInstrumentView::managePlugin(void)
 {
 	if (m_vi->m_plugin != nullptr && m_vi->m_subWindow == nullptr)
 	{
-		m_vi->p_subWindow = new ManageVestigeInstrumentView(_instrument2, _parent2, m_vi);
+		m_vi->p_subWindow = new VestigeParameterControlsView(_instrument2, _parent2, m_vi);
 	}
 	else if (m_vi->m_subWindow != nullptr)
 	{
@@ -194,7 +194,7 @@ void VestigeInstrumentView::updateMenu(void)
 
 void VestigeInstrumentView::modelChanged()
 {
-    m_vi = castModel<VestigeInstrument>();
+    m_vi = castModel<Vestige>();
 }
 
 void VestigeInstrumentView::openPlugin()

@@ -33,18 +33,18 @@ class QPushButton;
 class QGridLayout;
 
 namespace lmms {
-class VestigeInstrument;
+class Vestige;
 }
 
 namespace lmms::gui {
 class VstPluginKnob;
 
-class ManageVestigeInstrumentView : public InstrumentViewFixedSize
+class VestigeParameterControlsView : public InstrumentViewFixedSize
 {
 	Q_OBJECT
 public:
-	ManageVestigeInstrumentView(Instrument* instrument, QWidget* parent, VestigeInstrument* vestigeInstrument);
-	~ManageVestigeInstrumentView() override;
+	VestigeParameterControlsView(Instrument* instrument, QWidget* parent, Vestige* vestigeInstrument);
+	~VestigeParameterControlsView() override;
 
 protected slots:
 	void syncPlugin();
@@ -58,7 +58,7 @@ protected:
 	void paintEvent(QPaintEvent* event) override;
 
 private:
-	VestigeInstrument* m_vi;
+	Vestige* m_vi;
 
 	QWidget* widget;
 	QGridLayout* l;

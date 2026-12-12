@@ -145,7 +145,7 @@ private:
 
 
 
-VestigeInstrument::VestigeInstrument( InstrumentTrack * _instrument_track ) :
+Vestige::Vestige( InstrumentTrack * _instrument_track ) :
 	Instrument(_instrument_track, &vestige_plugin_descriptor, nullptr, Flag::IsSingleStreamed | Flag::IsMidiBased),
 	m_plugin( nullptr ),
 	m_pluginMutex(),
@@ -166,7 +166,7 @@ VestigeInstrument::VestigeInstrument( InstrumentTrack * _instrument_track ) :
 
 
 
-VestigeInstrument::~VestigeInstrument()
+Vestige::~Vestige()
 {
 	if (p_subWindow != nullptr) {
 		delete p_subWindow;
@@ -187,7 +187,7 @@ VestigeInstrument::~VestigeInstrument()
 
 
 
-void VestigeInstrument::loadSettings( const QDomElement & _this )
+void Vestige::loadSettings( const QDomElement & _this )
 {
 	QString plugin = _this.attribute( "plugin" );
 	if( plugin.isEmpty() )
@@ -242,7 +242,7 @@ void VestigeInstrument::loadSettings( const QDomElement & _this )
 
 
 
-void VestigeInstrument::setParameter( Model * action )
+void Vestige::setParameter( Model * action )
 {
 	int knobUNID = action->displayName().toInt();
 
@@ -251,7 +251,7 @@ void VestigeInstrument::setParameter( Model * action )
 	}
 }
 
-void VestigeInstrument::handleConfigChange(QString cls, QString attr, QString value)
+void Vestige::handleConfigChange(QString cls, QString attr, QString value)
 {
     Q_UNUSED(cls); Q_UNUSED(attr); Q_UNUSED(value);
     // Disabled for consistency with VST effects that don't implement this. (#3786)
@@ -261,7 +261,7 @@ void VestigeInstrument::handleConfigChange(QString cls, QString attr, QString va
     // }
 }
 
-void VestigeInstrument::reloadPlugin()
+void Vestige::reloadPlugin()
 {
 	closePlugin();
 	loadFile( m_pluginDLL );
@@ -270,7 +270,7 @@ void VestigeInstrument::reloadPlugin()
 
 
 
-void VestigeInstrument::saveSettings( QDomDocument & _doc, QDomElement & _this )
+void Vestige::saveSettings( QDomDocument & _doc, QDomElement & _this )
 {
 	_this.setAttribute( "plugin", PathUtil::toShortestRelative(m_pluginDLL) );
 	m_pluginMutex.lock();
@@ -319,7 +319,7 @@ void VestigeInstrument::saveSettings( QDomDocument & _doc, QDomElement & _this )
 
 
 
-QString VestigeInstrument::nodeName( void ) const
+QString Vestige::nodeName( void ) const
 {
 	return( vestige_plugin_descriptor.name );
 }
@@ -327,7 +327,7 @@ QString VestigeInstrument::nodeName( void ) const
 
 
 
-void VestigeInstrument::loadFile( const QString & _file )
+void Vestige::loadFile( const QString & _file )
 {
 	m_pluginMutex.lock();
 	const bool set_ch_name = ( m_plugin != nullptr &&
@@ -389,7 +389,7 @@ void VestigeInstrument::loadFile( const QString & _file )
 
 
 
-void VestigeInstrument::play( SampleFrame* _buf )
+void Vestige::play( SampleFrame* _buf )
 {
 	if (!m_pluginMutex.tryLock(Engine::getSong()->isExporting() ? -1 : 0)) {return;}
 
@@ -407,7 +407,7 @@ void VestigeInstrument::play( SampleFrame* _buf )
 
 
 
-bool VestigeInstrument::handleMidiEvent( const MidiEvent& event, const TimePos& time, f_cnt_t offset )
+bool Vestige::handleMidiEvent( const MidiEvent& event, const TimePos& time, f_cnt_t offset )
 {
 	m_pluginMutex.lock();
 	if( m_plugin != nullptr )
@@ -422,7 +422,7 @@ bool VestigeInstrument::handleMidiEvent( const MidiEvent& event, const TimePos& 
 
 
 
-void VestigeInstrument::closePlugin( void )
+void Vestige::closePlugin( void )
 {
 	// disconnect all signals
 	if( knobFModel != nullptr )
@@ -464,7 +464,7 @@ void VestigeInstrument::closePlugin( void )
 
 
 
-gui::PluginView * VestigeInstrument::instantiateView( QWidget * _parent )
+gui::PluginView * Vestige::instantiateView( QWidget * _parent )
 {
 	return new gui::VestigeInstrumentView( this, _parent );
 }
@@ -474,7 +474,7 @@ extern "C"
 // necessary for getting instance out of shared lib
 Q_DECL_EXPORT Plugin * lmms_plugin_main( Model *m, void * )
 {
-	return new VestigeInstrument( static_cast<InstrumentTrack *>( m ) );
+	return new Vestige( static_cast<InstrumentTrack *>( m ) );
 }
 
 }

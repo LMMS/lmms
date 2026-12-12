@@ -30,7 +30,7 @@
 class QPushButton;
 
 namespace lmms {
-class VestigeInstrument;
+class Vestige;
 }
 
 namespace lmms::gui {
@@ -63,7 +63,7 @@ protected:
 private:
 	void modelChanged() override;
 
-	VestigeInstrument* m_vi;
+	Vestige* m_vi;
 	PixmapButton* m_openPluginButton;
 	PixmapButton* m_openPresetButton;
 	QPushButton* m_rolLPresetButton;

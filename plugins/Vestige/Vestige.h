@@ -43,17 +43,17 @@ class VstPlugin;
 
 namespace gui
 {
-class ManageVestigeInstrumentView;
+class VestigeParameterControlsView;
 class VestigeInstrumentView;
 } // namespace gui
 
 
-class VestigeInstrument : public Instrument
+class Vestige : public Instrument
 {
 	Q_OBJECT
 public:
-	VestigeInstrument( InstrumentTrack * _instrument_track );
-	virtual ~VestigeInstrument();
+	Vestige( InstrumentTrack * _instrument_track );
+	virtual ~Vestige();
 
 	virtual void play( SampleFrame* _working_buffer );
 
@@ -89,7 +89,7 @@ private:
 
 
 	friend class gui::VestigeInstrumentView;
-	friend class gui::ManageVestigeInstrumentView;
+	friend class gui::VestigeParameterControlsView;
 
 } ;
 

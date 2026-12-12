@@ -1,4 +1,4 @@
-#include "ManageVestigeInstrumentView.h"
+#include "VestigeParameterControlsView.h"
 
 #include <QApplication>
 #include <QDragEnterEvent>
@@ -19,8 +19,8 @@
 
 namespace lmms::gui {
 
-ManageVestigeInstrumentView::ManageVestigeInstrumentView(
-	Instrument* _instrument, QWidget* _parent, VestigeInstrument* m_vi2)
+VestigeParameterControlsView::VestigeParameterControlsView(
+	Instrument* _instrument, QWidget* _parent, Vestige* m_vi2)
 	: InstrumentViewFixedSize(_instrument, _parent)
 {
 	m_vi = m_vi2;
@@ -88,7 +88,7 @@ ManageVestigeInstrumentView::ManageVestigeInstrumentView(
 		{
 			std::snprintf(paramStr.data(), paramStr.size(), "%d", i);
 			m_vi->knobFModel[i] = new FloatModel(LocaleHelper::toFloat(s_dumpValues.at(2)), 0.0f, 1.0f, 0.01f,
-				castModel<VestigeInstrument>(), paramStr.data());
+				castModel<Vestige>(), paramStr.data());
 		}
 
 		FloatModel* model = m_vi->knobFModel[i];
@@ -123,10 +123,10 @@ ManageVestigeInstrumentView::ManageVestigeInstrumentView(
 	m_vi->m_subWindow->show();
 }
 
-void ManageVestigeInstrumentView::closeWindow()
+void VestigeParameterControlsView::closeWindow()
 { m_vi->m_subWindow->hide(); }
 
-void ManageVestigeInstrumentView::syncPlugin(void)
+void VestigeParameterControlsView::syncPlugin(void)
 {
 	auto paramStr = std::array<char, 35>{};
 	QStringList s_dumpValues;
@@ -149,7 +149,7 @@ void ManageVestigeInstrumentView::syncPlugin(void)
 	m_vi->m_plugin->loadParameterDisplays();
 }
 
-void ManageVestigeInstrumentView::displayAutomatedOnly(void)
+void VestigeParameterControlsView::displayAutomatedOnly(void)
 {
 	bool isAuto = QString::compare(m_displayAutomatedOnly->text(), tr("Automated")) == 0;
 
@@ -172,7 +172,7 @@ void ManageVestigeInstrumentView::displayAutomatedOnly(void)
 	}
 }
 
-ManageVestigeInstrumentView::~ManageVestigeInstrumentView()
+VestigeParameterControlsView::~VestigeParameterControlsView()
 {
 	if (m_vi->knobFModel != nullptr)
 	{
@@ -204,14 +204,14 @@ ManageVestigeInstrumentView::~ManageVestigeInstrumentView()
 	m_vi->p_subWindow = nullptr;
 }
 
-void ManageVestigeInstrumentView::setParameter(Model* action)
+void VestigeParameterControlsView::setParameter(Model* action)
 {
 	int knobUNID = action->displayName().toInt();
 
 	if (m_vi->m_plugin != nullptr) { m_vi->m_plugin->setParam(knobUNID, m_vi->knobFModel[knobUNID]->value()); }
 }
 
-void ManageVestigeInstrumentView::dragEnterEvent(QDragEnterEvent* event)
+void VestigeParameterControlsView::dragEnterEvent(QDragEnterEvent* event)
 {
 	// For mimeType() and MimeType enum class
 	using namespace Clipboard;
@@ -231,7 +231,7 @@ void ManageVestigeInstrumentView::dragEnterEvent(QDragEnterEvent* event)
 	}
 }
 
-void ManageVestigeInstrumentView::dropEvent(QDropEvent* _de)
+void VestigeParameterControlsView::dropEvent(QDropEvent* _de)
 {
 	QString type = StringPairDrag::decodeKey(_de);
 	QString value = StringPairDrag::decodeValue(_de);
@@ -244,7 +244,7 @@ void ManageVestigeInstrumentView::dropEvent(QDropEvent* _de)
 	_de->ignore();
 }
 
-void ManageVestigeInstrumentView::paintEvent(QPaintEvent*)
+void VestigeParameterControlsView::paintEvent(QPaintEvent*)
 { m_vi->m_subWindow->setWindowTitle(m_vi->instrumentTrack()->name() + tr(" - VST plugin control")); }
 
 } // namespace lmms::gui
