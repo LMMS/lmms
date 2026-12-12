@@ -276,6 +276,12 @@ void Vestige::refreshParameters()
 	m_plugin->loadParameterDisplays();
 }
 
+FloatModel* Vestige::parameter(int index)
+{
+	assert(index >= 0 && index < paramCount && "invalid parameter index");
+	return knobFModel[index];
+}
+
 
 void Vestige::saveSettings( QDomDocument & _doc, QDomElement & _this )
 {

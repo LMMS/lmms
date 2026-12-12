@@ -65,6 +65,7 @@ public:
 	void loadFile(const QString& _file) override;
 
 	void refreshParameters();
+	FloatModel* parameter(int index);
 
 	bool handleMidiEvent(const MidiEvent& event, const TimePos& time, f_cnt_t offset = 0) override;
 

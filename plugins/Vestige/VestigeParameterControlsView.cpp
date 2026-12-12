@@ -97,7 +97,7 @@ VestigeParameterControlsView::VestigeParameterControlsView(
 		auto knob = new VstPluginKnob{m_vi->m_plugin, i, description, this};
 
 		m_vstKnobs.emplace_back(knob);
-		knob->setModel(m_vi->knobFModel[i]);
+		knob->setModel(m_vi->parameter(i));
 	}
 
 	int i = 0;
@@ -136,8 +136,7 @@ void VestigeParameterControlsView::displayAutomatedOnly(void)
 
 	for (int i = 0; i < m_vi->paramCount; i++)
 	{
-
-		if (!(m_vi->knobFModel[i]->isAutomated() || m_vi->knobFModel[i]->controllerConnection()))
+		if (!(m_vi->parameter(i)->isAutomated() || m_vi->parameter(i)->controllerConnection()))
 		{
 			if (m_vstKnobs[i]->isVisible() && isAuto)
 			{
@@ -179,7 +178,7 @@ void VestigeParameterControlsView::setParameter(Model* action)
 {
 	int knobUNID = action->displayName().toInt();
 
-	if (m_vi->m_plugin != nullptr) { m_vi->m_plugin->setParam(knobUNID, m_vi->knobFModel[knobUNID]->value()); }
+	if (m_vi->m_plugin != nullptr) { m_vi->m_plugin->setParam(knobUNID, m_vi->parameter(knobUNID)->value()); }
 }
 
 void VestigeParameterControlsView::dragEnterEvent(QDragEnterEvent* event)
