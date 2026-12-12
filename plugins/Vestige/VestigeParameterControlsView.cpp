@@ -148,7 +148,9 @@ VestigeParameterControlsView::VestigeParameterControlsView(
 }
 
 void VestigeParameterControlsView::closeWindow()
-{ m_vi->m_subWindow->hide(); }
+{
+	m_vi->m_subWindow->hide();
+}
 
 void VestigeParameterControlsView::syncPlugin(void)
 {
@@ -269,6 +271,8 @@ void VestigeParameterControlsView::dropEvent(QDropEvent* _de)
 }
 
 void VestigeParameterControlsView::paintEvent(QPaintEvent*)
-{ m_vi->m_subWindow->setWindowTitle(m_vi->instrumentTrack()->name() + tr(" - VST plugin control")); }
+{
+	m_vi->m_subWindow->setWindowTitle(m_vi->instrumentTrack()->name() + tr(" - VST plugin control"));
+}
 
 } // namespace lmms::gui
