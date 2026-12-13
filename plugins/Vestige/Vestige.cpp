@@ -362,10 +362,10 @@ void Vestige::loadFile( const QString & _file )
 		dumpValues = dump[paramStr.data()].split(":");
 
 		std::snprintf(paramStr.data(), paramStr.size(), "%d", i);
-		m_parameters[i] = new FloatModel(LocaleHelper::toFloat(dumpValues.at(2)), 0.0f, 1.0f, 0.01f, this, paramStr.data());
+		m_parameters[i] = std::make_unique<FloatModel>(LocaleHelper::toFloat(dumpValues.at(2)), 0.0f, 1.0f, 0.01f, nullptr, paramStr.data());
 
-		const auto model = m_parameters[i];
-		connect(model, &FloatModel::dataChanged, this, [this, model]() { setParameter(model); }, Qt::DirectConnection);
+		const auto& model = m_parameters[i];
+		connect(model.get(), &FloatModel::dataChanged, this, [this, &model] { setParameter(model.get()); }, Qt::DirectConnection);
 	}
 
 	m_plugin->loadParameterLabels();
@@ -425,11 +425,6 @@ bool Vestige::handleMidiEvent( const MidiEvent& event, const TimePos& time, f_cn
 
 void Vestige::closePlugin( void )
 {
-	for (auto& parameter : m_parameters)
-	{
-		delete parameter;
-	}
-
 	m_parameters.clear();
 
 	if( m_scrollArea != nullptr )

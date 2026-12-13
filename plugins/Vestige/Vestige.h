@@ -66,7 +66,7 @@ public:
 
 	void refreshParameters();
 
-	FloatModel* parameter(int index) { return m_parameters[index]; }
+	FloatModel* parameter(int index) { return m_parameters[index].get(); }
 	int numParameters() { return m_parameters.size(); }
 
 	bool handleMidiEvent(const MidiEvent& event, const TimePos& time, f_cnt_t offset = 0) override;
@@ -87,7 +87,7 @@ private:
 	QString m_pluginDLL;
 	gui::SubWindow* m_subWindow;
 	QScrollArea * m_scrollArea;
-	std::vector<FloatModel*> m_parameters;
+	std::vector<std::unique_ptr<FloatModel>> m_parameters;
 	QObject * p_subWindow;
 
 	friend class gui::VestigeView;
