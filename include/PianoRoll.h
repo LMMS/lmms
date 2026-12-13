@@ -223,6 +223,7 @@ protected slots:
 
 	void updatePosition();
 	void updatePositionStepRecording(const lmms::TimePos & t );
+	void resyncTimeline();
 
 	void zoomingChanged();
 	void zoomingYChanged();

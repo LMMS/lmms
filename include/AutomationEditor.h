@@ -252,6 +252,7 @@ private:
 	void adjustLeftRightScoll(int value);
 
 	void autoScroll(const TimePos& t);
+	void resyncTimeline();
 
 	TimePos m_currentPosition;
 

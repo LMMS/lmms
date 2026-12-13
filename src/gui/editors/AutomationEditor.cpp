@@ -129,34 +129,12 @@ AutomationEditor::AutomationEditor() :
 		Engine::getSong()->getTimeline(Song::PlayMode::AutomationClip),
 		m_currentPosition, this
 	);
-	// Depending on whether the Automation Editor is playing or the Song Editor, or Piano Roll (detuning), or Pattern Editor, the TimeLineWidget may be synced to different Timelines
-	connect(Engine::getSong(), &Song::playbackStateChanged, this, [&](){
-		if (Engine::getSong()->playMode() == Song::PlayMode::AutomationClip
-			|| Engine::getSong()->playMode() == Song::PlayMode::None
-			|| Engine::getSong()->isPlaying() == false
-			|| m_clip == nullptr)
-		{
-			// By default, sync to the automation clip timeline
-			m_timeLine->setSyncedTimeline(&Engine::getSong()->getTimeline(Song::PlayMode::AutomationClip), 0);
-		}
-		else if (m_clip->getTrack() == nullptr)
-		{
-			// Detuning a note in the Piano Roll, sync to the Piano Roll's timeline
-			m_timeLine->setSyncedTimeline(&Engine::getSong()->getTimeline(Song::PlayMode::MidiClip), m_detuningNoteOffset);
-		}
-		else if (Engine::getSong()->playMode() == Song::PlayMode::Song && m_clip->getTrack()->trackContainer() == Engine::getSong())
-		{
-			// If the automation clip is in the Song Editor, and the song is playing, sync to the song timeline
-			m_timeLine->setSyncedTimeline(&Engine::getSong()->getTimeline(Song::PlayMode::Song), m_clip->startPosition() + m_clip->startTimeOffset());
-		}
-		else if (Engine::getSong()->playMode() == Song::PlayMode::Pattern && m_clip->getTrack()->trackContainer() == Engine::patternStore())
-		{
-			// If the automation clip is in the Pattern Editor, and the pattern editor is playing, sync to the pattern editor's timeline
-			m_timeLine->setSyncedTimeline(&Engine::getSong()->getTimeline(Song::PlayMode::Pattern), m_clip->startPosition() + m_clip->startTimeOffset());
-		}
-	});
+
+	connect(Engine::getSong(), &Song::playbackStateChanged, this, &AutomationEditor::resyncTimeline);
+	connect(this, &AutomationEditor::currentClipChanged, this, &AutomationEditor::resyncTimeline);
+
 	// Update the auto-scrolling and position line based on whichever timeline is currently synced
-	connect(m_timeLine, &TimeLineWidget::syncedTimelinePositionChanged, this, &AutomationEditor::updatePosition);
+	connect(m_timeLine, &TimeLineWidget::positionChanged, this, &AutomationEditor::updatePosition);
 
 	// init scrollbars
 	m_leftRightScroll = new QScrollBar( Qt::Horizontal, this );
@@ -206,6 +184,7 @@ void AutomationEditor::setCurrentClip(AutomationClip * new_clip )
 	{
 		connect(m_clip, SIGNAL(dataChanged()), this, SLOT(update()));
 		connect(m_clip, &AutomationClip::lengthChanged, this, qOverload<>(&QWidget::update));
+		connect(m_clip, &AutomationClip::positionChanged, this, &AutomationEditor::resyncTimeline);
 	}
 
 	emit currentClipChanged();
@@ -292,17 +271,17 @@ void AutomationEditor::keyPressEvent(QKeyEvent * ke )
 			break;
 
 		case Qt::Key_Left:
-			m_timeLine->timeline()->setTicks(std::max(0, m_timeLine->timeline()->ticks() - 16));
+			m_timeLine->setPlayPos(std::max(0, m_timeLine->playPos() - 16));
 			ke->accept();
 			break;
 
 		case Qt::Key_Right:
-			m_timeLine->timeline()->setTicks(m_timeLine->timeline()->ticks() + 16);
+			m_timeLine->setPlayPos(m_timeLine->playPos() + 16);
 			ke->accept();
 			break;
 
 		case Qt::Key_Home:
-			m_timeLine->timeline()->setTicks(0);
+			m_timeLine->setPlayPos(0);
 			ke->accept();
 			break;
 
@@ -1679,13 +1658,20 @@ void AutomationEditor::play()
 		return;
 	}
 
+	// The "AutomationClip" play mode is just bogus, the editor starts other play modes when its play button is clicked,
+	// so the AutomationClip timeline is never advanced, is only stores the value of the stopped position
+	const auto editorPos = Engine::getSong()->getTimeline(Song::PlayMode::AutomationClip).pos();
+
+   // Note that we must start the song before calling m_timeLine->setPlayPos() to get the correct position
+   // because playing sets up the cross-editor timeline syncing
+
 	if (!m_clip->getTrack())
 	{
 		if( Engine::getSong()->playMode() != Song::PlayMode::MidiClip )
 		{
 			Engine::getSong()->stop();
 			Engine::getSong()->playMidiClip(getGUI()->pianoRoll()->currentMidiClip());
-			Engine::getSong()->getTimeline(Song::PlayMode::MidiClip).setTicks(m_detuningNoteOffset);
+			m_timeLine->setPlayPos(editorPos);
 		}
 		else if (!Engine::getSong()->isStopped())
 		{
@@ -1694,20 +1680,20 @@ void AutomationEditor::play()
 		else
 		{
 			Engine::getSong()->playMidiClip(getGUI()->pianoRoll()->currentMidiClip());
-			Engine::getSong()->getTimeline(Song::PlayMode::MidiClip).setTicks(m_detuningNoteOffset);
+			m_timeLine->setPlayPos(editorPos);
 		}
 	}
 	else if (inPatternEditor())
 	{
-		Engine::getSong()->getTimeline(Song::PlayMode::Pattern).setTicks(m_timeLine->timeline()->pos());
 		Engine::patternStore()->play();
+		m_timeLine->setPlayPos(editorPos);
 	}
 	else
 	{
 		if (Engine::getSong()->isStopped())
 		{
 			Engine::getSong()->playSong();
-			Engine::getSong()->getTimeline(Song::PlayMode::Song).setTicks(m_clip->startPosition() - m_clip->startTimeOffset() + m_timeLine->timeline()->pos());
+			m_timeLine->setPlayPos(editorPos);
 		}
 		else
 		{
@@ -1734,7 +1720,7 @@ void AutomationEditor::stop()
 		Engine::getSong()->stop();
 	}
 	// Scroll back to the start if autoscroll is enabled
-	autoScroll(m_timeLine->timeline()->pos());
+	autoScroll(m_timeLine->playPos());
 }
 
 
@@ -1832,12 +1818,46 @@ void AutomationEditor::autoScroll(const TimePos& t)
 }
 
 
+void AutomationEditor::resyncTimeline()
+{
+	const auto playing = Engine::getSong()->isPlaying() && m_clip != nullptr;
+	const auto playMode = Engine::getSong()->playMode();
+	const auto parent = (m_clip && m_clip->getTrack()) ? m_clip->getTrack()->trackContainer() : nullptr;
+
+	// By default, sync to the automation clip timeline
+	Song::PlayMode timelineMode {Song::PlayMode::AutomationClip};
+	TimePos offset {0};
+
+	if (playing && playMode == Song::PlayMode::MidiClip && parent == nullptr)
+	{
+		// Detuning a note in the Piano Roll, sync to the Piano Roll's timeline
+		timelineMode = Song::PlayMode::MidiClip;
+		offset = m_detuningNoteOffset;
+	}
+	else if (playing && playMode == Song::PlayMode::Song && parent == Engine::getSong())
+	{
+		// If the automation clip is in the Song Editor, and the song is playing, sync to the song timeline
+		timelineMode = Song::PlayMode::Song;
+		offset = m_clip->startPosition() + m_clip->startTimeOffset();
+	}
+	else if (playing && playMode == Song::PlayMode::Pattern && parent == Engine::patternStore())
+	{
+		// If the automation clip is in the Pattern Editor, and the pattern editor is playing, sync to the pattern editor's timeline
+		timelineMode = Song::PlayMode::Pattern;
+		offset = m_clip->startPosition() + m_clip->startTimeOffset();
+	}
+
+	m_timeLine->setPlaybackTimeline(&Engine::getSong()->getTimeline(timelineMode), offset);
+}
+
+
+
 
 void AutomationEditor::updatePosition()
 {
 	if (Engine::getSong()->isPlaying())
 	{
-		autoScroll(m_timeLine->syncedTimeline()->pos() - m_timeLine->syncedTimelineOffset());
+		autoScroll(m_timeLine->playPos());
 	}
 }
 

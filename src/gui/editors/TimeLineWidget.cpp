@@ -52,7 +52,7 @@ TimeLineWidget::TimeLineWidget(const int xoff, const int yoff, const float ppb, 
 	m_xOffset{xoff},
 	m_ppb{ppb},
 	m_timeline{&timeline},
-	m_syncedTimeline{&timeline},
+	m_playbackTimeline{&timeline},
 	m_begin{begin}
 {
 	move( 0, yoff );
@@ -61,9 +61,8 @@ TimeLineWidget::TimeLineWidget(const int xoff, const int yoff, const float ppb, 
 
 	connect( Engine::getSong(), SIGNAL(timeSignatureChanged(int,int)),
 					this, SLOT(update()));
-	// Update whenever the timeline changes. By default, the synced timeline is the parent timeline, so this sets up the initial connection
-	// when the TimeLineWidget is created. If setSyncedTimeline is called below, this will be reset to connect to the new timeline.
-	connect(m_syncedTimeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
+
+	setPlaybackTimeline(m_timeline);
 }
 
 
@@ -75,18 +74,18 @@ TimeLineWidget::~TimeLineWidget()
 }
 
 
-void TimeLineWidget::setSyncedTimeline(Timeline* timeline, TimePos offset)
+void TimeLineWidget::setPlaybackTimeline(Timeline* timeline, TimePos offset)
 {
 	// Reset any connections to the previous timeline
-	disconnect(m_syncedTimeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
-	disconnect(m_syncedTimeline, &Timeline::positionChanged, this, &TimeLineWidget::syncedTimelinePositionChanged);
+	disconnect(m_playbackTimeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
+	disconnect(m_playbackTimeline, &Timeline::positionChanged, this, &TimeLineWidget::positionChanged);
 	// If nullptr is passed, set the synced timeline to the original parent timeline.
-	m_syncedTimeline = timeline ? timeline : m_timeline;
-	m_syncedTimelineOffset = offset;
+	m_playbackTimeline = timeline ? timeline : m_timeline;
+	m_playbackTimelineOffset = offset;
 	// Update whenever the new timeline changes
-	connect(m_syncedTimeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
+	connect(m_playbackTimeline, &Timeline::positionChanged, this, qOverload<>(&QWidget::update));
 	// Emit a signal to the editors to let them know when the timeline has moved so they can update the auto-scrolling
-	connect(m_syncedTimeline, &Timeline::positionChanged, this, &TimeLineWidget::syncedTimelinePositionChanged);
+	connect(m_playbackTimeline, &Timeline::positionChanged, this, &TimeLineWidget::positionChanged);
 }
 
 
@@ -232,12 +231,12 @@ void TimeLineWidget::paintEvent( QPaintEvent * )
 	const QPixmap& marker = !m_isRecording ? m_posMarkerPixmap : m_recordingPosMarkerPixmap;
 
 	// Only draw the position marker if the position line is in view
-	if (m_isPlayheadVisible && markerX(m_syncedTimeline->pos() - m_syncedTimelineOffset) >= m_xOffset && markerX(m_syncedTimeline->pos() - m_syncedTimelineOffset) < width() - marker.width() / 2)
+	if (m_isPlayheadVisible && markerX(m_playbackTimeline->pos() - m_playbackTimelineOffset) >= m_xOffset && markerX(m_playbackTimeline->pos() - m_playbackTimelineOffset) < width() - marker.width() / 2)
 	{
 		// Let the position marker extrude to the left
 		p.setClipping(false);
 		p.setOpacity(0.6);
-		p.drawPixmap(markerX(m_syncedTimeline->pos() - m_syncedTimelineOffset) - (marker.width() / 2),
+		p.drawPixmap(markerX(m_playbackTimeline->pos() - m_playbackTimelineOffset) - (marker.width() / 2),
 			height() - marker.height(), marker);
 	}
 }
@@ -350,7 +349,7 @@ void TimeLineWidget::mouseMoveEvent( QMouseEvent* event )
 	switch( m_action )
 	{
 		case Action::MovePositionMarker:
-			m_timeline->setTicks(timeAtCursor.getTicks());
+			m_playbackTimeline->setTicks(timeAtCursor.getTicks() + m_playbackTimelineOffset);
 			if (!( Engine::getSong()->isPlaying()))
 			{
 				//Song::PlayMode::None is used when nothing is being played.

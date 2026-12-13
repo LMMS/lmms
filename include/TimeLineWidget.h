@@ -153,18 +153,25 @@ public:
 					m_ppb / TimePos::ticksPerBar() );
 	}
 
-	Timeline* timeline()
+	//! Currently playing position (could be in other editor), relative to this editor timeline
+	inline TimePos playPos()
 	{
-		return m_timeline;
+		return m_playbackTimeline->pos() - m_playbackTimelineOffset;
 	}
+
+	//! Set currently playing position (could be in other editor), relative to this editor timeline
+	inline void setPlayPos(const TimePos& pos)
+	{
+		m_playbackTimeline->setTicks(pos + m_playbackTimelineOffset);
+	}
+
+
 
 	//! Sets the timeline which the widget displays/tracks, instead of the original timeline it was connected to.
 	//! Passing nullptr resets it and disables syncing.
 	//! An offset can also be specified, for example if the PianoRoll has a clip open which is offset from the song start, the timeline should be offset by the same amount.
-	void setSyncedTimeline(Timeline* timeline, TimePos offset = TimePos{0});
-	Timeline* syncedTimeline() const { return m_syncedTimeline; }
-	//! Returns the offset at which the TimeLineWidget displays the synced timeline
-	TimePos syncedTimelineOffset() const { return m_syncedTimelineOffset; }
+	void setPlaybackTimeline(Timeline* timeline, TimePos offset = TimePos{0});
+
 
 	bool isRecording() const { return m_isRecording; }
 	void setRecording(bool recording) { m_isRecording = recording; }
@@ -175,7 +182,7 @@ public:
 signals:
 	//! This signal is emitted whenever the timeline which this TimeLineWidget is synced to has moved.
 	//! This is useful when getting auto-scroll to work in editors, where you want to know when the current timeline playback position has moved, not necessarily the parent timeline position, but whichever one is currently synced.
-	void syncedTimelinePositionChanged();
+	void positionChanged();
 	void regionSelectedFromPixels( int, int );
 	void selectionFinished();
 
@@ -234,14 +241,15 @@ private:
 	int m_xOffset;
 	float m_ppb;
 	float m_snapSize = 1.f;
-	//! Primary timeline which the displays/interfaces to, regardless of the timeline which it may currently be synced to.
+	//! Primary editor timeline
+	//! Used for bar numbers, loop points and position when stopped
 	Timeline* m_timeline = nullptr;
-	//! When another timeline is playing, the TimeLineWidget may sync its position to that timeline. This variable points to that other timeline.
-	//! This should be updated whenever the song playback state changes, depending on the editor. The Piano Roll may want to sync to the Song Editor, but not the Automation Editor.
-	//! If no other timeline is synced, this variable will be equal to m_timeline.
-	Timeline* m_syncedTimeline = nullptr;
-	//! Offset of playback relative to synced timeline, such as if the Piano Roll has a clip which starts partway through the song
-	TimePos m_syncedTimelineOffset = 0;
+	//! Timeline for position during playback
+	//! May be m_timeline or any another timeline we want to sync position with
+	Timeline* m_playbackTimeline = nullptr;
+	//! Time offset between m_timeline and m_playbackTimeline
+	//! Used to e.g. line up local position in Piano Roll with global position in Song Editor
+	TimePos m_playbackTimelineOffset = 0;
 	// Leftmost position visible in parent editor
 	const TimePos & m_begin;
 

@@ -98,7 +98,7 @@ SongEditor::SongEditor( Song * song ) :
 		m_currentPosition, this
 	);
 	connect(this, &TrackContainerView::positionChanged, m_timeLine, qOverload<>(&QWidget::update));
-	connect(m_timeLine->timeline(), &Timeline::positionChanged, this, &SongEditor::updatePosition);
+	connect(m_timeLine, &TimeLineWidget::positionChanged, this, &SongEditor::updatePosition);
 	connect( m_timeLine, SIGNAL(regionSelectedFromPixels(int,int)),
 			this, SLOT(selectRegionFromPixels(int,int)));
 	connect( m_timeLine, SIGNAL(selectionFinished()),
@@ -780,7 +780,7 @@ void SongEditor::updatePosition()
 {
 	if (Engine::getSong()->isPlaying() && Engine::getSong()->playMode() == Song::PlayMode::Song)
 	{
-		autoScroll(m_timeLine->timeline()->pos());
+		autoScroll(m_timeLine->playPos());
 	}
 	updatePositionLine();
 }
@@ -790,7 +790,7 @@ void SongEditor::updatePosition()
 
 void SongEditor::updatePositionLine()
 {
-	const int x = m_timeLine->markerX(m_timeLine->timeline()->pos());
+	const int x = m_timeLine->markerX(m_timeLine->playPos());
 	if (x >= trackHeadWidth() - 1)
 	{
 		m_positionLine->show();
@@ -1112,7 +1112,7 @@ void SongEditorWindow::stop()
 	m_editor->m_timeLine->setRecording(false);
 	m_editor->m_positionLine->setRecording(false);
 	// Scroll back to the start if autoscroll is enabled
-	m_editor->autoScroll(m_editor->m_timeLine->timeline()->pos());
+	m_editor->autoScroll(m_editor->m_timeLine->playPos());
 }
 
 
