@@ -143,18 +143,9 @@ void VestigeView::managePlugin()
 	{
 		m_parametersControlView = new VestigeParameterControlsView(instrument(), parentWidget());
 	}
-	else if (instrument()->m_subWindow != nullptr)
+	else
 	{
-		if (instrument()->m_subWindow->widget()->isVisible() == false)
-		{
-			instrument()->m_scrollArea->show();
-			instrument()->m_subWindow->show();
-		}
-		else
-		{
-			instrument()->m_scrollArea->hide();
-			instrument()->m_subWindow->hide();
-		}
+		m_parametersControlView->toggleView();
 	}
 }
 

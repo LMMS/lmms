@@ -46,6 +46,8 @@ class VestigeParameterControlsView : public InstrumentViewFixedSize
 public:
 	VestigeParameterControlsView(Vestige* instrument, QWidget* parent);
 	~VestigeParameterControlsView() override;
+	
+	void toggleView();
 
 protected slots:
 	void displayAutomatedOnly();

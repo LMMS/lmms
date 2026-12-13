@@ -127,6 +127,23 @@ void VestigeParameterControlsView::closeWindow()
 	instrument()->m_subWindow->hide();
 }
 
+void VestigeParameterControlsView::toggleView()
+{
+	if (instrument()->m_subWindow != nullptr)
+	{
+		if (!instrument()->m_subWindow->widget()->isVisible())
+		{
+			instrument()->m_scrollArea->show();
+			instrument()->m_subWindow->show();
+		}
+		else
+		{
+			instrument()->m_scrollArea->hide();
+			instrument()->m_subWindow->hide();
+		}
+	}
+}
+
 void VestigeParameterControlsView::displayAutomatedOnly()
 {
 	bool isAuto = QString::compare(m_displayAutomatedOnly->text(), tr("Automated")) == 0;
