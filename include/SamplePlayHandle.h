@@ -26,8 +26,9 @@
 #ifndef LMMS_SAMPLE_PLAY_HANDLE_H
 #define LMMS_SAMPLE_PLAY_HANDLE_H
 
-#include "Sample.h"
+#include "AudioBusHandle.h"
 #include "PlayHandle.h"
+#include "Sample.h"
 
 namespace lmms
 {
