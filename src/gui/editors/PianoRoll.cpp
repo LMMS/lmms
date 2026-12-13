@@ -895,24 +895,6 @@ void PianoRoll::setCurrentMidiClip( MidiClip* newMidiClip )
 		m_startKey = qBound(0, central_key, NumKeys);
 	}
 
-	// Make sure the playhead position isn't out of the clip bounds.
-	// TODO what do we actually want to achieve with this?
-	// In the code above we scroll to the start of the clip when switching, but apparently we leave the play cursor.
-	// Do we want to avoid the cursor moving out of bounds? The new sync feature breaks that principle.
-	// Do we want to avoid starting at the out-of-bounds position? It will loop back to the start either way.
-	// Do we want to avoid the viewport moving out of bounds when stopped after having been started there? Perhaps.
-	// Why can't we just reset the cursor to 0? Do people want to keep the cursor position between clips?
-	// But what if they move to a small clip and then back to a big one? Isn't that the same problem?
-	// Could we keep the larger position intact and clamp it somewhere else?
-	// Yes, I just did that in PianoRoll::stop()
-	/*
-	m_timeLine->timeline()->setTicks(std::clamp(
-		m_timeLine->timeline()->ticks(),
-		std::max(0, -m_midiClip->startTimeOffset()),
-		m_midiClip->length() - m_midiClip->startTimeOffset()
-	));
-	*/
-
 	// resizeEvent() does the rest for us (scrolling, range-checking
 	// of start-notes and so on...)
 	resizeEvent( nullptr );
