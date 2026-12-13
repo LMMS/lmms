@@ -71,7 +71,7 @@ private:
 	QPushButton* m_toggleGUIButton;
 	PixmapButton* m_managePluginButton;
 	PixmapButton* m_savePresetButton;
-	VestigeParameterControlsView* m_parametersControlView;
+	VestigeParameterControlsView* m_parametersControlView = nullptr;
 	int lastPosInMenu;
 };
 } // namespace lmms::gui

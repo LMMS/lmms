@@ -139,14 +139,14 @@ VestigeView::VestigeView(Vestige* instrument, QWidget* parent)
 
 void VestigeView::managePlugin()
 {
-	if (instrument()->m_plugin != nullptr && instrument()->m_subWindow == nullptr)
+	if (!instrument()->m_plugin) { return; }
+
+	if (!m_parametersControlView)
 	{
 		m_parametersControlView = new VestigeParameterControlsView(instrument(), parentWidget());
 	}
-	else
-	{
-		m_parametersControlView->toggleView();
-	}
+
+	m_parametersControlView->toggleView();
 }
 
 void VestigeView::updateMenu()
@@ -384,10 +384,6 @@ void VestigeView::paintEvent(QPaintEvent* event)
 		p.drawText(10, 225, instrument()->m_plugin->currentProgramName());
 	}
 
-	if (instrument()->m_subWindow != nullptr)
-	{
-		instrument()->m_subWindow->setWindowTitle(instrument()->instrumentTrack()->name() + tr(" - VST plugin control"));
-	}
 	//	m_pluginMutex.unlock();
 }
 

@@ -85,8 +85,6 @@ private:
 	QMutex m_pluginMutex;
 
 	QString m_pluginDLL;
-	gui::SubWindow* m_subWindow;
-	QScrollArea * m_scrollArea;
 	std::vector<std::unique_ptr<FloatModel>> m_parameters;
 
 	friend class gui::VestigeView;

@@ -147,9 +147,7 @@ private:
 Vestige::Vestige( InstrumentTrack * _instrument_track ) :
 	Instrument(_instrument_track, &vestige_plugin_descriptor, nullptr, Flag::IsSingleStreamed | Flag::IsMidiBased),
 	m_plugin( nullptr ),
-	m_pluginMutex(),
-	m_subWindow( nullptr ),
-	m_scrollArea( nullptr )
+	m_pluginMutex()
 {
 	// now we need a play-handle which cares for calling play()
 	auto iph = new InstrumentPlayHandle(this, _instrument_track);
@@ -425,18 +423,6 @@ bool Vestige::handleMidiEvent( const MidiEvent& event, const TimePos& time, f_cn
 void Vestige::closePlugin( void )
 {
 	m_parameters.clear();
-
-	if( m_scrollArea != nullptr )
-	{
-//		delete m_scrollArea;
-		m_scrollArea = nullptr;
-	}
-
-	if( m_subWindow != nullptr )
-	{
-		delete m_subWindow;
-		m_subWindow = nullptr;
-	}
 
 	m_pluginMutex.lock();
 	delete m_plugin;

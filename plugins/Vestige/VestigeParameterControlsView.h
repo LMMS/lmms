@@ -31,6 +31,7 @@
 
 class QPushButton;
 class QGridLayout;
+class QScrollArea;
 
 namespace lmms {
 class Vestige;
@@ -39,6 +40,7 @@ class Vestige;
 namespace lmms::gui {
 class VstPluginKnob;
 class VestigeView;
+class SubWindow;
 
 class VestigeParameterControlsView : public InstrumentViewFixedSize
 {
@@ -67,6 +69,8 @@ private:
 	QPushButton* m_syncButton;
 	QPushButton* m_displayAutomatedOnly;
 	QPushButton* m_closeButton;
+	QScrollArea * m_scrollArea;
+	SubWindow* m_subWindow;
 	std::vector<VstPluginKnob*> m_vstKnobs;
 };
 } // namespace lmms::gui

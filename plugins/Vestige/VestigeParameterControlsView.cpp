@@ -45,16 +45,16 @@ namespace lmms::gui {
 VestigeParameterControlsView::VestigeParameterControlsView(Vestige* vestigeInstrument, QWidget* parent)
 	: InstrumentViewFixedSize(vestigeInstrument, parent)
 {
-	instrument()->m_scrollArea = new QScrollArea(this);
+	m_scrollArea = new QScrollArea(this);
 	widget = new QWidget(this);
 	l = new QGridLayout(this);
 
-	instrument()->m_subWindow = getGUI()->mainWindow()->addWindowedWidget(instrument()->m_scrollArea);
-	instrument()->m_scrollArea->setFixedWidth(960);
-	instrument()->m_scrollArea->setMinimumHeight(300);
-	instrument()->m_subWindow->setWindowTitle(instrument()->instrumentTrack()->name() + tr(" - VST plugin control"));
-	instrument()->m_subWindow->setWindowIcon(PLUGIN_NAME::getIconPixmap("logo"));
-	instrument()->m_subWindow->setAttribute(Qt::WA_DeleteOnClose, false);
+	m_subWindow = getGUI()->mainWindow()->addWindowedWidget(m_scrollArea);
+	m_scrollArea->setFixedWidth(960);
+	m_scrollArea->setMinimumHeight(300);
+	m_subWindow->setWindowTitle(instrument()->instrumentTrack()->name() + tr(" - VST plugin control"));
+	m_subWindow->setWindowIcon(PLUGIN_NAME::getIconPixmap("logo"));
+	m_subWindow->setAttribute(Qt::WA_DeleteOnClose, false);
 
 	l->setContentsMargins(20, 10, 10, 10);
 	l->setVerticalSpacing(10);
@@ -113,34 +113,28 @@ VestigeParameterControlsView::VestigeParameterControlsView(Vestige* vestigeInstr
 	widget->setLayout(l);
 	widget->setAutoFillBackground(true);
 
-	instrument()->m_scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
-	instrument()->m_scrollArea->setPalette(QApplication::palette(instrument()->m_scrollArea));
-	instrument()->m_scrollArea->setMinimumHeight(64);
-
-	instrument()->m_scrollArea->setWidget(widget);
-
-	instrument()->m_subWindow->show();
+	m_scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+	m_scrollArea->setPalette(QApplication::palette(m_scrollArea));
+	m_scrollArea->setMinimumHeight(64);
+	m_scrollArea->setWidget(widget);
 }
 
 void VestigeParameterControlsView::closeWindow()
 {
-	instrument()->m_subWindow->hide();
+	m_subWindow->hide();
 }
 
 void VestigeParameterControlsView::toggleView()
 {
-	if (instrument()->m_subWindow != nullptr)
+	if (!m_subWindow->widget()->isVisible())
 	{
-		if (!instrument()->m_subWindow->widget()->isVisible())
-		{
-			instrument()->m_scrollArea->show();
-			instrument()->m_subWindow->show();
-		}
-		else
-		{
-			instrument()->m_scrollArea->hide();
-			instrument()->m_subWindow->hide();
-		}
+		m_scrollArea->show();
+		m_subWindow->show();
+	}
+	else
+	{
+		m_scrollArea->hide();
+		m_subWindow->hide();
 	}
 }
 
@@ -171,18 +165,6 @@ VestigeParameterControlsView::~VestigeParameterControlsView()
 	for (int i = 0; i < instrument()->numParameters(); i++)
 	{
 		delete m_vstKnobs[i];
-	}
-
-	if (instrument()->m_scrollArea != nullptr)
-	{
-		delete instrument()->m_scrollArea;
-		instrument()->m_scrollArea = nullptr;
-	}
-
-	if (instrument()->m_subWindow != nullptr)
-	{
-		delete instrument()->m_subWindow;
-		instrument()->m_subWindow = nullptr;
 	}
 }
 
@@ -228,7 +210,7 @@ void VestigeParameterControlsView::dropEvent(QDropEvent* _de)
 
 void VestigeParameterControlsView::paintEvent(QPaintEvent*)
 {
-	instrument()->m_subWindow->setWindowTitle(instrument()->instrumentTrack()->name() + tr(" - VST plugin control"));
+	m_subWindow->setWindowTitle(instrument()->instrumentTrack()->name() + tr(" - VST plugin control"));
 }
 
 Vestige* VestigeParameterControlsView::instrument()
