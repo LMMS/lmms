@@ -168,13 +168,6 @@ VestigeParameterControlsView::~VestigeParameterControlsView()
 	}
 }
 
-void VestigeParameterControlsView::setParameter(Model* action)
-{
-	int knobUNID = action->displayName().toInt();
-
-	if (instrument()->m_plugin != nullptr) { instrument()->m_plugin->setParam(knobUNID, instrument()->parameter(knobUNID)->value()); }
-}
-
 void VestigeParameterControlsView::dragEnterEvent(QDragEnterEvent* event)
 {
 	// For mimeType() and MimeType enum class

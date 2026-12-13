@@ -53,7 +53,6 @@ public:
 
 protected slots:
 	void displayAutomatedOnly();
-	void setParameter(lmms::Model* action);
 	void closeWindow();
 
 protected:
