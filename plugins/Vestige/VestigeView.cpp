@@ -141,7 +141,7 @@ void VestigeView::managePlugin()
 {
 	if (instrument()->m_plugin != nullptr && instrument()->m_subWindow == nullptr)
 	{
-		instrument()->p_subWindow = new VestigeParameterControlsView(instrument(), parentWidget());
+		m_parametersControlView = new VestigeParameterControlsView(instrument(), parentWidget());
 	}
 	else if (instrument()->m_subWindow != nullptr)
 	{
@@ -229,10 +229,10 @@ void VestigeView::openPlugin()
 		if (ofd.selectedFiles().isEmpty()) { return; }
 		Engine::audioEngine()->requestChangeInModel();
 
-		if (instrument()->p_subWindow != nullptr)
+		if (m_parametersControlView != nullptr)
 		{
-			delete instrument()->p_subWindow;
-			instrument()->p_subWindow = nullptr;
+			delete m_parametersControlView;
+			m_parametersControlView = nullptr;
 		}
 
 		const auto loadMessage = std::unique_ptr<TextFloat>{gui::TextFloat::displayMessage(tr("Loading plugin"),

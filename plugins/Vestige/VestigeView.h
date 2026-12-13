@@ -35,6 +35,7 @@ class Vestige;
 
 namespace lmms::gui {
 class PixmapButton;
+class VestigeParameterControlsView;
 
 class VestigeView : public InstrumentViewFixedSize
 {
@@ -70,6 +71,7 @@ private:
 	QPushButton* m_toggleGUIButton;
 	PixmapButton* m_managePluginButton;
 	PixmapButton* m_savePresetButton;
+	VestigeParameterControlsView* m_parametersControlView;
 	int lastPosInMenu;
 };
 } // namespace lmms::gui

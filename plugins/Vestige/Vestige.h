@@ -88,7 +88,6 @@ private:
 	gui::SubWindow* m_subWindow;
 	QScrollArea * m_scrollArea;
 	std::vector<std::unique_ptr<FloatModel>> m_parameters;
-	QObject * p_subWindow;
 
 	friend class gui::VestigeView;
 	friend class gui::VestigeParameterControlsView;

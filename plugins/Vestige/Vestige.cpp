@@ -149,8 +149,7 @@ Vestige::Vestige( InstrumentTrack * _instrument_track ) :
 	m_plugin( nullptr ),
 	m_pluginMutex(),
 	m_subWindow( nullptr ),
-	m_scrollArea( nullptr ),
-	p_subWindow( nullptr )
+	m_scrollArea( nullptr )
 {
 	// now we need a play-handle which cares for calling play()
 	auto iph = new InstrumentPlayHandle(this, _instrument_track);
@@ -437,11 +436,6 @@ void Vestige::closePlugin( void )
 	{
 		delete m_subWindow;
 		m_subWindow = nullptr;
-	}
-
-	if( p_subWindow != nullptr )
-	{
-		p_subWindow = nullptr;
 	}
 
 	m_pluginMutex.lock();

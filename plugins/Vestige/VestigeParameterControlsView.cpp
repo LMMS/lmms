@@ -167,8 +167,6 @@ VestigeParameterControlsView::~VestigeParameterControlsView()
 		delete instrument()->m_subWindow;
 		instrument()->m_subWindow = nullptr;
 	}
-
-	instrument()->p_subWindow = nullptr;
 }
 
 void VestigeParameterControlsView::setParameter(Model* action)
