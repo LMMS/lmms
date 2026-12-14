@@ -36,6 +36,7 @@
 #include "InstrumentTrack.h"
 #include "MainWindow.h"
 #include "StringPairDrag.h"
+#include "SubWindow.h"
 #include "Vestige.h"
 #include "VstPlugin.h"
 #include "embed.h"

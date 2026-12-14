@@ -30,10 +30,6 @@
 #include <QMutex>
 
 #include "Instrument.h"
-#include "SubWindow.h"
-
-
-class QScrollArea;
 
 namespace lmms
 {
