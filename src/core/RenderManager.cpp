@@ -22,6 +22,7 @@
  *
  */
 
+#include <stdexcept>
 #include <QDir>
 #include <QRegularExpression>
 
@@ -91,10 +92,8 @@ void RenderManager::renderNextTrack()
 // Render the song into individual tracks
 void RenderManager::renderTracks()
 {
-	// Create directory in which to place the rendered tracks
 	if (!QDir().mkpath(m_outputPath)) {
-		fprintf(stderr, "Could not create directory to contain rendered tracks: %s", m_outputPath.toUtf8().constData());
-		return;
+		throw std::runtime_error{"Could not create directory to contain rendered tracks"};
 	}
 
 	const TrackContainer::TrackList& tl = Engine::getSong()->tracks();
