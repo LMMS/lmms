@@ -40,6 +40,7 @@
 #include "LocaleHelper.h"
 #include "MainWindow.h"
 #include "ProjectJournal.h"
+#include "Scrolling.h"
 #include "SimpleTextFloat.h"
 #include "StringPairDrag.h"
 
@@ -326,8 +327,6 @@ void FloatModelEditorBase::wheelEvent(QWheelEvent * we)
 	updateInteractionState(we);
 
 	we->accept();
-	const int deltaY = we->angleDelta().y();
-	float direction = deltaY > 0 ? 1 : deltaY < 0 ? -1 : 0;
 
 	auto * m = model();
 	const float step = m->step<float>();
@@ -354,25 +353,6 @@ void FloatModelEditorBase::wheelEvent(QWheelEvent * we)
 	{
 		// The alt key enables even finer adjustments
 		numberOfStepsForFullSweep = 2000;
-
-		// It seems that on some systems pressing Alt with mess with the directions,
-		// i.e. scrolling the mouse wheel is interpreted as pressing the mouse wheel
-		// left and right. Account for this quirk.
-		if (deltaY == 0)
-		{
-			const int deltaX = we->angleDelta().x();
-			if (deltaX != 0)
-			{
-				direction = deltaX > 0 ? 1 : -1;
-			}
-		}
-	}
-
-	if (direction == 0) { return; }
-
-	// Handle "natural" scrolling, which is common on trackpads and touch devices
-	if (we->inverted()) {
-		direction = -direction;
 	}
 
 	// Compute the number of steps but make sure that we always do at least one step
@@ -380,7 +360,7 @@ void FloatModelEditorBase::wheelEvent(QWheelEvent * we)
 	const float valueOffset = range / numberOfStepsForFullSweep;
 	const float scaledValueOffset = model()->scaledValue(model()->inverseScaledValue(currentValue) + valueOffset) - currentValue;
 	const float stepMult = std::max(scaledValueOffset / step, 1.f);
-	const int inc = direction * stepMult;
+	const int inc = Scrolling::get(stepMult, Scrolling::Flag::DisableNatural);
 	model()->incValue(inc);
 
 	// Only force a text update for the 1st wheel event

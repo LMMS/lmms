@@ -32,6 +32,7 @@
 #include "SampleThumbnailRenderer.h"
 #include "FontHelper.h"
 #include "lmms_math.h"
+#include "Scrolling.h"
 
 
 #include <QPainter>
@@ -200,9 +201,11 @@ void AudioFileProcessorWaveView::mouseMoveEvent(QMouseEvent * me)
 
 void AudioFileProcessorWaveView::wheelEvent(QWheelEvent * we)
 {
-	if (we->angleDelta().y() == 0) { return; }
-	zoom(we->angleDelta().y() > 0);
+	const int steps = Scrolling::get();
+	if (steps == 0) { return; }
+	zoom(steps > 0);
 	update();
+	we->accept();
 }
 
 void AudioFileProcessorWaveView::paintEvent(QPaintEvent * pe)

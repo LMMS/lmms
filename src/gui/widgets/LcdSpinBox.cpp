@@ -31,6 +31,7 @@
 #include "KeyboardShortcuts.h"
 #include "CaptionMenu.h"
 #include "DeprecationHelper.h"
+#include "Scrolling.h"
 
 
 namespace lmms::gui
@@ -146,10 +147,11 @@ void LcdSpinBox::mouseReleaseEvent(QMouseEvent*)
 void LcdSpinBox::wheelEvent(QWheelEvent * we)
 {
 	we->accept();
-	if (we->angleDelta().y() == 0) { return; }
-	const int direction = (we->angleDelta().y() > 0 ? 1 : -1) * (we->inverted() ? -1 : 1);
 
-	model()->setValue(model()->value() + direction * model()->step<int>());
+	const int wheelSteps = Scrolling::get(Scrolling::Flag::DisableNatural);
+	if (wheelSteps == 0) { return; }
+
+	model()->setValue(model()->value() + wheelSteps * model()->step<int>());
 	emit manualChange();
 }
 
