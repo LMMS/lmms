@@ -305,7 +305,7 @@ void TabWidget::wheelEvent(QWheelEvent* we)
 	we->accept();
 
 	// Support both vertical and horizontal scroll
-	int steps = 0 - Scrolling::get() - Scrolling::get(Scrolling::Flag::Horizontal);
+	int steps = 0 + Scrolling::get() + Scrolling::get(Scrolling::Flag::Horizontal);
 	if (steps == 0) { return; }
 
 	// The loop below requires stepping through tabs one by one
