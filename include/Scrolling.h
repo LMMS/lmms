@@ -25,6 +25,7 @@
 #ifndef LMMS_SCROLLING_H
 #define LMMS_SCROLLING_H
 
+#include <QElapsedTimer>
 #include <QPoint>
 
 #include "Flags.h"
@@ -54,8 +55,7 @@ namespace lmms::gui
  *
  *		int scrolledSteps = Scrolling::get(4);
  *
- *  This will return 1 for every 1/4 step the wheel turns, but if the wheel turns LESS than that,
- *  the remainder will be kept until next time.
+ *  This will return 1 for every 1/4 step the wheel turns, correctly rounding to each step.
  *
  *  Note:
  *		This class relies on QWheelEvents going through the QApplication event loop.
@@ -120,8 +120,8 @@ private:
 	//! Called by MainApplication::notify
 	static void endWheelEventProcessing();
 
-	//! Get one of the angleDelta orientations according to flags
-	static int getAdjustedDelta(const QPoint& angleDelta, const Flags flags);
+	//! Get one of the orientations according to flags
+	static int getAdjustedValue(const QPoint& point, const Flags flags);
 
 
 	//! Depth counter, to avoid double-counting when called recursively
@@ -132,6 +132,9 @@ private:
 
 	//! Running total of angleDelta
 	static QPoint s_total;
+
+	//! Reset timer
+	static QElapsedTimer s_timer;
 
 	friend class MainApplication;
 };
