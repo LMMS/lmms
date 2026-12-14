@@ -3185,7 +3185,7 @@ void PianoRoll::deleteNoteFamily(int family)
 	NoteFamilyAlbum* album = m_midiClip->noteFamilyAlbum();
 
 	int idShifted = album->deleteFamily(family);
-	m_noteFamily = -1;
+	setNoteFamily(-1);
 
 	// One family has been shifted to fill the gap : Set all notes to the correct family
 	for (Note *note : m_midiClip->notes())
