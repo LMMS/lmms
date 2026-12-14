@@ -605,6 +605,16 @@ void PianoView::resizeEvent(QResizeEvent* event)
 
 
 
+void PianoView::wheelEvent(QWheelEvent* event)
+{
+	// Send event to scroll bar
+	QApplication::sendEvent(m_pianoScroll, event);
+	// Never let it propagate to parent
+	event->accept();
+}
+
+
+
 // TODO: Replace the final subtract with initialising x to width / 2.
 int PianoView::getKeyX( int _key_num ) const
 {
