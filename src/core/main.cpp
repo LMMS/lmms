@@ -156,7 +156,7 @@ void printVersion( char *executableName )
 
 void printHelp()
 {
-	printf( "LMMS %s\n"
+	printf("LMMS %s\n"
 		"Copyright (c) %s\n\n"
 		"Usage: lmms [global options...] [<action> [action parameters...]]\n\n"
 		"Actions:\n"
@@ -168,7 +168,7 @@ void printHelp()
 		"  upgrade <in> [out]                    Upgrade file <in> and save as <out>\n"
 		"                                        Standard out is used if no output file\n"
 		"                                        is specified\n"
-		"  makebundle <in> [out]                 Make a project bundle from the project\n"
+		"  makebundle <in> <out>                 Make a project bundle from the project\n"
 		"                                        file <in> saving the resulting bundle\n"
 		"                                        as <out>\n"
 		"\nGlobal options:\n"
@@ -198,13 +198,11 @@ void printHelp()
 		"  -o, --output <path>            Render into <path>\n"
 		"          For \"render\", provide a file path\n"
 		"          For \"rendertracks\", provide a directory path\n"
-		"          If not specified, render will overwrite the input file\n"
-		"          For \"rendertracks\", this might be required\n"
 		"  -p, --profile <out>            Dump profiling information to file <out>\n"
 		"  -s, --samplerate <samplerate>  Specify output samplerate in Hz\n"
 		"          Range: 44100 (default) to 192000\n"
 		"          Default: 44100\n\n",
-		LMMS_VERSION, LMMS_PROJECT_COPYRIGHT );
+		LMMS_VERSION, LMMS_PROJECT_COPYRIGHT);
 }
 
 
