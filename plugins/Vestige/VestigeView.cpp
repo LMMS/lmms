@@ -126,13 +126,10 @@ VestigeView::VestigeView(Vestige* instrument, QWidget* parent)
 	m_toggleGUIButton->setFont(adjustedToPixelSize(m_toggleGUIButton->font(), LARGE_FONT_SIZE));
 	connect(m_toggleGUIButton, SIGNAL(clicked()), this, SLOT(toggleGUI()));
 
-	m_silenceAllNotesButton = new QPushButton(tr("Turn off all "
-												 "notes"),
-		this);
+	m_silenceAllNotesButton = new QPushButton(tr("Turn off all notes"), this);
 	m_silenceAllNotesButton->setGeometry(20, 160, 200, 24);
 	m_silenceAllNotesButton->setIcon(embed::getIconPixmap("stop"));
 	m_silenceAllNotesButton->setFont(adjustedToPixelSize(m_silenceAllNotesButton->font(), LARGE_FONT_SIZE));
-	connect(m_silenceAllNotesButton, &QPushButton::clicked, instrument, &Vestige::noteOffAll);
 
 	setAcceptDrops(true);
 }
