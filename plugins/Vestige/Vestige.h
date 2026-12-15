@@ -37,13 +37,6 @@ namespace lmms
 class FloatModel;
 class VstPlugin;
 
-namespace gui
-{
-class VestigeParameterControlsView;
-class VestigeView;
-} // namespace gui
-
-
 class Vestige : public Instrument
 {
 	Q_OBJECT
