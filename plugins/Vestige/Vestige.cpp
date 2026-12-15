@@ -231,23 +231,32 @@ void Vestige::reloadPlugin()
 
 void Vestige::refreshParameters()
 {
-	const auto& dump = m_plugin->parameterDump();
-	assert(m_parameters.size() == dump.size());
+	if (!m_plugin) { return; }
 
-	auto dumpValues = QStringList{};
-	auto paramStr = std::array<char, 35>{};
+	const auto& dump = m_plugin->parameterDump();
+	m_parameters.resize(dump.size());
+	m_parameterNames.resize(dump.size());
 
 	for (int i = 0; i < m_parameters.size(); i++)
 	{
+		const auto dumpValues = dump[QString{"param%1"}.arg(i)].split(":");
+		const auto value = LocaleHelper::toFloat(dumpValues.at(2));
+		m_parameterNames[i] = dumpValues.at(1);
+
+		if (!m_parameters[i])
+		{
+			m_parameters[i] = std::make_unique<FloatModel>(value, 0.0f, 1.0f, 0.01f, nullptr, QString::number(i));
+			connect(
+				m_parameters[i].get(), &FloatModel::dataChanged, this,
+				[this, model = m_parameters[i].get()] { setParameter(model); }, Qt::DirectConnection);
+		}
+
 		// only not automated knobs are synced from VST
 		// those auto-setted values are not jurnaled, tracked for undo / redo
 		if (!(m_parameters[i]->isAutomated() || m_parameters[i]->controllerConnection()))
 		{
-			std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
-			dumpValues = dump[paramStr.data()].split(":");
-			float f_value = LocaleHelper::toFloat(dumpValues.at(2));
-			m_parameters[i]->setValue(f_value, true);
-			m_parameters[i]->setInitValue(f_value);
+			m_parameters[i]->setValue(value, true);
+			m_parameters[i]->setInitValue(value);
 		}
 	}
 
@@ -346,27 +355,7 @@ void Vestige::loadFile( const QString & _file )
 		return;
 	}
 
-
-	const auto& dump = m_plugin->parameterDump();
-	m_parameters.resize(dump.size());
-
-	auto paramStr = std::array<char, 35>{};
-	auto dumpValues = QStringList{};
-
-	for (int i = 0; i < m_parameters.size(); i++)
-	{
-		std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
-		dumpValues = dump[paramStr.data()].split(":");
-
-		std::snprintf(paramStr.data(), paramStr.size(), "%d", i);
-		m_parameters[i] = std::make_unique<FloatModel>(LocaleHelper::toFloat(dumpValues.at(2)), 0.0f, 1.0f, 0.01f, nullptr, paramStr.data());
-
-		const auto& model = m_parameters[i];
-		connect(model.get(), &FloatModel::dataChanged, this, [this, &model] { setParameter(model.get()); }, Qt::DirectConnection);
-	}
-
-	m_plugin->loadParameterLabels();
-	m_plugin->loadParameterDisplays();
+	refreshParameters();
 
 	if ( !(instrumentTrack() != nullptr && instrumentTrack()->isPreviewMode()))
 	{

@@ -63,6 +63,7 @@ public:
 	void refreshParameters();
 
 	FloatModel* parameter(int index) { return m_parameters[index].get(); }
+	QString parameterName(int index) { return m_parameterNames[index]; }
 	int numParameters() { return m_parameters.size(); }
 
 	bool handleMidiEvent(const MidiEvent& event, const TimePos& time, f_cnt_t offset = 0) override;
@@ -82,6 +83,7 @@ private:
 
 	QString m_pluginDLL;
 	std::vector<std::unique_ptr<FloatModel>> m_parameters;
+	std::vector<QString> m_parameterNames;
 
 	friend class gui::VestigeView;
 	friend class gui::VestigeParameterControlsView;
