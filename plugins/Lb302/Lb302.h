@@ -34,6 +34,7 @@
 #include <array>
 #include <atomic>
 #include <memory>
+#include <bit>
 
 #include "Hardware.h"
 #include "Instrument.h"
