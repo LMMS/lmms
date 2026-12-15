@@ -62,6 +62,8 @@ public:
 
 	void refreshParameters();
 
+	void noteOffAll();
+
 	FloatModel* parameter(int index) { return m_parameters[index].get(); }
 	QString parameterName(int index) { return m_parameterNames[index]; }
 	int numParameters() { return m_parameters.size(); }

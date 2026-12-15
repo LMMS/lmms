@@ -126,15 +126,20 @@ VestigeView::VestigeView(Vestige* instrument, QWidget* parent)
 	m_toggleGUIButton->setFont(adjustedToPixelSize(m_toggleGUIButton->font(), LARGE_FONT_SIZE));
 	connect(m_toggleGUIButton, SIGNAL(clicked()), this, SLOT(toggleGUI()));
 
-	auto note_off_all_btn = new QPushButton(tr("Turn off all "
-											   "notes"),
+	m_silenceAllNotesButton = new QPushButton(tr("Turn off all "
+												 "notes"),
 		this);
-	note_off_all_btn->setGeometry(20, 160, 200, 24);
-	note_off_all_btn->setIcon(embed::getIconPixmap("stop"));
-	note_off_all_btn->setFont(adjustedToPixelSize(note_off_all_btn->font(), LARGE_FONT_SIZE));
-	connect(note_off_all_btn, SIGNAL(clicked()), this, SLOT(noteOffAll()));
+	m_silenceAllNotesButton->setGeometry(20, 160, 200, 24);
+	m_silenceAllNotesButton->setIcon(embed::getIconPixmap("stop"));
+	m_silenceAllNotesButton->setFont(adjustedToPixelSize(m_silenceAllNotesButton->font(), LARGE_FONT_SIZE));
+	connect(m_silenceAllNotesButton, &QPushButton::clicked, instrument, &Vestige::noteOffAll);
 
 	setAcceptDrops(true);
+}
+
+void VestigeView::modelChanged()
+{
+	connect(m_silenceAllNotesButton, &QPushButton::clicked, instrument(), &Vestige::noteOffAll);
 }
 
 void VestigeView::managePlugin()
@@ -306,19 +311,6 @@ void VestigeView::toggleGUI()
 {
 	if (instrument() == nullptr || instrument()->plugin() == nullptr) { return; }
 	instrument()->plugin()->toggleUI();
-}
-
-void VestigeView::noteOffAll()
-{
-	instrument()->m_pluginMutex.lock();
-	if (instrument()->plugin() != nullptr)
-	{
-		for (int key = 0; key <= MidiMaxKey; ++key)
-		{
-			instrument()->plugin()->processMidiEvent(MidiEvent(MidiNoteOff, 0, key, 0), 0);
-		}
-	}
-	instrument()->m_pluginMutex.unlock();
 }
 
 void VestigeView::dragEnterEvent(QDragEnterEvent* event)

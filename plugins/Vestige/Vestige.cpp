@@ -406,7 +406,18 @@ bool Vestige::handleMidiEvent( const MidiEvent& event, const TimePos& time, f_cn
 	return true;
 }
 
-
+void Vestige::noteOffAll()
+{
+	m_pluginMutex.lock();
+	if (m_plugin != nullptr)
+	{
+		for (int key = 0; key <= MidiMaxKey; ++key)
+		{
+			m_plugin->processMidiEvent(MidiEvent(MidiNoteOff, 0, key, 0), 0);
+		}
+	}
+	m_pluginMutex.unlock();
+}
 
 
 void Vestige::closePlugin( void )

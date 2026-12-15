@@ -62,6 +62,7 @@ protected:
 	void paintEvent(QPaintEvent* event) override;
 
 private:
+	void modelChanged() override;
 	Vestige* instrument();
 	PixmapButton* m_openPluginButton;
 	PixmapButton* m_openPresetButton;
@@ -69,6 +70,7 @@ private:
 	QPushButton* m_rolRPresetButton;
 	QPushButton* m_selPresetButton;
 	QPushButton* m_toggleGUIButton;
+	QPushButton* m_silenceAllNotesButton;
 	PixmapButton* m_managePluginButton;
 	PixmapButton* m_savePresetButton;
 	VestigeParameterControlsView* m_parametersControlView = nullptr;
