@@ -71,6 +71,7 @@ public:
 	gui::PluginView* instantiateView(QWidget* _parent) override;
 
 	VstPlugin* plugin() { return m_plugin; }
+	QString pluginPath() { return m_pluginDLL; }
 
 protected slots:
 	void setParameter( lmms::Model * action );
