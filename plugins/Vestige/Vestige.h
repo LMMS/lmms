@@ -53,7 +53,7 @@ public:
 
 	void loadFile(const QString& _file) override;
 
-	void refreshParameters();
+	void reloadParameters();
 
 	void noteOffAll();
 

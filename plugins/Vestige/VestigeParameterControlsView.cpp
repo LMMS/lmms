@@ -81,7 +81,7 @@ VestigeParameterControlsView::VestigeParameterControlsView(Vestige* vestigeInstr
 		l->addItem(new QSpacerItem(68, 45, QSizePolicy::Fixed, QSizePolicy::Fixed), 0, i);
 	}
 
-	instrument()->refreshParameters();
+	instrument()->reloadParameters();
 	m_vstKnobs.resize(instrument()->numParameters());
 
 	for (int i = 0; i < instrument()->numParameters(); i++)
@@ -207,7 +207,7 @@ Vestige* VestigeParameterControlsView::instrument()
 
 void VestigeParameterControlsView::syncParameters()
 {
-	instrument()->refreshParameters();
+	instrument()->reloadParameters();
 	assert(m_vstKnobs.size() == instrument()->numParameters());
 
 	for (int i = 0; i < instrument()->numParameters(); ++i)

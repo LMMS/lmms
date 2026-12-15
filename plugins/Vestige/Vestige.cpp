@@ -229,7 +229,7 @@ void Vestige::reloadPlugin()
 	loadFile( m_pluginDLL );
 }
 
-void Vestige::refreshParameters()
+void Vestige::reloadParameters()
 {
 	if (!m_plugin) { return; }
 
@@ -355,7 +355,7 @@ void Vestige::loadFile( const QString & _file )
 		return;
 	}
 
-	refreshParameters();
+	reloadParameters();
 
 	if ( !(instrumentTrack() != nullptr && instrumentTrack()->isPreviewMode()))
 	{
