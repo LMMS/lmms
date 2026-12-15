@@ -70,6 +70,8 @@ public:
 
 	gui::PluginView* instantiateView(QWidget* _parent) override;
 
+	VstPlugin* plugin() { return m_plugin; }
+
 protected slots:
 	void setParameter( lmms::Model * action );
 	void handleConfigChange( QString cls, QString attr, QString value );
@@ -86,9 +88,7 @@ private:
 	std::vector<QString> m_parameterNames;
 
 	friend class gui::VestigeView;
-	friend class gui::VestigeParameterControlsView;
-
-} ;
+};
 
 } // namespace lmms
 

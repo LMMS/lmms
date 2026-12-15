@@ -87,7 +87,7 @@ VestigeParameterControlsView::VestigeParameterControlsView(Vestige* vestigeInstr
 	for (int i = 0; i < instrument()->numParameters(); i++)
 	{
 		const auto name = instrument()->parameterName(i);
-		m_vstKnobs[i] = new VstPluginKnob{instrument()->m_plugin, i, name, this};
+		m_vstKnobs[i] = new VstPluginKnob{instrument()->plugin(), i, name, this};
 		m_vstKnobs[i]->setModel(instrument()->parameter(i));
 	}
 
