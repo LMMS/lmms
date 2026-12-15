@@ -57,7 +57,7 @@ public:
 
 	void noteOffAll();
 
-	FloatModel* parameter(int index) { return m_parameters[index].get(); }
+	FloatModel* parameter(int index) { return m_parameters[index]; }
 	QString parameterName(int index) { return m_parameterNames[index]; }
 	int numParameters() { return m_parameters.size(); }
 
@@ -80,7 +80,7 @@ private:
 	QMutex m_pluginMutex;
 
 	QString m_pluginDLL;
-	std::vector<std::unique_ptr<FloatModel>> m_parameters;
+	std::vector<FloatModel*> m_parameters;
 	std::vector<QString> m_parameterNames;
 };
 

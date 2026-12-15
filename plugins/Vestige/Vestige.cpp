@@ -245,10 +245,10 @@ void Vestige::reloadParameters()
 
 		if (!m_parameters[i])
 		{
-			m_parameters[i] = std::make_unique<FloatModel>(value, 0.0f, 1.0f, 0.01f, nullptr, QString::number(i));
+			m_parameters[i] = new FloatModel(value, 0.0f, 1.0f, 0.01f, this, QString::number(i));
 			connect(
-				m_parameters[i].get(), &FloatModel::dataChanged, this,
-				[this, model = m_parameters[i].get()] { setParameter(model); }, Qt::DirectConnection);
+				m_parameters[i], &FloatModel::dataChanged, this,
+				[this, model = m_parameters[i]] { setParameter(model); }, Qt::DirectConnection);
 		}
 
 		// only not automated knobs are synced from VST
@@ -422,6 +422,11 @@ void Vestige::noteOffAll()
 
 void Vestige::closePlugin( void )
 {
+	for (const auto& parameter : m_parameters)
+	{
+		parameter->deleteLater();
+	}
+
 	m_parameters.clear();
 
 	m_pluginMutex.lock();
@@ -429,8 +434,6 @@ void Vestige::closePlugin( void )
 	m_plugin = nullptr;
 	m_pluginMutex.unlock();
 }
-
-
 
 gui::PluginView * Vestige::instantiateView( QWidget * _parent )
 {
