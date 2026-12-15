@@ -46,10 +46,7 @@ MonoDelay::MonoDelay( int maxTime , int sampleRate )
 
 MonoDelay::~MonoDelay()
 {
-	if( m_buffer )
-	{
-		delete[] m_buffer;
-	}
+	delete[] m_buffer;
 }
 
 
@@ -69,11 +66,7 @@ void MonoDelay::tick( sample_t* sample )
 
 void MonoDelay::setSampleRate( int sampleRate )
 {
-	if( m_buffer )
-	{
-		delete[] m_buffer;
-	}
-
+	delete[] m_buffer;
 
 	m_buffer = new sample_t[( int )( sampleRate * m_maxTime ) ];
 	memset( m_buffer, 0, sizeof(float) * ( int )( sampleRate * m_maxTime ) );
