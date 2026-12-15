@@ -89,8 +89,6 @@ private:
 	QString m_pluginDLL;
 	std::vector<std::unique_ptr<FloatModel>> m_parameters;
 	std::vector<QString> m_parameterNames;
-
-	friend class gui::VestigeView;
 };
 
 } // namespace lmms
