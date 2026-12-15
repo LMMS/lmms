@@ -160,6 +160,8 @@ VestigeParameterControlsView::~VestigeParameterControlsView()
 	{
 		delete m_vstKnobs[i];
 	}
+
+	delete m_subWindow;
 }
 
 void VestigeParameterControlsView::dragEnterEvent(QDragEnterEvent* event)

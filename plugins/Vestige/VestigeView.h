@@ -54,7 +54,6 @@ protected slots:
 	void previousProgram();
 	void selPreset();
 	void toggleGUI();
-	void noteOffAll();
 
 protected:
 	void dragEnterEvent(QDragEnterEvent* event) override;
