@@ -86,7 +86,7 @@ VestigeParameterControlsView::VestigeParameterControlsView(Vestige* vestigeInstr
 
 	for (int i = 0; i < instrument()->numParameters(); i++)
 	{
-		const auto name = instrument()->parameterName(i);
+		const auto name = instrument()->parameter(i)->displayName();
 		m_vstKnobs[i] = new VstPluginKnob{instrument()->plugin(), i, name, this};
 		m_vstKnobs[i]->setModel(instrument()->parameter(i));
 	}
@@ -212,8 +212,9 @@ void VestigeParameterControlsView::syncParameters()
 
 	for (int i = 0; i < instrument()->numParameters(); ++i)
 	{
-		m_vstKnobs[i]->setModel(instrument()->parameter(i));
-		m_vstKnobs[i]->setLabel(instrument()->parameterName(i));
+		const auto parameter = instrument()->parameter(i);
+		m_vstKnobs[i]->setModel(parameter);
+		m_vstKnobs[i]->setLabel(parameter->displayName());
 	}
 }
 

@@ -58,7 +58,6 @@ public:
 	void noteOffAll();
 
 	FloatModel* parameter(int index) { return m_parameters[index]; }
-	QString parameterName(int index) { return m_parameterNames[index]; }
 	int numParameters() { return m_parameters.size(); }
 
 	bool handleMidiEvent(const MidiEvent& event, const TimePos& time, f_cnt_t offset = 0) override;
@@ -69,11 +68,11 @@ public:
 	QString pluginPath() { return m_pluginDLL; }
 
 protected slots:
-	void setParameter( lmms::Model * action );
 	void handleConfigChange( QString cls, QString attr, QString value );
 	void reloadPlugin();
 
 private:
+	void updateParameter(int index);
 	void closePlugin();
 
 	VstPlugin * m_plugin;
@@ -81,7 +80,6 @@ private:
 
 	QString m_pluginDLL;
 	std::vector<FloatModel*> m_parameters;
-	std::vector<QString> m_parameterNames;
 };
 
 } // namespace lmms

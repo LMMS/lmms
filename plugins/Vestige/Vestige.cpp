@@ -212,10 +212,10 @@ void Vestige::loadSettings( const QDomElement & _this )
 
 
 
-void Vestige::setParameter( Model * action )
+void Vestige::updateParameter(int index)
 {
-	const int unid = action->displayName().toInt();
-	if (m_plugin != nullptr) { m_plugin->setParam(unid, m_parameters[unid]->value()); }
+	if (!m_plugin) { return; }
+	m_plugin->setParam(index, m_parameters[index]->value());
 }
 
 void Vestige::handleConfigChange(QString cls, QString attr, QString value)
@@ -240,21 +240,22 @@ void Vestige::reloadParameters()
 
 	const auto& dump = m_plugin->parameterDump();
 	m_parameters.resize(dump.size());
-	m_parameterNames.resize(dump.size());
 
 	for (int i = 0; i < m_parameters.size(); i++)
 	{
 		const auto dumpValues = dump[QString{"param%1"}.arg(i)].split(":");
 		const auto value = LocaleHelper::toFloat(dumpValues.at(2));
-		m_parameterNames[i] = dumpValues.at(1);
 
 		if (!m_parameters[i])
 		{
-			m_parameters[i] = new FloatModel(value, 0.0f, 1.0f, 0.01f, this, QString::number(i));
+			m_parameters[i] = new FloatModel(value, 0.0f, 1.0f, 0.01f, this);
 			connect(
-				m_parameters[i], &FloatModel::dataChanged, this,
-				[this, model = m_parameters[i]] { setParameter(model); }, Qt::DirectConnection);
+				m_parameters[i], &FloatModel::dataChanged, this, [this, i] { updateParameter(i); },
+				Qt::DirectConnection);
 		}
+
+		const auto displayName = dumpValues.at(1);
+		m_parameters[i]->setDisplayName(displayName);
 
 		// only not automated knobs are synced from VST
 		// those auto-setted values are not jurnaled, tracked for undo / redo
