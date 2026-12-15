@@ -61,6 +61,7 @@ protected:
 	void paintEvent(QPaintEvent* event) override;
 
 private:
+	void syncParameters();
 	Vestige* instrument();
 
 	QWidget* widget;

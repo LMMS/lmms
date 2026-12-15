@@ -62,7 +62,7 @@ VestigeParameterControlsView::VestigeParameterControlsView(Vestige* vestigeInstr
 	l->setHorizontalSpacing(23);
 
 	m_syncButton = new QPushButton(tr("VST Sync"), this);
-	connect(m_syncButton, &QPushButton::clicked, instrument(), &Vestige::refreshParameters);
+	connect(m_syncButton, &QPushButton::clicked, this, &VestigeParameterControlsView::syncParameters);
 
 	l->addWidget(m_syncButton, 0, 0, 1, 2, Qt::AlignLeft);
 
@@ -81,21 +81,14 @@ VestigeParameterControlsView::VestigeParameterControlsView(Vestige* vestigeInstr
 		l->addItem(new QSpacerItem(68, 45, QSizePolicy::Fixed, QSizePolicy::Fixed), 0, i);
 	}
 
-	const auto& dump = instrument()->m_plugin->parameterDump();
-	auto paramStr = std::array<char, 35>{};
-	auto dumpValues = QStringList{};
-	m_vstKnobs.reserve(instrument()->numParameters());
+	instrument()->refreshParameters();
+	m_vstKnobs.resize(instrument()->numParameters());
 
 	for (int i = 0; i < instrument()->numParameters(); i++)
 	{
-		std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
-		dumpValues = dump[paramStr.data()].split(":");
-
-		const auto& description = dumpValues.at(1);
-		auto knob = new VstPluginKnob{instrument()->m_plugin, i, description, this};
-
-		m_vstKnobs.emplace_back(knob);
-		knob->setModel(instrument()->parameter(i));
+		const auto name = instrument()->parameterName(i);
+		m_vstKnobs[i] = new VstPluginKnob{instrument()->m_plugin, i, name, this};
+		m_vstKnobs[i]->setModel(instrument()->parameter(i));
 	}
 
 	int i = 0;
@@ -210,6 +203,18 @@ void VestigeParameterControlsView::paintEvent(QPaintEvent*)
 Vestige* VestigeParameterControlsView::instrument()
 {
 	return castModel<Vestige>();
+}
+
+void VestigeParameterControlsView::syncParameters()
+{
+	instrument()->refreshParameters();
+	assert(m_vstKnobs.size() == instrument()->numParameters());
+
+	for (int i = 0; i < instrument()->numParameters(); ++i)
+	{
+		m_vstKnobs[i]->setModel(instrument()->parameter(i));
+		m_vstKnobs[i]->setLabel(instrument()->parameterName(i));
+	}
 }
 
 } // namespace lmms::gui
