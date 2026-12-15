@@ -61,7 +61,6 @@ protected:
 	void paintEvent(QPaintEvent* event) override;
 
 private:
-	void modelChanged() override;
 	Vestige* instrument();
 	PixmapButton* m_openPluginButton;
 	PixmapButton* m_openPresetButton;
