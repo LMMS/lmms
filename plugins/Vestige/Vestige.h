@@ -23,8 +23,8 @@
  */
 
 
-#ifndef _VESTIGE_H
-#define _VESTIGE_H
+#ifndef LMMS_VESTIGE_H
+#define LMMS_VESTIGE_H
 
 
 #include <QMutex>
@@ -84,4 +84,4 @@ private:
 
 } // namespace lmms
 
-#endif
+#endif // LMMS_VESTIGE_H

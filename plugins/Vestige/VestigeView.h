@@ -22,8 +22,8 @@
  *
  */
 
-#ifndef LMMS_VESTIGE_INSTRUMENT_VIEW_H
-#define LMMS_VESTIGE_INSTRUMENT_VIEW_H
+#ifndef LMMS_VESTIGE_VIEW_H
+#define LMMS_VESTIGE_VIEW_H
 
 #include "InstrumentView.h"
 
@@ -76,4 +76,4 @@ private:
 };
 } // namespace lmms::gui
 
-#endif
+#endif // LMMS_VESTIGE_VIEW_H
