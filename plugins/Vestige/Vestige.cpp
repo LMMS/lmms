@@ -187,7 +187,7 @@ void Vestige::loadSettings( const QDomElement & _this )
 	{
 		m_plugin->loadSettings( _this );
 
-		for (int i = 0; i < m_parameters.size(); ++i)
+		for (size_t i = 0; i < m_parameters.size(); ++i)
 		{
 			m_parameters[i]->loadSettings(_this, QString{"param%1"}.arg(i));
 		}
@@ -241,7 +241,7 @@ void Vestige::reloadParameters()
 	const auto& dump = m_plugin->parameterDump();
 	m_parameters.resize(dump.size());
 
-	for (int i = 0; i < m_parameters.size(); i++)
+	for (size_t i = 0; i < m_parameters.size(); i++)
 	{
 		const auto dumpValues = dump[QString{"param%1"}.arg(i)].split(":");
 		const auto value = LocaleHelper::toFloat(dumpValues.at(2));
@@ -278,15 +278,10 @@ void Vestige::saveSettings( QDomDocument & _doc, QDomElement & _this )
 	{
 		m_plugin->saveSettings( _doc, _this );
 
-		const auto & dump = m_plugin->parameterDump();
-		assert(m_parameters.size() == dump.size());
-		auto paramStr = std::array<char, 35>{};
-
-		for (int i = 0; i < m_parameters.size(); i++)
+		for (size_t i = 0; i < m_parameters.size(); i++)
 		{
 			if (m_parameters[i]->isAutomated() || m_parameters[i]->controllerConnection()) {
-				std::snprintf(paramStr.data(), paramStr.size(), "param%d", i);
-				m_parameters[i]->saveSettings(_doc, _this, paramStr.data());
+				m_parameters[i]->saveSettings(_doc, _this, QString{"param%1"}.arg(i));
 			}
 
 /*			QDomElement me = _doc.createElement( paramStr );
