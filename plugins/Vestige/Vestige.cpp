@@ -187,6 +187,11 @@ void Vestige::loadSettings( const QDomElement & _this )
 	{
 		m_plugin->loadSettings( _this );
 
+		for (int i = 0; i < m_parameters.size(); ++i)
+		{
+			m_parameters[i]->loadSettings(_this, QString{"param%1"}.arg(i));
+		}
+
 		if (instrumentTrack() != nullptr && instrumentTrack()->isPreviewMode())
 		{
 			m_plugin->hideUI();
