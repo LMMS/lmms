@@ -177,6 +177,8 @@ QDomElement Effect::savePresetState(QDomDocument& doc, QDomElement& parent)
 	effectElement.setAttribute("displayname", displayName());
 
 	// Set every guivisible in vsteffectcontrols to 1.
+	// This exists because of that Show/Hide button.
+	// This just draws every VST's GUI as if Show is active.
 	const auto vstControls = effectElement.elementsByTagName("vsteffectcontrols");
 	for (int i = 0; i < vstControls.size(); ++i)
 	{
@@ -189,18 +191,48 @@ QDomElement Effect::savePresetState(QDomDocument& doc, QDomElement& parent)
 
 
 
-void Effect::restorePresetState(const QDomElement& effectElement)
+Effect::PresetLoadResult Effect::restorePresetState(const QDomElement& thisElement)
 {
-	auto state = effectElement;
+	if (thisElement.isNull())
+	{
+		return Effect::PresetLoadResult::CouldntRead;
+	}
 
-	// Set every guivisible in vsteffectcontrols to 1.
+	auto effectElement = thisElement.firstChildElement("effect");
+
+	// Single-effect presets store the settings directly in the root element
+	if (effectElement.isNull() && !thisElement.attribute("pluginname").isEmpty())
+	{
+		effectElement = thisElement;
+	}
+
+	if (effectElement.isNull())
+	{
+		return Effect::PresetLoadResult::NoEffectInFile;
+	}
+
+	const auto displayName = effectElement.attribute("displayname");
+	const auto pluginName = effectElement.attribute("pluginname");
+
+	if (this->descriptor() == nullptr
+		|| (!displayName.isEmpty() && displayName != this->displayName())
+		|| pluginName != QString::fromUtf8(this->descriptor()->name))
+	{
+		return Effect::PresetLoadResult::CouldntApply;
+	}
+
+	// Same logic is in Effect::savePresetState.
+	// The reason it's added in this preset loading function as well is
+	// in case the user changed it manually after saving (it should always be 1).
 	const auto vstControls = effectElement.elementsByTagName("vsteffectcontrols");
 	for (int i = 0; i < vstControls.size(); ++i)
 	{
 		vstControls.at(i).toElement().setAttribute("guivisible", 1);
 	}
 
-	restoreState(state);
+	restoreState(effectElement);
+
+	return Effect::PresetLoadResult::Success;
 }
 
 
@@ -226,8 +258,8 @@ Effect* Effect::createFromPresetState(
 		return nullptr;
 	}
 
-	effect->restorePresetState(effectElement);
-	return effect;
+	auto plr = effect->restorePresetState(effectElement);
+	return (plr == Effect::PresetLoadResult::Success) ? effect : nullptr;
 }
 
 

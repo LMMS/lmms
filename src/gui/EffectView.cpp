@@ -214,47 +214,33 @@ void EffectView::loadPreset()
 		DataFile dataFile(f);
 		const QDomElement content = dataFile.content();
 
-		if (content.isNull())
+		auto plr = effect()->restorePresetState(content);
+
+		QString errorMessage;
+		switch (plr)
+		{
+			case Effect::PresetLoadResult::Success:
+				break;
+			case Effect::PresetLoadResult::CouldntApply:
+				errorMessage = tr("Can't apply the preset file to this effect.");
+				break;
+			case Effect::PresetLoadResult::NoEffectInFile:
+				errorMessage = tr("Could not find an effect in the preset file.");
+				break;
+			case Effect::PresetLoadResult::CouldntRead:
+				errorMessage = tr("Could not read the preset file.");
+				break;
+		}
+
+		if (!errorMessage.isEmpty())
 		{
 			TextFloat::displayMessage(
-				"Preset loading error",
-				tr("Could not read the preset file."),
+				tr("Preset loading error"),
+				errorMessage,
 				embed::getIconPixmap("error")
 			);
 			return;
 		}
-
-		auto effectElement = content.firstChildElement("effect");
-
-		// Single-effect presets store the settings directly in the root element
-		if (effectElement.isNull() && !content.attribute("pluginname").isEmpty())
-		{
-			effectElement = content;
-		}
-
-		if (effectElement.isNull())
-		{
-			TextFloat::displayMessage(
-				tr("Preset loading error"),
-				tr("Could not find an effect in the preset file."),
-				embed::getIconPixmap("error"));
-			return;
-		}
-
-		const auto displayName = effectElement.attribute("displayname");
-		const auto pluginName = effectElement.attribute("pluginname");
-
-		if ((!displayName.isEmpty() && displayName != effect()->displayName())
-			|| pluginName != QString::fromUtf8(effect()->descriptor()->name))
-		{
-			TextFloat::displayMessage(
-				tr("Preset loading error"),
-				tr("Can't apply the preset file to this effect."),
-				embed::getIconPixmap("error"));
-			return;
-		}
-
-		effect()->restoreState(effectElement);
 	}
 }
 
