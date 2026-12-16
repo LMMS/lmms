@@ -81,7 +81,7 @@ PeakControllerEffectControlDialog::PeakControllerEffectControlDialog(
 	m_decayKnob->setHintText(tr("Release:"), "");
 
 	m_thresholdKnob = new Knob(KnobType::Bright26, tr("TRSH"), SMALL_FONT_SIZE, knobContainer);
-	m_thresholdKnob->setModel(&_controls->m_tresholdModel);
+	m_thresholdKnob->setModel(&_controls->m_thresholdModel);
 	m_thresholdKnob->setHintText(tr("Threshold:") , "");
 
 	m_muteLed = new LedCheckBox(tr("Mute output"), ledContainer);
