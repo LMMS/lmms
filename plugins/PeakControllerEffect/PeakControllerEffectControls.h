@@ -67,7 +67,7 @@ private:
 	FloatModel m_amountModel;
 	FloatModel m_attackModel;
 	FloatModel m_decayModel;
-	FloatModel m_tresholdModel;
+	FloatModel m_thresholdModel;
 	BoolModel m_muteModel;
 	BoolModel m_absModel;
 	FloatModel m_amountMultModel;
