@@ -60,7 +60,7 @@ namespace gui
 {
 
 //! View for one processor, Lv2ViewBase contains 2 of those for mono plugins
-class Lv2ViewProc : public LinkedModelGroupView
+class LMMS_EXPORT Lv2ViewProc : public LinkedModelGroupView
 {
 public:
 	//! @param colNum numbers of columns for the controls
