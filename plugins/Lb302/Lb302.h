@@ -33,8 +33,8 @@
 
 #include <array>
 #include <atomic>
-#include <memory>
 #include <bit>
+#include <memory>
 
 #include "Hardware.h"
 #include "Instrument.h"
