@@ -57,6 +57,7 @@
 #include "TextFloat.h"
 #include "TimeLineWidget.h"
 #include "embed.h"
+#include "lmms_math.h"
 
 namespace lmms::gui
 {
@@ -1212,17 +1213,16 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 			p.setPen(m_ghostSampleColor);
 
 			const auto& sample = m_ghostSample->sample();
-
-			const auto param = SampleThumbnailRenderer::VisualizeParameters{
+			const auto param = SampleThumbnailRenderer::VisualizationParameters{
 				.cache = m_ghostSample->sampleThumbnailCache(),
 				.rect = QRect(startPos, yOffset, sampleWidth, sampleHeight),
-				.sampleStart = static_cast<double>(sample.startFrame()) / sample.sampleSize(),
-				.sampleEnd = static_cast<double>(sample.endFrame()) / sample.sampleSize(),
+				.sampleStart = normalizePosition(sample.startFrame(), sample.sampleSize()),
+				.sampleEnd = normalizePosition(sample.endFrame(), sample.sampleSize()),
 				.amplification = sample.amplification(),
 				.reversed = sample.reversed()
 			};
 
-			SampleThumbnailRenderer::visualize(param, p);
+			SampleThumbnailRenderer::visualize(p, param);
 		}
 
 		// draw ghost notes
