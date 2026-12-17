@@ -25,6 +25,7 @@
 #include "AutomatableModel.h"
 
 #include <QRegularExpression>
+#include <utility>
 
 #include "lmms_math.h"
 
@@ -217,8 +218,9 @@ void AutomatableModel::loadSettings( const QDomElement& element, const QString& 
 		}
 		if( thisConnection.isElement() )
 		{
-			setControllerConnection(new ControllerConnection(nullptr));
-			m_controllerConnection->loadSettings( thisConnection.toElement() );
+			auto connection = new ControllerConnection(nullptr);
+			connection->loadSettings(thisConnection.toElement());
+			setControllerConnection(connection);
 			//m_controllerConnection->setTargetName( displayName() );
 		}
 	}
@@ -506,6 +508,18 @@ void AutomatableModel::setControllerConnection( ControllerConnection* c )
 		m_valueChanged = true;
 		emit dataChanged();
 	}
+}
+
+
+
+
+void AutomatableModel::removeControllerConnection()
+{
+	if (!m_controllerConnection) { return; }
+
+	delete std::exchange(m_controllerConnection, nullptr);
+	m_valueChanged = true;
+	emit dataChanged();
 }
 
 

@@ -130,6 +130,7 @@ public:
 
 
 	void setControllerConnection( ControllerConnection* c );
+	void removeControllerConnection();
 
 
 	template<class T>
