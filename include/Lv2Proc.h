@@ -140,6 +140,7 @@ public:
 	//! This marks the first sample in each sample frame where we write to.
 	//! If we are the 2nd of 2 mono procs, this can be greater than 0.
 	//! @param num Number of channels we must write to @p buf (starting at @p offset)
+	//! @param frames Number of frames to copy
 	void copyBuffersToCore(SampleFrame* buf, unsigned firstChan, unsigned num, f_cnt_t frames) const;
 
 	//! @brief Run the Lv2 plugin instance for @p frames frames

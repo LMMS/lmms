@@ -139,9 +139,9 @@ public:
 	//! @param _max Maximum y value to display
 	//! @param _size Number of samples (e.g. x value)
 	//! @param _step Step size on y axis where values snap to, or 0.0f
-	//! for "no snapping"
-	// TODO: @param _parent
-	// TODO: @param _default_constructed
+	//! for "no snapping
+	//! @param _parent              Parent Model (QObject) that owns this model; may be nullptr.
+    //! @param _default_constructed When true the graph is initialised with default values instead of zeroed data.
 	graphModel( float _min,
 			float _max,
 			int _size,
