@@ -25,7 +25,7 @@
 #ifndef STEREODELAY_H
 #define STEREODELAY_H
 
-
+#include "LmmsTypes.h"
 
 namespace lmms
 {
@@ -35,7 +35,7 @@ class SampleFrame;
 class StereoDelay
 {
 public:
-	StereoDelay( int maxLength, int sampleRate );
+	StereoDelay(int maxLength, sample_rate_t sampleRate);
 	~StereoDelay();
 	inline void setLength( float length )
 	{
@@ -51,14 +51,14 @@ public:
 	}
 
 	void tick( SampleFrame& frame );
-	void setSampleRate( int sampleRate );
+	void setSampleRate(sample_rate_t sampleRate);
 
 private:
-	SampleFrame* m_buffer;
+	SampleFrame* m_buffer = nullptr;
 	int m_maxLength;
 	float m_length;
-	int m_writeIndex;
-	float m_feedback;
+	int m_writeIndex = 0;
+	float m_feedback = 0.f;
 	float m_maxTime;
 };
 
