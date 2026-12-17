@@ -49,7 +49,7 @@ public:
 signals:
 	void logicValueChanged( int _value );
 	void logicSliderMoved( int _value );
-
+	void manualChange();
 
 protected:
 	void contextMenuEvent( QContextMenuEvent * _me ) override;
