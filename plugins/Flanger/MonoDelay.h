@@ -25,6 +25,8 @@
 #ifndef MONODELAY_H
 #define MONODELAY_H
 
+#include <vector>
+
 #include "LmmsTypes.h"
 
 namespace lmms
@@ -35,7 +37,6 @@ class MonoDelay
 {
 public:
 	MonoDelay(int maxTime , sample_rate_t sampleRate);
-	~MonoDelay();
 	inline void setLength( float length )
 	{
 		if( length <= m_maxLength && length >= 0 )
@@ -53,7 +54,7 @@ public:
 	void setSampleRate(sample_rate_t sampleRate);
 
 private:
-	sample_t* m_buffer = nullptr;
+	std::vector<sample_t> m_buffer;
 	int m_maxLength;
 	float m_length;
 	int m_writeIndex = 0;

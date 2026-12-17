@@ -38,9 +38,6 @@ StereoDelay::StereoDelay(int maxTime, sample_rate_t sampleRate)
 }
 
 
-StereoDelay::~StereoDelay() { delete[] m_buffer; }
-
-
 void StereoDelay::tick( SampleFrame& frame )
 {
 	m_writeIndex = ( m_writeIndex + 1 ) % ( int )m_maxLength;
@@ -57,9 +54,8 @@ void StereoDelay::tick( SampleFrame& frame )
 
 void StereoDelay::setSampleRate(sample_rate_t sampleRate)
 {
-	delete[] m_buffer;
 	m_maxLength = static_cast<sample_rate_t>(sampleRate * m_maxTime);
-	m_buffer = new SampleFrame[m_maxLength]{};
+	m_buffer.resize(m_maxLength);
 }
 
 

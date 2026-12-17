@@ -23,7 +23,6 @@
  */
 
 #include "MonoDelay.h"
-#include "string.h"
 
 namespace lmms
 {
@@ -35,9 +34,6 @@ MonoDelay::MonoDelay(int maxTime , sample_rate_t sampleRate)
 	setSampleRate(sampleRate);
 	m_length = static_cast<float>(m_maxLength); // m_maxLength set by setSampleRate()
 }
-
-
-MonoDelay::~MonoDelay() { delete[] m_buffer; }
 
 
 void MonoDelay::tick( sample_t* sample )
@@ -53,9 +49,8 @@ void MonoDelay::tick( sample_t* sample )
 
 void MonoDelay::setSampleRate(sample_rate_t sampleRate)
 {
-	delete[] m_buffer;
 	m_maxLength = static_cast<sample_rate_t>(sampleRate * m_maxTime);
-	m_buffer = new sample_t[m_maxLength]{};
+	m_buffer.resize(m_maxLength);
 }
 
 

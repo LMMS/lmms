@@ -25,6 +25,8 @@
 #ifndef STEREODELAY_H
 #define STEREODELAY_H
 
+#include <vector>
+
 #include "LmmsTypes.h"
 
 namespace lmms
@@ -36,7 +38,6 @@ class StereoDelay
 {
 public:
 	StereoDelay(int maxLength, sample_rate_t sampleRate);
-	~StereoDelay();
 	inline void setLength( float length )
 	{
 		if( length <= m_maxLength && length >= 0 )
@@ -54,7 +55,7 @@ public:
 	void setSampleRate(sample_rate_t sampleRate);
 
 private:
-	SampleFrame* m_buffer = nullptr;
+	std::vector<SampleFrame> m_buffer;
 	int m_maxLength;
 	float m_length;
 	int m_writeIndex = 0;
