@@ -97,8 +97,6 @@ private:
 	std::array<int, NumKeys> m_runningNotes = {};
 #endif
 	void clearRunningNotes();
-
-	friend class gui::Lv2InsView;
 };
 
 
@@ -119,6 +117,8 @@ protected:
 
 private:
 	void modelChanged() override;
+	QSize sizeHint() const override;
+	QSize minimumSizeHint() const override { return sizeHint(); }
 };
 
 
