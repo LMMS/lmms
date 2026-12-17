@@ -34,7 +34,7 @@ namespace lmms
 class MonoDelay
 {
 public:
-	MonoDelay( int maxTime , int sampleRate );
+	MonoDelay(int maxTime , sample_rate_t sampleRate);
 	~MonoDelay();
 	inline void setLength( float length )
 	{
@@ -50,14 +50,14 @@ public:
 	}
 
 	void tick( sample_t* sample );
-	void setSampleRate( int sampleRate );
+	void setSampleRate(sample_rate_t sampleRate);
 
 private:
-	sample_t* m_buffer;
+	sample_t* m_buffer = nullptr;
 	int m_maxLength;
 	float m_length;
-	int m_writeIndex;
-	float m_feedback;
+	int m_writeIndex = 0;
+	float m_feedback = 0.f;
 	float m_maxTime;
 };
 
