@@ -798,12 +798,28 @@ void Song::insertBar()
 
 void Song::removeBar()
 {
+	const TimePos pos = getPlayPos(PlayMode::Song);
 	m_tracksMutex.lockForRead();
+
+	// Don't move anything if a clip would end up before the start of the song,
+	// since it would get clamped and lose its offset to the other clips
+	for (const Track* track : tracks())
+	{
+		for (const Clip* clip : track->getClips())
+		{
+			if (clip->startPosition() >= pos && clip->startPosition() < TimePos::ticksPerBar())
+			{
+				m_tracksMutex.unlock();
+				return;
+			}
+		}
+	}
+
 	for (Track* track: tracks())
 	{
 		// FIXME journal batch of tracks instead of each track individually
 		if (track->numOfClips() > 0) { track->addJournalCheckPoint(); }
-		track->removeBar(getPlayPos(PlayMode::Song));
+		track->removeBar(pos);
 	}
 	m_tracksMutex.unlock();
 }
