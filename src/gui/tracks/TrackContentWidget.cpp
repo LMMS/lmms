@@ -496,13 +496,7 @@ void TrackContentWidget::paintEvent( QPaintEvent * pe )
 
 	const int w = ppb * BARS_PER_GROUP;
 	const int h = height();
-	const auto backgroundKey = QString{"%1_%2_%3_%4_%5_%6"}
-								   .arg(ppb)
-								   .arg(snapSize)
-								   .arg(fineGridResolution)
-								   .arg(pixelsBetweenLines)
-								   .arg(w)
-								   .arg(h);
+	const auto backgroundKey = QString{"%1_%2_%3"}.arg(ppb).arg(snapSize).arg(h);
 
 	QPainter p{this};
 	const auto pos = QPoint{tcv->currentPosition().getTicks() * ppb / TimePos::ticksPerBar(), 0};
