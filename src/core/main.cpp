@@ -165,7 +165,7 @@ void printVersion( char *executableName )
 
 void printHelp()
 {
-	printf( "LMMS %s\n"
+	printf("LMMS %s\n"
 		"Copyright (c) %s\n\n"
 		"Usage: lmms [global options...] [<action> [action parameters...]]\n\n"
 		"Actions:\n"
@@ -177,7 +177,7 @@ void printHelp()
 		"  upgrade <in> [out]                    Upgrade file <in> and save as <out>\n"
 		"                                        Standard out is used if no output file\n"
 		"                                        is specified\n"
-		"  makebundle <in> [out]                 Make a project bundle from the project\n"
+		"  makebundle <in> <out>                 Make a project bundle from the project\n"
 		"                                        file <in> saving the resulting bundle\n"
 		"                                        as <out>\n"
 		"\nGlobal options:\n"
@@ -190,8 +190,7 @@ void printHelp()
 		"      --geometry <geometry>      Specify the size and position of\n"
 		"          the main window\n"
 		"          geometry is <xsizexysize+xoffset+yoffsety>.\n"
-		"      --import <in> [-e]         Import MIDI or Hydrogen file <in>.\n"
-		"          If -e is specified lmms exits after importing the file.\n"
+		"      --import <in>              Import MIDI or Hydrogen file <in>.\n"
 		"\nOptions for \"render\" and \"rendertracks\":\n"
 		"  -a, --float                    Use 32bit float bit depth\n"
 		"  -b, --bitrate <bitrate>        Specify output bitrate in KBit/s\n"
@@ -208,14 +207,11 @@ void printHelp()
 		"  -o, --output <path>            Render into <path>\n"
 		"          For \"render\", provide a file path\n"
 		"          For \"rendertracks\", provide a directory path\n"
-		"          If not specified, render will overwrite the input file\n"
-		"          For \"rendertracks\", this might be required\n"
 		"  -p, --profile <out>            Dump profiling information to file <out>\n"
 		"  -s, --samplerate <samplerate>  Specify output samplerate in Hz\n"
 		"          Range: 44100 (default) to 192000\n"
-		"          Possible values: 1, 2, 4, 8\n"
-		"          Default: 2\n\n",
-		LMMS_VERSION, LMMS_PROJECT_COPYRIGHT );
+		"          Default: 44100\n\n",
+		LMMS_VERSION, LMMS_PROJECT_COPYRIGHT);
 }
 
 
@@ -258,7 +254,6 @@ int main( int argc, char * * argv )
 
 	bool coreOnly = false;
 	bool fullscreen = true;
-	bool exitAfterImport = false;
 	bool allowRoot = false;
 	bool renderLoop = false;
 	bool renderTracks = false;
@@ -626,13 +621,6 @@ int main( int argc, char * * argv )
 			}
 
 			fileToImport = QString::fromLocal8Bit( argv[i] );
-
-			// exit after import? (only for debugging)
-			if( QString( argv[i + 1] ) == "-e" )
-			{
-				exitAfterImport = true;
-				++i;
-			}
 		}
 		else if( arg == "--profile" || arg == "-p" )
 		{
@@ -875,10 +863,6 @@ int main( int argc, char * * argv )
 		else if( !fileToImport.isEmpty() )
 		{
 			ImportFilter::import( fileToImport, Engine::getSong() );
-			if( exitAfterImport )
-			{
-				return EXIT_SUCCESS;
-			}
 		}
 		// If enabled, open last project if there is one. Else, create
 		// a new one.
