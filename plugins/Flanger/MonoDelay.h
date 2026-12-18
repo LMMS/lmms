@@ -25,9 +25,10 @@
 #ifndef MONODELAY_H
 #define MONODELAY_H
 
-#include <vector>
 
 #include "LmmsTypes.h"
+
+#include <vector>
 
 namespace lmms
 {
