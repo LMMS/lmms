@@ -53,6 +53,11 @@ public:
 		//!< @a rect must share the same coordinate system as that of the painter in which it is drawn with.
 		QRectF rect;
 
+		//!< The viewport to draw into.
+		//!< Any necessary computation is clipped into the viewport.
+		//!< Equal to @a rect if null.
+		QRectF viewport;
+
 		//!< Where the sample begins for drawing.
 		double sampleStart = 0.f;
 
