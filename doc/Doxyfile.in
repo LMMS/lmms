@@ -68,7 +68,6 @@ PREDEFINED             = LMMS_BUILD_LINUX= \
                          LMMS_HAVE_VST= \
                          LMMS_HAVE_VST_32= \
                          LMMS_HAVE_VST_64= \
-                         LMMS_HAVE_SF_COMPLEVEL= \
                          LMMS_DEBUG_FPE= \
                          LMMS_HAVE_PTHREAD_H= \
                          LMMS_HAVE_UNISTD_H= \

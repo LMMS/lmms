@@ -22,6 +22,8 @@
  *
  */
 
+#include <QFileIconProvider>
+#include <QFileSystemModel>
 #include <QList>
 #include <QUrl>
 #include <QListView>
@@ -32,10 +34,32 @@
 #include "ConfigManager.h"
 #include "PathUtil.h"
 #include "SampleDecoder.h"
+#include "FileBrowser.h"
+#include "embed.h"
+
 #include "FileDialog.h"
 
 namespace lmms::gui
 {
+
+class LMMSFileIconProvider : public QFileIconProvider
+{
+public:
+	LMMSFileIconProvider() : QFileIconProvider(),
+		m_directoryIcon(embed::getIconPixmap("folder"))
+	{}
+
+	QIcon icon(const QFileInfo& info) const override
+	{
+		// Piggyback the info detection in FileItem
+		if (info.isDir()) { return m_directoryIcon; }
+		FileItem fileItem = FileItem(info.fileName(), info.dir().path());
+		return fileItem.icon(0);
+	}
+
+private:
+	QIcon m_directoryIcon;
+};
 
 
 FileDialog::FileDialog( QWidget *parent, const QString &caption,
@@ -44,6 +68,8 @@ FileDialog::FileDialog( QWidget *parent, const QString &caption,
 {
 	setOption( QFileDialog::DontUseCustomDirectoryIcons );
 	setOption( QFileDialog::DontUseNativeDialog );
+
+	setIconProvider(new LMMSFileIconProvider());
 
 #ifdef LMMS_BUILD_LINUX
 	QList<QUrl> urls;
@@ -195,6 +221,5 @@ QString FileDialog::openWaveformFile(const QString& previousFile)
 	return openAudioFile(
 		previousFile.isEmpty() ? ConfigManager::inst()->factorySamplesDir() + "waveforms/10saw.flac" : previousFile);
 }
-
 
 } // namespace lmms::gui

@@ -25,10 +25,8 @@
 #ifndef LMMS_AUDIO_FILE_FLAC_H
 #define LMMS_AUDIO_FILE_FLAC_H
 
-#include "lmmsconfig.h"
-
 #include "AudioFileDevice.h"
-#include <sndfile.h>
+#include "lmmsconfig.h"
 
 namespace lmms
 {
@@ -36,20 +34,13 @@ namespace lmms
 class AudioFileFlac : public AudioFileDevice
 {
 public:
-	AudioFileFlac(OutputSettings const& outputSettings,
-			ch_cnt_t const channels,
-			bool& successful,
-			QString const& file,
-			AudioEngine* audioEngine
-	);
+	AudioFileFlac(const OutputSettings& outputSettings, const ch_cnt_t channels, bool& successful,
+		const QString& file, AudioEngine* audioEngine);
 
 	~AudioFileFlac() override;
 
-	static AudioFileDevice* getInst(QString const& outputFilename,
-			OutputSettings const& outputSettings,
-			ch_cnt_t const channels,
-			AudioEngine* audioEngine,
-			bool& successful)
+	static AudioFileDevice* getInst(const QString& outputFilename, const OutputSettings& outputSettings,
+		const ch_cnt_t channels, AudioEngine* audioEngine, bool& successful)
 	{
 		return new AudioFileFlac(
 			outputSettings,
@@ -61,17 +52,13 @@ public:
 	}
 
 private:
+	void* m_sf = nullptr; // SNDFILE*
 
-	SF_INFO  m_sfinfo;
-	SNDFILE* m_sf;
-
-	void writeBuffer(const SampleFrame* _ab, f_cnt_t const frames) override;
+	void writeBuffer(const SampleFrame* buffer, const f_cnt_t frames) override;
 
 	bool startEncoding();
 	void finishEncoding();
-
 };
-
 
 } // namespace lmms
 
