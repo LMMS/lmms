@@ -168,7 +168,7 @@ private:
 	//! pattern track names.
 	//!
 	//! @note Must be run after @ref DataFile::upgrade_bbTcoRename()
-	void upgrade_PatternTrackInheritName();
+	void upgrade_patternTrackInheritName();
 
 	// List of all upgrade methods
 	static const std::vector<UpgradeMethod> UPGRADE_METHODS;

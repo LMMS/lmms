@@ -89,7 +89,7 @@ const std::vector<DataFile::UpgradeMethod> DataFile::UPGRADE_METHODS = {
 	&DataFile::upgrade_fixCMTDelays     ,   &DataFile::upgrade_fixBassLoopsTypo,
 	&DataFile::findProblematicLadspaPlugins,
 	&DataFile::upgrade_noHiddenAutomationTracks,
-	&DataFile::upgrade_PatternTrackInheritName,
+	&DataFile::upgrade_patternTrackInheritName,
 };
 
 // Vector of all versions that have upgrade routines.
@@ -2082,7 +2082,7 @@ void DataFile::upgrade_fixBassLoopsTypo()
 	mapSrcAttributeInElementsWithResources(replacementMap);
 }
 
-void DataFile::upgrade_PatternTrackInheritName()
+void DataFile::upgrade_patternTrackInheritName()
 {
 	auto tracks = elementsByTagName("track");
 	for (auto i = 0; i < tracks.length(); ++i)
