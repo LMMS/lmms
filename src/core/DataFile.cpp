@@ -26,6 +26,7 @@
 
 #include "DataFile.h"
 
+#include <array>
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -1629,6 +1630,29 @@ void DataFile::upgrade_1_3_0()
 					}
 				}
 			}
+		}
+	}
+
+	// Prior to v1.3, colors were stored as a raw integer. These must be
+	// upgraded to hex values
+	std::array colorfulThings{
+		elementsByTagName("track"),
+		elementsByTagName("mixerchannel"),
+		elementsByTagName("automationclip"), elementsByTagName("automationpattern"), // old <automationclip>
+		elementsByTagName("patternclip"), elementsByTagName("bbtco"), // old <patternclip>
+		elementsByTagName("sampleclip"), elementsByTagName("sampletco"), // old <sampleclip>
+		elementsByTagName("midiclip"), elementsByTagName("pattern") // old <midiclip>
+	};
+	for (auto &t : colorfulThings) for (auto i = 0; i < t.length(); ++i)
+	{
+		auto el = t.item(i).toElement();
+		if (!el.hasAttribute("color")) continue;
+		const auto s = el.attribute("color");
+		if (QColor{s}.isValid()) continue; // TODO Qt 6.4: Use QColor::isValidColorName()
+		bool ok;
+		if (auto i = s.toUInt(&ok); ok)
+		{
+			if (auto c = QColor{i}; c.isValid()) { el.setAttribute("color", c.name()); }
 		}
 	}
 }

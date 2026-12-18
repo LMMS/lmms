@@ -86,13 +86,7 @@ void PatternClip::loadSettings(const QDomElement& element)
 		toggleMute();
 	}
 	
-	if (element.hasAttribute("color"))
-	{
-		bool ok;
-		const auto s = element.attribute("color");
-		if (auto c = QColor{s}; c.isValid()) setColor(c);
-		else if (auto i = s.toUInt(&ok); ok) setColor(i); // For colors saved before v1.3
-	}
+	if (element.hasAttribute("color")) { setColor(QColor{element.attribute("color")}); }
 }
 
 

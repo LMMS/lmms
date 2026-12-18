@@ -392,10 +392,7 @@ void SampleClip::loadSettings( const QDomElement & _this )
 
 	if (_this.hasAttribute("color"))
 	{
-		bool ok;
-		const auto s = _this.attribute("color");
-		if (auto c = QColor{s}; c.isValid()) setColor(c);
-		else if (auto i = s.toUInt(&ok); ok) setColor(i); // For colors saved before v1.3
+		setColor(QColor{_this.attribute("color")});
 	}
 
 	if(_this.hasAttribute("reversed"))

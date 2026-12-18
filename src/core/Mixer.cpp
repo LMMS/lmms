@@ -781,10 +781,7 @@ void Mixer::loadSettings( const QDomElement & _this )
 		m_mixerChannels[num]->m_name = mixch.attribute( "name" );
 		if (mixch.hasAttribute("color"))
 		{
-			bool ok;
-			const auto s = mixch.attribute("color");
-			if (auto c = QColor{s}; c.isValid()) m_mixerChannels[num]->setColor(c);
-			else if (auto i = s.toUInt(&ok); ok) m_mixerChannels[num]->setColor(i); // For colors saved before v1.3
+			m_mixerChannels[num]->setColor(QColor{mixch.attribute("color")});
 		}
 
 		m_mixerChannels[num]->m_fxChain.restoreState( mixch.firstChildElement(

@@ -208,10 +208,7 @@ void Track::loadTrack(const QDomElement& element, bool presetMode)
 
 	if (element.hasAttribute("color"))
 	{
-		bool ok;
-		const auto s = element.attribute("color");
-		if (auto c = QColor{s}; c.isValid()) setColor(c);
-		else if (auto i = s.toUInt(&ok); ok) setColor(i); // For colors saved before v1.3
+		setColor(QColor{element.attribute("color")});
 	}
 
 	if (presetMode)
