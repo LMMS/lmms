@@ -53,7 +53,9 @@ namespace gui
 class Lv2ViewProc : public LinkedModelGroupView
 {
 public:
+    //! @param parent Parent widget
 	//! @param colNum numbers of columns for the controls
+	//! @param proc LV2 processor this view renders
 	Lv2ViewProc(QWidget *parent, Lv2Proc *proc, int colNum);
 	~Lv2ViewProc() override = default;
 
@@ -83,6 +85,7 @@ class LMMS_EXPORT Lv2ViewBase : public LinkedModelGroupsView
 	friend class HelpWindowEventFilter;
 protected:
 	//! @param pluginWidget A child class which inherits QWidget
+	//! @param ctrlBase LV2 control base this view is bound to
 	Lv2ViewBase(class QWidget *pluginWidget, Lv2ControlBase *ctrlBase);
 	~Lv2ViewBase();
 

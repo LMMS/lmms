@@ -44,7 +44,7 @@ public:
 
 	//! @brief Exports the project to a file
 	//! @param tracks Song tracks
-	//! @param patternStoreTracks PatternStore tracks
+	//! @param patternTracks PatternStore tracks
 	//! @param tempo Song global tempo
 	//! @param masterPitch Song master pitch
 	//! @param filePath The path of the exported file
