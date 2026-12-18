@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="18.365" height="7.907" xmlns:svg="http://www.w3.org/2000/svg" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:cc="http://creativecommons.org/ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">
+	<metadata>
+		<rdf:RDF>
+			<cc:Work>
+				<dc:title>Recording Playposition Marker</dc:title>
+				<dc:creator><cc:Agent><dc:title>Rebecca Noel Ati</dc:title></cc:Agent></dc:creator>
+			</cc:Work>
+			<cc:License rdf:about="http://creativecommons.org/publicdomain/zero/1.0/">
+				<cc:permits rdf:resource="http://creativecommons.org/ns#Reproduction" />
+				<cc:permits rdf:resource="http://creativecommons.org/ns#Distribution" />
+				<cc:permits rdf:resource="http://creativecommons.org/ns#DerivativeWorks" />
+			</cc:License>
+		</rdf:RDF>
+	</metadata>
+	<defs>
+		<mask id="a" maskUnits="userSpaceOnUse">
+			<rect width="4.483" height="3.373" x=".008" y="3.373" fill="#fff" rx="0" ry="0" transform="rotate(-45)"/>
+		</mask>
+	</defs>
+	<path fill="#ff4757" d="M2.515-.665h2.92v2.92h-2.92z" mask="url(#a)" transform="matrix(3.14515 2.7084 -3.14515 2.7084 -.82 -12.92)"/>
+</svg>
+
