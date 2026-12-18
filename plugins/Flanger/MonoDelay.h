@@ -25,10 +25,10 @@
 #ifndef MONODELAY_H
 #define MONODELAY_H
 
+#include <memory>
 
 #include "LmmsTypes.h"
 
-#include <vector>
 
 namespace lmms
 {
@@ -55,7 +55,7 @@ public:
 	void setSampleRate(sample_rate_t sampleRate);
 
 private:
-	std::vector<sample_t> m_buffer;
+	std::unique_ptr<sample_t[]> m_buffer;
 	int m_maxLength;
 	float m_length;
 	int m_writeIndex = 0;

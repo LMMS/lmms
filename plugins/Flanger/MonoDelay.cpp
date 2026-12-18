@@ -50,7 +50,7 @@ void MonoDelay::tick( sample_t* sample )
 void MonoDelay::setSampleRate(sample_rate_t sampleRate)
 {
 	m_maxLength = static_cast<sample_rate_t>(sampleRate * m_maxTime);
-	m_buffer.resize(m_maxLength);
+	m_buffer = std::make_unique<sample_t[]>(m_maxLength);
 }
 
 

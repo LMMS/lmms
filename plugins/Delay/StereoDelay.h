@@ -25,7 +25,7 @@
 #ifndef STEREODELAY_H
 #define STEREODELAY_H
 
-#include <vector>
+#include <memory>
 
 #include "LmmsTypes.h"
 
@@ -55,7 +55,7 @@ public:
 	void setSampleRate(sample_rate_t sampleRate);
 
 private:
-	std::vector<SampleFrame> m_buffer;
+	std::unique_ptr<SampleFrame[]> m_buffer;
 	int m_maxLength;
 	float m_length;
 	int m_writeIndex = 0;

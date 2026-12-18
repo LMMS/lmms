@@ -55,7 +55,7 @@ void StereoDelay::tick( SampleFrame& frame )
 void StereoDelay::setSampleRate(sample_rate_t sampleRate)
 {
 	m_maxLength = static_cast<sample_rate_t>(sampleRate * m_maxTime);
-	m_buffer.resize(m_maxLength);
+	m_buffer = std::make_unique<SampleFrame[]>(m_maxLength);
 }
 
 
