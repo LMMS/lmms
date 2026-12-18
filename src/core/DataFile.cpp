@@ -31,7 +31,6 @@
 #include <map>
 
 #include <QDebug>
-#include <QDomNodeList>
 #include <QFile>
 #include <QFileInfo>
 #include <QDir>
