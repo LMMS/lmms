@@ -478,7 +478,7 @@ void MidiClip::loadSettings( const QDomElement & _this )
 
 	if (_this.hasAttribute("color"))
 	{
-		setColor(QColor{_this.attribute("color")});
+		setColor(Clip::colorFromSavedValue(_this.attribute("color")));
 	}
 
 	if( _this.attribute( "pos" ).toInt() >= 0 )

@@ -86,18 +86,15 @@ void PatternClip::loadSettings(const QDomElement& element)
 		toggleMute();
 	}
 	
-	if (element.hasAttribute("color"))
+	// "usestyle", present and non-zero, meant "ignore any custom color and
+	// use the track's default style"; it is never written by current code.
+	// The saved color's own format (see Clip::colorFromSavedValue) tells us
+	// how to parse it -- "usestyle" being absent is not a reliable sign that
+	// the file is new enough to use the hex format.
+	if (element.hasAttribute("color")
+		&& (!element.hasAttribute("usestyle") || element.attribute("usestyle").toUInt() == 0))
 	{
-		if (!element.hasAttribute("usestyle"))
-		{
-			// for colors saved in 1.3-onwards
-			setColor(QColor{element.attribute("color")});
-		}
-		else if (element.attribute("usestyle").toUInt() == 0)
-		{
-			// for colors saved before 1.3
-			setColor(QColor{element.attribute("color").toUInt()});
-		}
+		setColor(Clip::colorFromSavedValue(element.attribute("color")));
 	}
 }
 

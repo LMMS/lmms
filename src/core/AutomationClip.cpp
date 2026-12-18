@@ -845,7 +845,7 @@ void AutomationClip::loadSettings( const QDomElement & _this )
 	
 	if (_this.hasAttribute("color"))
 	{
-		setColor(QColor{_this.attribute("color")});
+		setColor(Clip::colorFromSavedValue(_this.attribute("color")));
 	}
 
 	int len = _this.attribute( "len" ).toInt();

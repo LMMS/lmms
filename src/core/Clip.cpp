@@ -175,4 +175,11 @@ void Clip::setColor(const std::optional<QColor>& color)
 	emit colorChanged();
 }
 
+QColor Clip::colorFromSavedValue(const QString& value)
+{
+	bool isLegacyInteger = false;
+	const auto rgb = value.toUInt(&isLegacyInteger);
+	return isLegacyInteger ? QColor{rgb} : QColor{value};
+}
+
 } // namespace lmms

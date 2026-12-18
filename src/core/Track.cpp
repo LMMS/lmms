@@ -36,6 +36,7 @@
 
 #include "AutomationClip.h"
 #include "AutomationTrack.h"
+#include "Clip.h"
 #include "ConfigManager.h"
 #include "Engine.h"
 #include "InstrumentTrack.h"
@@ -208,7 +209,7 @@ void Track::loadTrack(const QDomElement& element, bool presetMode)
 
 	if (element.hasAttribute("color"))
 	{
-		setColor(QColor{element.attribute("color")});
+		setColor(Clip::colorFromSavedValue(element.attribute("color")));
 	}
 
 	if (presetMode)

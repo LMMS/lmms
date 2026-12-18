@@ -115,6 +115,16 @@ public:
 	auto color() const -> const std::optional<QColor>& { return m_color; }
 	void setColor(const std::optional<QColor>& color);
 
+	//! @brief Builds a QColor from a saved "color" attribute value.
+	//!
+	//! Before LMMS 1.3, a clip's or track's color was saved as the raw
+	//! QRgb integer behind QColor (e.g. "4294901760"); from 1.3 onward it
+	//! is saved via QColor::name(), which always starts with '#' (e.g.
+	//! "#ff0000") and never produces a pure-digit string. A value made
+	//! entirely of ASCII digits is therefore the legacy integer form;
+	//! anything else goes through the QColor(QString) constructor.
+	static QColor colorFromSavedValue(const QString& value);
+
 	//! @brief Move this Clip's position in time
 	//!
 	//! If the clip has moved, update its position. We also add a journal entry for undo and update the display.
