@@ -160,6 +160,16 @@ private:
 	void findProblematicLadspaPlugins();
 	void upgrade_noHiddenAutomationTracks();
 
+	//! @brief Causes `<track>`s without a name attribute containing a named `<patterntrack>` to inherit that name
+	//!
+	//! Older versions of LMMS didn't name the track itself, but instead
+	//! used the assigned pattern's name. Without this upgrade routine,
+	//! loading projects saved in these old versions results in empty
+	//! pattern track names.
+	//!
+	//! @note Must be run after @ref DataFile::upgrade_bbTcoRename()
+	void upgrade_patternTrackInheritName();
+
 	// List of all upgrade methods
 	static const std::vector<UpgradeMethod> UPGRADE_METHODS;
 	// List of ProjectVersions for the legacyFileVersion method

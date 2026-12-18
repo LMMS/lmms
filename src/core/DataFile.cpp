@@ -26,6 +26,7 @@
 
 #include "DataFile.h"
 
+#include <array>
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -87,7 +88,8 @@ const std::vector<DataFile::UpgradeMethod> DataFile::UPGRADE_METHODS = {
 	&DataFile::upgrade_loopsRename      ,   &DataFile::upgrade_noteTypes,
 	&DataFile::upgrade_fixCMTDelays     ,   &DataFile::upgrade_fixBassLoopsTypo,
 	&DataFile::findProblematicLadspaPlugins,
-	&DataFile::upgrade_noHiddenAutomationTracks
+	&DataFile::upgrade_noHiddenAutomationTracks,
+	&DataFile::upgrade_patternTrackInheritName,
 };
 
 // Vector of all versions that have upgrade routines.
@@ -996,7 +998,7 @@ void DataFile::upgrade_0_4_0_20080622()
 	{
 		QDomElement el = list.item( i ).toElement();
 		QString s = el.attribute( "name" );
-		s.replace(QRegularExpression("^Beat/Baseline "), "Beat/Bassline");
+		s.replace(QRegularExpression("^Beat/Baseline "), "Beat/Bassline ");
 		el.setAttribute( "name", s );
 	}
 }
@@ -1630,6 +1632,29 @@ void DataFile::upgrade_1_3_0()
 			}
 		}
 	}
+
+	// Prior to v1.3, colors were stored as a raw integer. These must be
+	// upgraded to hex values
+	std::array colorfulThings{
+		elementsByTagName("track"),
+		elementsByTagName("mixerchannel"),
+		elementsByTagName("automationclip"), elementsByTagName("automationpattern"), // old <automationclip>
+		elementsByTagName("patternclip"), elementsByTagName("bbtco"), // old <patternclip>
+		elementsByTagName("sampleclip"), elementsByTagName("sampletco"), // old <sampleclip>
+		elementsByTagName("midiclip"), elementsByTagName("pattern") // old <midiclip>
+	};
+	for (auto &t : colorfulThings) for (auto i = 0; i < t.length(); ++i)
+	{
+		auto el = t.item(i).toElement();
+		if (!el.hasAttribute("color")) continue;
+		const auto s = el.attribute("color");
+		if (QColor{s}.isValid()) continue; // TODO Qt 6.4: Use QColor::isValidColorName()
+		bool ok;
+		if (auto i = s.toUInt(&ok); ok)
+		{
+			if (auto c = QColor{i}; c.isValid()) { el.setAttribute("color", c.name()); }
+		}
+	}
 }
 
 void DataFile::upgrade_noHiddenAutomationTracks()
@@ -2055,6 +2080,21 @@ void DataFile::upgrade_fixBassLoopsTypo()
 	};
 
 	mapSrcAttributeInElementsWithResources(replacementMap);
+}
+
+void DataFile::upgrade_patternTrackInheritName()
+{
+	auto tracks = elementsByTagName("track");
+	for (auto i = 0; i < tracks.length(); ++i)
+	{
+		auto track = tracks.item(i).toElement();
+		if (!track.attribute("name", "").isEmpty()) continue;
+		auto ptracks = track.elementsByTagName("patterntrack");
+		if (ptracks.isEmpty()) continue;
+		auto ptrack = ptracks.item(0).toElement();
+		if (!ptrack.hasAttribute("name")) continue;
+		track.setAttribute("name", ptrack.attribute("name"));
+	}
 }
 
 void DataFile::upgrade()
