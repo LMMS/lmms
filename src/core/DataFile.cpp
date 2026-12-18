@@ -31,6 +31,7 @@
 #include <map>
 
 #include <QDebug>
+#include <QDomNodeList>
 #include <QFile>
 #include <QFileInfo>
 #include <QDir>
@@ -87,7 +88,8 @@ const std::vector<DataFile::UpgradeMethod> DataFile::UPGRADE_METHODS = {
 	&DataFile::upgrade_loopsRename      ,   &DataFile::upgrade_noteTypes,
 	&DataFile::upgrade_fixCMTDelays     ,   &DataFile::upgrade_fixBassLoopsTypo,
 	&DataFile::findProblematicLadspaPlugins,
-	&DataFile::upgrade_noHiddenAutomationTracks
+	&DataFile::upgrade_noHiddenAutomationTracks,
+	&DataFile::upgrade_PatternTrackInheritName,
 };
 
 // Vector of all versions that have upgrade routines.
@@ -2055,6 +2057,21 @@ void DataFile::upgrade_fixBassLoopsTypo()
 	};
 
 	mapSrcAttributeInElementsWithResources(replacementMap);
+}
+
+void DataFile::upgrade_PatternTrackInheritName()
+{
+	auto tracks = elementsByTagName("track");
+	for (auto i = 0; i < tracks.length(); ++i)
+	{
+		auto track = tracks.item(i).toElement();
+		if (!track.attribute("name", "").isEmpty()) continue;
+		auto ptracks = track.elementsByTagName("patterntrack");
+		if (ptracks.isEmpty()) continue;
+		auto ptrack = ptracks.item(0).toElement();
+		if (!ptrack.hasAttribute("name")) continue;
+		track.setAttribute("name", ptrack.attribute("name"));
+	}
 }
 
 void DataFile::upgrade()
