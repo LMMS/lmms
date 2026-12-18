@@ -998,7 +998,7 @@ void DataFile::upgrade_0_4_0_20080622()
 	{
 		QDomElement el = list.item( i ).toElement();
 		QString s = el.attribute( "name" );
-		s.replace(QRegularExpression("^Beat/Baseline "), "Beat/Bassline");
+		s.replace(QRegularExpression("^Beat/Baseline "), "Beat/Bassline ");
 		el.setAttribute( "name", s );
 	}
 }
