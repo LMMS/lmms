@@ -823,10 +823,12 @@ include(CompileCache)
 ADD_SUBDIRECTORY(cmake)
 ADD_SUBDIRECTORY(src)
 ADD_SUBDIRECTORY(plugins)
+ADD_SUBDIRECTORY(data)
+
+include(CTest)
 IF(BUILD_TESTING)
 	ADD_SUBDIRECTORY(tests)
 ENDIF()
-ADD_SUBDIRECTORY(data)
 
 # install tasks
 ADD_SUBDIRECTORY(cmake/install)
