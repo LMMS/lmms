@@ -30,30 +30,12 @@ namespace lmms
 {
 
 
-StereoDelay::StereoDelay( int maxTime, int sampleRate )
+StereoDelay::StereoDelay(int maxTime, sample_rate_t sampleRate)
+	: m_maxTime{static_cast<float>(maxTime)}
 {
-	m_buffer = 0;
-	m_maxTime = static_cast<float>(maxTime);
-	m_maxLength = maxTime * sampleRate;
-	m_length = static_cast<float>(m_maxLength);
-
-	m_writeIndex = 0;
-	m_feedback = 0.0f;
-	setSampleRate( sampleRate );
+	setSampleRate(sampleRate);
+	m_length = static_cast<float>(m_maxLength); // m_maxLength set by setSampleRate()
 }
-
-
-
-
-StereoDelay::~StereoDelay()
-{
-	if( m_buffer )
-	{
-		delete[] m_buffer;
-	}
-}
-
-
 
 
 void StereoDelay::tick( SampleFrame& frame )
@@ -70,24 +52,10 @@ void StereoDelay::tick( SampleFrame& frame )
 }
 
 
-
-
-
-
-void StereoDelay::setSampleRate( int sampleRate )
+void StereoDelay::setSampleRate(sample_rate_t sampleRate)
 {
-	if( m_buffer )
-	{
-		delete[] m_buffer;
-	}
-
-	int bufferSize = ( int )( sampleRate * m_maxTime );
-	m_buffer = new SampleFrame[bufferSize];
-	for( int i = 0 ; i < bufferSize ; i++)
-	{
-		m_buffer[i][0] = 0.0;
-		m_buffer[i][1] = 0.0;
-	}
+	m_maxLength = static_cast<sample_rate_t>(sampleRate * m_maxTime);
+	m_buffer = std::make_unique<SampleFrame[]>(m_maxLength);
 }
 
 
