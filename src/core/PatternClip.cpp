@@ -88,16 +88,10 @@ void PatternClip::loadSettings(const QDomElement& element)
 	
 	if (element.hasAttribute("color"))
 	{
-		if (!element.hasAttribute("usestyle"))
-		{
-			// for colors saved in 1.3-onwards
-			setColor(QColor{element.attribute("color")});
-		}
-		else if (element.attribute("usestyle").toUInt() == 0)
-		{
-			// for colors saved before 1.3
-			setColor(QColor{element.attribute("color").toUInt()});
-		}
+		bool ok;
+		const auto s = element.attribute("color");
+		if (auto c = QColor{s}; c.isValid()) setColor(c);
+		else if (auto i = s.toUInt(&ok); ok) setColor(i); // For colors saved before v1.3
 	}
 }
 
