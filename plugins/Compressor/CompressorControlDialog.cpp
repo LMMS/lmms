@@ -38,6 +38,7 @@
 #include "Knob.h"
 #include "MainWindow.h"
 #include "PixmapButton.h"
+#include "Scrolling.h"
 
 namespace lmms::gui
 {
@@ -645,9 +646,11 @@ void CompressorControlDialog::resizeEvent(QResizeEvent *event)
 
 void CompressorControlDialog::wheelEvent(QWheelEvent * event)
 {
-	if (event->angleDelta().y() == 0) { return; }
+	const int steps = Scrolling::get();
+	if (steps == 0) { return; }
+
 	const float temp = m_dbRange;
-	const float dbRangeNew = m_dbRange - copysignf(COMP_GRID_SPACING, event->angleDelta().y());
+	const float dbRangeNew = m_dbRange - steps * COMP_GRID_SPACING;
 	m_dbRange = round(qBound(COMP_GRID_SPACING, dbRangeNew, COMP_GRID_MAX) / COMP_GRID_SPACING) * COMP_GRID_SPACING;
 
 	// Only reset view if the scolling had an effect
@@ -657,6 +660,7 @@ void CompressorControlDialog::wheelEvent(QWheelEvent * event)
 		m_controls->m_effect->m_redrawKnee = true;
 		m_controls->m_effect->m_redrawThreshold = true;
 	}
+	event->accept();
 }
 
 

@@ -41,6 +41,7 @@
 #include "MidiClip.h"
 #include "PianoRoll.h"
 #include "RenameDialog.h"
+#include "Scrolling.h"
 #include "SongEditor.h"
 #include "TrackContainerView.h"
 #include "TrackView.h"
@@ -502,15 +503,18 @@ void MidiClipView::wheelEvent(QWheelEvent * we)
 			return;
 		}
 
-		if (we->angleDelta().y() == 0)
+		// Increment the volume by 5 for every scroll wheel step
+		int volumeIncrement = Scrolling::get(5, Scrolling::Flag::DisableNatural);
+
+		if (volumeIncrement == 0)
 		{
 			we->accept();
 			return;
 		}
 
 		Note * n = m_clip->noteAtStep( step );
-		const int direction = (we->angleDelta().y() > 0 ? 1 : -1) * (we->inverted() ? -1 : 1);
-		if(!n && direction > 0)
+
+		if(!n && volumeIncrement > 0)
 		{
 			n = m_clip->addStepNote( step );
 			n->setVolume( 0 );
@@ -518,19 +522,13 @@ void MidiClipView::wheelEvent(QWheelEvent * we)
 		if( n != nullptr )
 		{
 			int vol = n->getVolume();
-			if(direction > 0)
-			{
-				n->setVolume( qMin( 100, vol + 5 ) );
-			}
-			else
-			{
-				n->setVolume( qMax( 0, vol - 5 ) );
-			}
+			n->setVolume(qBound(0, vol + volumeIncrement, 100));
 
 			Engine::getSong()->setModified();
 			update();
 			m_clip->updatePatternTrack();
 		}
+		// Accept the event so it doesn't get passed on to the editor window
 		we->accept();
 	}
 	else

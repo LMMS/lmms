@@ -54,6 +54,7 @@
 #include "Oscilloscope.h"
 #include "PianoRoll.h"
 #include "PositionLine.h"
+#include "Scrolling.h"
 #include "SubWindow.h"
 #include "TextFloat.h"
 #include "TimeDisplayWidget.h"
@@ -530,15 +531,15 @@ void SongEditor::keyPressEvent( QKeyEvent * ke )
 
 
 
-void SongEditor::adjustLeftRightScoll(int value)
-{
-	m_leftRightScroll->setValue(m_leftRightScroll->value()
-						- value * DEFAULT_PIXELS_PER_BAR / pixelsPerBar());
-}
-
 
 void SongEditor::wheelEvent( QWheelEvent * we )
 {
+	// This function is called directly from TrackContainerView::scrollArea::wheelEvent(),
+	// which is our child widget and the one to recieve the QWheelEvent first before us.
+	// It calls us manually first, to check if we want to use the vertical scroll for something else.
+	// Accept the event if you DON'T want the scroll area to move vertically.
+	we->ignore();
+
 	const auto posX = we->position().toPoint().x();
 	if ((we->modifiers() & Qt::ControlModifier) && (posX > trackHeadWidth()))
 	{
@@ -546,13 +547,9 @@ void SongEditor::wheelEvent( QWheelEvent * we )
 		// tick based on the mouse x-position where the scroll wheel was used
 		int tick = x / pixelsPerBar() * TimePos::ticksPerBar();
 
-		// move zoom slider (pixelsPerBar will change automatically)
-		int step = we->modifiers() & Qt::ShiftModifier ? 1 : 5;
-		// when Alt is pressed, wheelEvent returns delta for x coordinate (mimics horizontal mouse wheel)
-		const int delta = we->angleDelta().y() + we->angleDelta().x();
-		if (delta == 0) { return; }
-		int direction = delta > 0 ? 1 : -1;
-		m_zoomingModel->incValue(step * direction);
+		// Holding shift will zoom slower
+		float stepSize = we->modifiers() & Qt::ShiftModifier ? 1 : 5;
+		m_zoomingModel->incValue(Scrolling::get(stepSize));
 
 		// scroll to zooming around cursor's tick
 		int newTick = static_cast<int>(x / pixelsPerBar() * TimePos::ticksPerBar());
@@ -562,23 +559,20 @@ void SongEditor::wheelEvent( QWheelEvent * we )
 		m_timeLine->setPixelsPerBar(pixelsPerBar());
 		// and make sure, all Clip's are resized and relocated
 		realignTracks();
-	}
 
-	// FIXME: Reconsider if determining orientation is necessary in Qt6.
-	else if (std::abs(we->angleDelta().x()) > std::abs(we->angleDelta().y())) // scrolling is horizontal
-	{
-		adjustLeftRightScoll(we->angleDelta().x());
-	}
-	else if (we->modifiers() & Qt::ShiftModifier)
-	{
-		adjustLeftRightScoll(we->angleDelta().y());
+		we->accept();
 	}
 	else
 	{
-		we->ignore();
-		return;
+		const float ticksPerPixel = TimePos::ticksPerBar() / pixelsPerBar();
+		const float ticksPerWheelStep = Scrolling::PIXELS_PER_WHEEL_STEP * ticksPerPixel;
+		const int ticks = Scrolling::get(ticksPerWheelStep, Scrolling::Flag::Horizontal|Scrolling::Flag::HorizontalMods);
+		m_leftRightScroll->setValue(m_leftRightScroll->value() - ticks);
+
+		// If a horizontal modifier is pressed, don't pass the event onto the poor QScrollArea.
+		// It's maybe not aware of our X/Y swap logic...
+		if (Scrolling::maybeHorizontal()) { we->accept(); }
 	}
-	we->accept();
 }
 
 

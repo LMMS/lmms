@@ -135,6 +135,9 @@ protected:
 	//! After resizing we need to adjust range of scrollbar for not allowing to scroll too far to the right.
 	void resizeEvent(QResizeEvent*) override;
 
+	//! @brief Forward scrolling to scrollbar
+	void wheelEvent(QWheelEvent*) override;
+
 
 private:
 	//! @brief Get the key from the mouse position in the piano display
