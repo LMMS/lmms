@@ -1726,7 +1726,7 @@ void DataFile::upgrade_noHiddenClipNames()
 
 void DataFile::upgrade_automationNodes()
 {
-	QDomNodeList autoPatterns = elementsByTagName("automationpattern");
+	QDomNodeList autoPatterns = elementsByTagName("automationclip");
 
 	// Go through all automation patterns
 	for (int i = 0; i < autoPatterns.size(); ++i)
