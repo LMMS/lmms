@@ -176,7 +176,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 	auto makeScroll = [](QWidget* parent) -> QScrollArea*
 	{
 		auto ret = new QScrollArea(parent);
-		ret->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+		ret->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 		ret->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 		return ret;
 	};
