@@ -59,7 +59,7 @@ constexpr int BYTES_PER_FRAME = sizeof(SampleFrame);
 
 constexpr float OUTPUT_SAMPLE_MULTIPLIER = 32767.0f;
 
-constexpr auto SUPPORTED_SAMPLERATES = std::array{44100, 48000, 88200, 96000, 192000};
+constexpr auto SUPPORTED_SAMPLERATES = std::array{44100, 48000, 88200, 96000, 176400, 192000};
 constexpr auto SUPPORTED_BITRATES = std::array{64, 128, 160, 192, 256, 320};
 
 class LMMS_EXPORT AudioEngine : public QObject
@@ -211,20 +211,8 @@ public:
 		m_masterGain = mo;
 	}
 
-
-	static inline sample_t clip(const sample_t s)
-	{
-		if (s > 1.0f)
-		{
-			return 1.0f;
-		}
-		else if (s < -1.0f)
-		{
-			return -1.0f;
-		}
-		return s;
-	}
-
+	/// @brief Hard-clips a sample's amplitude to within [-1.0, +1.0]
+	static constexpr sample_t clip(sample_t s) { return std::clamp(s, sample_t{-1}, sample_t{+1}); }
 
 	bool criticalXRuns() const;
 
@@ -361,7 +349,6 @@ private:
 	void renderStageInstruments();
 	void renderStageEffects();
 	void renderStageMix();
-
 
 	void swapBuffers();
 

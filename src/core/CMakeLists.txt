@@ -45,6 +45,7 @@ set(LMMS_SRCS
 	core/MicroTimer.cpp
 	core/Microtuner.cpp
 	core/MixHelpers.cpp
+	core/MixerChannelLcdModel.cpp
 	core/Model.cpp
 	core/ModelVisitor.cpp
 	core/Note.cpp
@@ -73,6 +74,7 @@ set(LMMS_SRCS
 	core/SampleDecoder.cpp
 	core/SamplePlayHandle.cpp
 	core/SampleRecordHandle.cpp
+	core/SampleThumbnailCache.cpp
 	core/Scale.cpp
 	core/LmmsSemaphore.cpp
 	core/SerializingObject.cpp

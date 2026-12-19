@@ -236,8 +236,7 @@ void FloatModelEditorBase::mouseMoveEvent(QMouseEvent * me)
 	const auto pos = position(me);
 	if (m_interaction == InteractionType::MouseDrag && pos != m_lastMousePos)
 	{
-		// knob position is changed depending on last mouse position
-		setPosition(pos - m_lastMousePos);
+		setPosition(pos);
 		emit sliderMoved(model()->value());
 		// original position for next time is current position
 		m_lastMousePos = pos;
@@ -328,7 +327,7 @@ void FloatModelEditorBase::wheelEvent(QWheelEvent * we)
 
 	we->accept();
 	const int deltaY = we->angleDelta().y();
-	float direction = deltaY > 0 ? 1 : -1;
+	float direction = deltaY > 0 ? 1 : deltaY < 0 ? -1 : 0;
 
 	auto * m = model();
 	const float step = m->step<float>();
@@ -369,6 +368,8 @@ void FloatModelEditorBase::wheelEvent(QWheelEvent * we)
 		}
 	}
 
+	if (direction == 0) { return; }
+
 	// Handle "natural" scrolling, which is common on trackpads and touch devices
 	if (we->inverted()) {
 		direction = -direction;
@@ -391,7 +392,8 @@ void FloatModelEditorBase::wheelEvent(QWheelEvent * we)
 
 void FloatModelEditorBase::setPosition(const QPoint & p)
 {
-	const float valueOffset = getValue(p) + m_leftOver;
+	// knob position is changed depending on last mouse position
+	const float valueOffset = getValue(p - m_lastMousePos) + m_leftOver;
 	const float currentValue = model()->value();
 	const float scaledValueOffset = currentValue - model()->scaledValue(model()->inverseScaledValue(currentValue) - valueOffset);
 	const auto step = model()->step<float>();

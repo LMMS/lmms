@@ -29,6 +29,7 @@
 
 #include "PatternStore.h"
 #include "PathUtil.h"
+#include "SampleCache.h"
 #include "SampleClipView.h"
 #include "SampleTrack.h"
 #include "Song.h"
@@ -75,13 +76,16 @@ SampleClip::SampleClip(Track* track)
 
 SampleClip::SampleClip(const SampleClip& orig) :
 	Clip(orig),
-	m_sample(std::move(orig.m_sample)),
+	m_sample(orig.m_sample),
+	m_sampleThumbnailCache(orig.m_sampleThumbnailCache),
 	m_isPlaying(orig.m_isPlaying),
 	m_startFrameOffset(orig.m_startFrameOffset)
 {
 	saveJournallingState( false );
 	setSampleFile( "" );
 	restoreJournallingState();
+
+	if (orig.m_nameSet) { setName(orig.getName()); }
 
 	// we need to receive bpm-change-events, because then we have to
 	// change length of this Clip
@@ -140,32 +144,58 @@ bool SampleClip::hasSampleFileLoaded(const QString & filename) const
 
 void SampleClip::setSampleBuffer(std::shared_ptr<const SampleBuffer> sb)
 {
+	if (!sb) { return; }
+
 	{
 		const auto guard = Engine::audioEngine()->requestChangesGuard();
 		m_sample = Sample(std::move(sb));
+		m_sampleThumbnailCache = std::make_shared<const SampleThumbnailCache>(m_sample.buffer());
 	}
+
 	updateLength();
-
 	emit sampleChanged();
-
 	Engine::getSong()->setModified();
+}
+
+QString SampleClip::getName() const
+{
+	return m_name;
+}
+
+const QString& SampleClip::getNameRef() const
+{
+	return m_name;
 }
 
 void SampleClip::setSampleFile(const QString& sf)
 {
-	// Remove any prior offset in the clip
-	setStartTimeOffset(0);
-	if (!sf.isEmpty())
-	{
-		m_sample = Sample(SampleBuffer::fromFile(sf));
-		updateLength();
-	}
-	else
+	if (sf.isEmpty())
 	{
 		// If there is no sample, make the clip a bar long
 		float nom = Engine::getSong()->getTimeSigModel().getNumerator();
 		float den = Engine::getSong()->getTimeSigModel().getDenominator();
 		changeLength(DefaultTicksPerBar * (nom / den));
+	}
+	else
+	{
+		const auto path = PathUtil::stringToPath(sf);
+
+		// TODO: Return an error value back to the caller (via std::expected or our own polyfill)
+		auto buffer = SampleCache::instance().fetchBuffer(path);
+		if (!buffer) { return; }
+
+		// TODO: Return an error value back to the caller (via std::expected or our own polyfill)
+		auto thumbnailCache = SampleCache::instance().fetchThumbnailCache(path);
+		if (!thumbnailCache) { return; }
+
+		// Keep the trim of a manually resized clip
+		if (getAutoResize()) { setStartTimeOffset(0); }
+
+		m_sample = Sample{std::move(buffer)};
+		m_sampleThumbnailCache = std::move(thumbnailCache);
+		updateLength();
+
+		fileChanged(m_sample.sampleFile());
 	}
 
 	emit sampleChanged();
@@ -309,6 +339,11 @@ void SampleClip::saveSettings( QDomDocument & _doc, QDomElement & _this )
 		_this.setAttribute("reversed", "true");
 	}
 	// TODO: start- and end-frame
+
+	if (m_nameSet) // Only if it's changed from the filename
+	{
+		_this.setAttribute("name", m_name);
+	}
 }
 
 
@@ -334,14 +369,26 @@ void SampleClip::loadSettings( const QDomElement & _this )
 	{
 		auto sampleRate = _this.hasAttribute("sample_rate") ? _this.attribute("sample_rate").toInt() :
 			Engine::audioEngine()->outputSampleRate();
-
-		auto buffer = SampleBuffer::fromBase64(_this.attribute("data"), sampleRate);
-		m_sample = Sample(std::move(buffer));
+		setSampleBuffer(SampleBuffer::fromBase64(_this.attribute("data"), sampleRate));
 	}
+
 	changeLength( _this.attribute( "len" ).toInt() );
 	setMuted( _this.attribute( "muted" ).toInt() );
 	setStartTimeOffset( _this.attribute( "off" ).toInt() );
-	setAutoResize(_this.attribute("autoresize", "1").toInt());
+
+	/* Check if the clip has a user-defined length/offset to determine if we CAN enable autoresize.
+	 *
+	 * Fixes this bug:
+	 * setAutoResize(true) does NOT immediatly change the length of the clip. If updateLength() is called later,
+	 * like during a tempo change, the clip length will reset then. This happens on old projects that have no autoresize
+	 * value, or projects that have been saved with an incorrect autoresize=1.
+	 *
+	 * TODO correct bug fix:
+	 * Perform length check in getAutoResize() instead, and have setAutoResize() actually change the clip length.
+	 * Though, this opens a can of compatibility worms when it comes to the Pattern editor...
+	 */
+	bool hasDefaultLength = startTimeOffset() == 0 && length() == sampleLength();
+	setAutoResize(hasDefaultLength ? _this.attribute("autoresize", "1").toInt() : false);
 
 	if (_this.hasAttribute("color"))
 	{
@@ -353,6 +400,11 @@ void SampleClip::loadSettings( const QDomElement & _this )
 		m_sample.setReversed(true);
 		emit wasReversed(); // tell SampleClipView to update the view
 	}
+
+	if (_this.hasAttribute("name"))
+	{
+		setName(_this.attribute("name"));
+	}
 }
 
 
@@ -361,6 +413,33 @@ void SampleClip::loadSettings( const QDomElement & _this )
 gui::ClipView * SampleClip::createView( gui::TrackView * _tv )
 {
 	return new gui::SampleClipView( this, _tv );
+}
+
+
+
+void SampleClip::resetName()
+{
+	m_name = m_origName;
+	m_nameSet = false;
+}
+
+
+void SampleClip::setName(const QString& name)
+{
+	m_name = name;
+	m_nameSet = true;
+}
+
+
+
+void SampleClip::fileChanged(const QString& fileName)
+{
+	m_origName = PathUtil::cleanName(fileName);
+	if (!m_nameSet)
+	{
+		// If file changed but name already modified, keep old name. (Prefer user-set over filename)
+		m_name = m_origName;
+	}
 }
 
 
