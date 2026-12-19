@@ -189,11 +189,11 @@ jobs:
           - arch: x86_64
             os: macos-15-intel
             xcode: "16.4"
-            macosx_deployment_target: 10.15
+            macosx_deployment_target: 14.4
           - arch: arm64
             os: macos-15
             xcode: "16.4"
-            macosx_deployment_target: 11.0
+            macosx_deployment_target: 14.4
     name: macos-${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
     env:

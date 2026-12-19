@@ -12,8 +12,11 @@ IF(POLICY CMP0225)
 ENDIF()
 
 # These variables are not meant to be used normally, except packaging
-SET(REMOTE_VST_PLUGIN_FILEPATH_32 "32/RemoteVstPlugin32" CACHE STRING "Relative file path to RemoteVstPlugin32")
-SET(REMOTE_VST_PLUGIN_FILEPATH_64 "RemoteVstPlugin64" CACHE STRING "Relative file path to RemoteVstPlugin64")
+IF(LMMS_BUILD_APPLE)
+	SET(REMOTE_VST_PLUGIN_SUFFIX ".exe")
+ENDIF()
+SET(REMOTE_VST_PLUGIN_FILEPATH_32 "32/RemoteVstPlugin32${REMOTE_VST_PLUGIN_SUFFIX}" CACHE STRING "Relative file path to RemoteVstPlugin32")
+SET(REMOTE_VST_PLUGIN_FILEPATH_64 "RemoteVstPlugin64${REMOTE_VST_PLUGIN_SUFFIX}" CACHE STRING "Relative file path to RemoteVstPlugin64")
 IF(LMMS_BUILD_LINUX)
 	SET(NATIVE_LINUX_REMOTE_VST_PLUGIN_FILEPATH_64 "NativeLinuxRemoteVstPlugin64"
 		CACHE STRING "Relative file path to NativeLinuxRemoteVstPlugin64")

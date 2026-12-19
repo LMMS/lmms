@@ -38,6 +38,9 @@ namespace lmms
 RemotePluginBase::RemotePluginBase(shmFifo * _in, shmFifo * _out) :
 	m_in(_in),
 	m_out(_out)
+#ifdef SHM_SEMAPHORES
+	, m_doorbell(std::make_unique<ProcessDoorbell>())
+#endif
 #else
 RemotePluginBase::RemotePluginBase() :
 	m_socket(-1),
@@ -47,6 +50,10 @@ RemotePluginBase::RemotePluginBase() :
 	// make sure, we're using common ways to print/scan
 	// floats to/from strings (',' vs. '.' for decimal point etc.)
 	setlocale(LC_NUMERIC, "C");
+#ifdef SHM_SEMAPHORES
+	m_in->setDoorbell(m_doorbell.get());
+	m_out->setDoorbell(m_doorbell.get());
+#endif
 #ifndef SYNC_WITH_SHM_FIFO
 	pthread_mutex_init(&m_receiveMutex, nullptr);
 	pthread_mutex_init(&m_sendMutex, nullptr);

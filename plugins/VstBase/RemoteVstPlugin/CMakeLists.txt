@@ -33,6 +33,22 @@ include(ErrorFlags)
 # Import of windows.h breaks min()/max()
 add_definitions(-DNOMINMAX)
 
+if(LMMS_WINE_MACOS)
+	# LMMS is configured for macOS, so this Windows build needs its own lmmsconfig.h
+	set(LMMS_BUILD_WIN32 TRUE)
+	if(BITNESS EQUAL 64)
+		set(LMMS_BUILD_WIN64 TRUE)
+		set(LMMS_HOST_X86_64 TRUE)
+	else()
+		set(LMMS_HOST_X86 TRUE)
+	endif()
+	set(LMMS_HAVE_PTHREAD_H TRUE)
+	set(LMMS_HAVE_UNISTD_H TRUE)
+	configure_file("${LMMS_SOURCE_DIR}/src/lmmsconfig.h.in" "${CMAKE_CURRENT_BINARY_DIR}/lmmsconfig.h")
+	include_directories(BEFORE "${CMAKE_CURRENT_BINARY_DIR}")
+	add_compile_definitions(LMMS_WINE_MACOS)
+endif()
+
 ADD_SUBDIRECTORY("${LMMS_SOURCE_DIR}/src/common" common)
 
 if(NOT IS_WIN)
@@ -78,6 +94,12 @@ if(MSVC)
 	target_link_options(${EXE_NAME} PRIVATE "/DYNAMICBASE:NO")
 elseif(IS_MINGW)
 	target_link_options(${EXE_NAME} PRIVATE "-Wl,--disable-dynamicbase")
+endif()
+
+# MinGW runtime DLLs aren't copied next to the binary on macOS
+if(LMMS_WINE_MACOS)
+	target_link_options(${EXE_NAME} PRIVATE "-static")
+	target_link_libraries(${EXE_NAME} synchronization) # WaitOnAddress()
 endif()
 
 if(IS_MINGW)

@@ -41,6 +41,7 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
+#include <QStandardPaths>
 #include <QUuid>
 
 #ifndef SYNC_WITH_SHM_FIFO
@@ -72,6 +73,34 @@ HANDLE getRemotePluginJob()
 
 #endif // LMMS_BUILD_WIN32
 
+#ifdef LMMS_BUILD_APPLE
+
+namespace {
+
+auto wineExecutable() -> QString
+{
+	if (auto wine = qEnvironmentVariable("LMMS_WINE"); !wine.isEmpty()) { return wine; }
+
+	auto wine = QStandardPaths::findExecutable("wine");
+	if (wine.isEmpty())
+	{
+		// macOS apps don't get the shell's PATH
+		wine = QStandardPaths::findExecutable("wine", {
+			"/opt/homebrew/bin",
+			"/usr/local/bin",
+			"/opt/local/bin",
+			"/Applications/Wine Stable.app/Contents/Resources/wine/bin",
+			"/Applications/Wine Devel.app/Contents/Resources/wine/bin",
+			"/Applications/Wine Staging.app/Contents/Resources/wine/bin",
+		});
+	}
+	return wine;
+}
+
+} // namespace
+
+#endif // LMMS_BUILD_APPLE
+
 namespace lmms
 {
 
@@ -89,6 +118,9 @@ void ProcessWatcher::run()
 {
 	auto& process = m_plugin->m_process;
 	process.start(m_plugin->m_exec, m_plugin->m_args);
+#ifdef SHM_SEMAPHORES
+	m_plugin->doorbell().remoteStarted();
+#endif
 
 #ifdef LMMS_BUILD_WIN32
 	// Add the process to our job so it is killed if we crash
@@ -113,7 +145,11 @@ void ProcessWatcher::run()
 	}
 #endif // LMMS_BUILD_WIN32
 
-	exec();
+	// A process that failed to start (e.g. a wrong LMMS_WINE) never emits finished()
+	if (process.waitForStarted(-1))
+	{
+		exec();
+	}
 	process.moveToThread(m_plugin->thread());
 	while (!m_quit && m_plugin->messagesLeft())
 	{
@@ -252,14 +288,19 @@ bool RemotePlugin::init(const QString &pluginExecutable,
 	}
 #endif
 
-	if( ! QFile( exec ).exists() )
+	const auto fail = [this]
 	{
-		qWarning( "Remote plugin '%s' not found",
-						exec.toUtf8().constData() );
 		m_failed = true;
 		invalidate();
 		unlock();
 		return failed();
+	};
+
+	if( ! QFile( exec ).exists() )
+	{
+		qWarning( "Remote plugin '%s' not found",
+						exec.toUtf8().constData() );
+		return fail();
 	}
 
 	// ensure the watcher is ready in case we're running again
@@ -276,8 +317,28 @@ bool RemotePlugin::init(const QString &pluginExecutable,
 	args << m_socketFile;
 #endif
 	args << extraArgs;
+#ifdef LMMS_BUILD_APPLE
+	if (exec.endsWith(".exe", Qt::CaseInsensitive))
+	{
+		args.prepend(exec);
+		exec = wineExecutable();
+		if (exec.isEmpty())
+		{
+			qWarning("Remote plugin '%s' needs Wine, which was not found. Set LMMS_WINE to the wine executable.",
+				args.first().toUtf8().constData());
+			return fail();
+		}
+	}
+#endif
 #ifndef DEBUG_REMOTE_PLUGIN
+#ifdef SHM_SEMAPHORES
+	// stdin and stdout are the doorbell's pipes, see ProcessDoorbell
+	m_process.setStandardInputFile(QString{"/dev/fd/%1"}.arg(doorbell().remoteInput()));
+	m_process.setStandardOutputFile(QString{"/dev/fd/%1"}.arg(doorbell().remoteOutput()));
+	m_process.setProcessChannelMode(QProcess::ForwardedErrorChannel);
+#else
 	m_process.setProcessChannelMode( QProcess::ForwardedChannels );
+#endif
 	m_process.setWorkingDirectory( QCoreApplication::applicationDirPath() );
 	m_exec = exec;
 	m_args = args;

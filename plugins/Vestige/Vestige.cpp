@@ -660,6 +660,8 @@ void VestigeInstrumentView::openPlugin()
 			<< tr("Windows VST2 files (*.dll)");
 #	endif
 	types << tr("LinuxVST files (*.so)");
+#elif defined(LMMS_BUILD_APPLE)
+	types << tr("Windows VST2 files (*.dll)");
 #endif
 
 	ofd.setNameFilters(types);
