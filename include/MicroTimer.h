@@ -1,7 +1,7 @@
 /*
  * MicroTimer.h - simple high-precision timer
  *
- * Copyright (c) 2005-2009 Tobias Doerffel <tobydox/at/users.sourceforge.net>
+ * Copyright (c) 2004-Present Tobias Junghans <tobydox/at/veyon/dot/io> et al; see doc/CONTRIBUTORS.
  *
  * This file is part of LMMS - https://lmms.io
  *

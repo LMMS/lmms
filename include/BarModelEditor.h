@@ -1,7 +1,7 @@
 /*
  * BarModelEditor.h - edit model values using a bar display
  *
- * Copyright (c) 2023-now Michael Gregorius
+ * Copyright (c) 2023-Present Michael Gregorius <michael.gregorius.git/at/arcor[dot]de> et al; see doc/CONTRIBUTORS.
  *
  * This file is part of LMMS - https://lmms.io
  *

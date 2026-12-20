@@ -1,8 +1,7 @@
 /*
- * ValueBuffer.h - a container class for passing buffers of model values around
+ * ValueBuffer.h - container class for passing buffers of model values around
  *
- * Copyright (c) 2014 Vesa Kivimäki <contact/dot/diizy/at/nbl/dot/fi>
- * Copyright (c) 2008-2014 Tobias Doerffel <tobydox/at/users.sourceforge.net>
+ * Copyright (c) 2014-Present Vesa Kivimäki <contact/dot/diizy/at/nbl/dot/fi> et al; see doc/CONTRIBUTORS.
  *
  * This file is part of LMMS - https://lmms.io
  *
