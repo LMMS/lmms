@@ -24,6 +24,7 @@
 
 #include "SharedMemory.h"
 
+#include <climits>
 #include <random>
 #include <system_error>
 #include <utility>
@@ -78,7 +79,17 @@ int retryWhileInterrupted(F&& function) noexcept(std::is_nothrow_invocable_v<F>)
 }
 
 void deleteFileDescriptor(int fd) noexcept { retryWhileInterrupted([fd]() noexcept { return close(fd); }); }
+
+#ifdef LMMS_BUILD_APPLE
+// Wine can't open POSIX shm objects. On macOS, shared memory is a temp file path.
+auto objectName(const std::string& key) -> std::string { return key; }
+auto openShmObject(const char* name, int flags, mode_t mode) noexcept -> int { return open(name, flags, mode); }
+void deleteShmObject(const char* name) noexcept { unlink(name); }
+#else
+auto objectName(const std::string& key) -> std::string { return '/' + key; }
+auto openShmObject(const char* name, int flags, mode_t mode) noexcept -> int { return shm_open(name, flags, mode); }
 void deleteShmObject(const char* name) noexcept { shm_unlink(name); }
+#endif
 
 using FileDescriptor = UniqueNullableResource<int, -1, deleteFileDescriptor>;
 using ShmObject = UniqueNullableResource<const char*, nullptr, deleteShmObject>;
@@ -89,18 +100,17 @@ class SharedMemoryImpl
 {
 public:
 	SharedMemoryImpl(const std::string& key, bool readOnly, bool isArray)
-		: m_key{'/' + key}
+		: m_key{objectName(key)}
 	{
 		const auto openFlags = readOnly ? O_RDONLY : O_RDWR;
 		const auto fd = FileDescriptor{
-			retryWhileInterrupted([&]() noexcept { return shm_open(m_key.c_str(), openFlags, 0); })
+			retryWhileInterrupted([&]() noexcept { return openShmObject(m_key.c_str(), openFlags, 0); })
 		};
-		if (!fd) { throwSystemError("SharedMemoryImpl: shm_open() failed"); }
+		if (!fd) { throwSystemError("SharedMemoryImpl: opening shared memory failed"); }
 
 		auto stat = (struct stat){};
 		if (fstat(fd.get(), &stat) == -1) { throwSystemError("SharedMemoryImpl: fstat() failed"); }
 
-		// NOTE: On macOS, this is the page size, not the size used to create the shared memory
 		m_size = stat.st_size;
 
 		const auto mappingProtection = readOnly ? PROT_READ : PROT_READ | PROT_WRITE;
@@ -115,7 +125,7 @@ public:
 	}
 
 	SharedMemoryImpl(const std::string& key, std::size_t size, bool readOnly, bool isArray)
-		: m_key{'/' + key}
+		: m_key{objectName(key)}
 		, m_size{size}
 	{
 		if (isArray)
@@ -125,9 +135,9 @@ public:
 		}
 
 		const auto fd = FileDescriptor{
-			retryWhileInterrupted([&]() noexcept { return shm_open(m_key.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600); })
+			retryWhileInterrupted([&]() noexcept { return openShmObject(m_key.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600); })
 		};
-		if (fd.get() == -1) { throwSystemError("SharedMemoryImpl: shm_open() failed"); }
+		if (fd.get() == -1) { throwSystemError("SharedMemoryImpl: opening shared memory failed"); }
 		m_object.reset(m_key.c_str());
 
 		if (retryWhileInterrupted([&]() noexcept { return ftruncate(fd.get(), m_size); }) == -1) {
@@ -199,8 +209,20 @@ public:
 	SharedMemoryImpl(const std::string& key, bool readOnly, bool isArray)
 	{
 		const auto access = readOnly ? FILE_MAP_READ : FILE_MAP_WRITE;
+#ifdef LMMS_WINE_MACOS
+		// The key is a Unix path, which Wine opens via \\?\unix.
+		const auto file = CreateFileA((R"(\\?\unix)" + key).c_str(),
+			readOnly ? GENERIC_READ : GENERIC_READ | GENERIC_WRITE,
+			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+		if (file == INVALID_HANDLE_VALUE) { throwLastError("SharedMemoryImpl: CreateFileA() failed"); }
+
+		m_mapping.reset(CreateFileMappingA(file, nullptr, readOnly ? PAGE_READONLY : PAGE_READWRITE, 0, 0, nullptr));
+		CloseHandle(file); // the mapping keeps the file open
+		if (!m_mapping) { throwLastError("SharedMemoryImpl: CreateFileMappingA() failed"); }
+#else
 		m_mapping.reset(OpenFileMappingA(access, false, key.c_str()));
 		if (!m_mapping) { throwLastError("SharedMemoryImpl: OpenFileMappingA() failed"); }
+#endif
 
 		m_view.reset(MapViewOfFile(m_mapping.get(), access, 0, 0, 0));
 		if (!m_view) { throwLastError("SharedMemoryImpl: MapViewOfFile() failed"); }
@@ -261,15 +283,20 @@ namespace {
 
 auto createKey() -> std::string
 {
-	// Max length (minus prepended '/') on macOS (PSHMNAMLEN=31)
 	constexpr int length = 30;
 
 	std::string key;
+#ifdef LMMS_BUILD_APPLE
+	// Build a path inside the per-user temp directory.
+	char tempDir[PATH_MAX];
+	if (confstr(_CS_DARWIN_USER_TEMP_DIR, tempDir, sizeof(tempDir)) == 0) { throwSystemError("createKey: confstr() failed"); }
+	key = std::string{tempDir} + "lmms-";
+#endif
 	std::random_device rd;
 	auto gen = std::mt19937{rd()}; // mersenne twister, seeded
 	auto distrib = std::uniform_int_distribution{0, 15}; // hex range (0-15)
 
-	key.reserve(length + 1);
+	key.reserve(key.size() + length);
 	for (int i = 0; i < length; ++i)
 	{
 		key += "0123456789ABCDEF"[distrib(gen)];
