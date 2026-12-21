@@ -47,6 +47,8 @@ private:
 	Lv2FxControls *lv2Controls();
 	void modelChanged() final;
 	void hideEvent(QHideEvent *event) override;
+	QSize sizeHint() const override;
+	QSize minimumSizeHint() const override { return sizeHint(); }
 };
 
 
