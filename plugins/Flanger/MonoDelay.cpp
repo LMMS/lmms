@@ -23,32 +23,17 @@
  */
 
 #include "MonoDelay.h"
-#include "string.h"
 
 namespace lmms
 {
 
 
-MonoDelay::MonoDelay( int maxTime , int sampleRate )
+MonoDelay::MonoDelay(int maxTime , sample_rate_t sampleRate)
+	: m_maxTime{static_cast<float>(maxTime)}
 {
-	m_buffer = nullptr;
-	m_maxTime = static_cast<float>(maxTime);
-	m_maxLength = maxTime * sampleRate;
-	m_length = static_cast<float>(m_maxLength);
-
-	m_writeIndex = 0;
-	m_feedback = 0.0f;
-	setSampleRate( sampleRate );
+	setSampleRate(sampleRate);
+	m_length = static_cast<float>(m_maxLength); // m_maxLength set by setSampleRate()
 }
-
-
-
-
-MonoDelay::~MonoDelay()
-{
-	delete[] m_buffer;
-}
-
 
 
 void MonoDelay::tick( sample_t* sample )
@@ -62,14 +47,10 @@ void MonoDelay::tick( sample_t* sample )
 }
 
 
-
-
-void MonoDelay::setSampleRate( int sampleRate )
+void MonoDelay::setSampleRate(sample_rate_t sampleRate)
 {
-	delete[] m_buffer;
-
-	m_buffer = new sample_t[( int )( sampleRate * m_maxTime ) ];
-	memset( m_buffer, 0, sizeof(float) * ( int )( sampleRate * m_maxTime ) );
+	m_maxLength = static_cast<sample_rate_t>(sampleRate * m_maxTime);
+	m_buffer = std::make_unique<sample_t[]>(m_maxLength);
 }
 
 
