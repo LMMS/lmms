@@ -52,6 +52,7 @@ public:
 	 * @param corruptedColor The color to use on activation when in the Corrupted state
 	 * @param mutedColor The color to use when the fade button is muted
 	 * @param holdColor The color after the "play" fade is done but a note is still playing
+	 * @param parent Parent widget
 	 */
 	FadeButton(
 		const QColor& inactiveColor,
