@@ -311,7 +311,7 @@ void MixerView::updateMixerChannel(int index)
 
 	const auto currentIndex = m_currentMixerChannel->channelIndex();
 	const auto thisLine = m_mixerChannelViews[index];
-	thisLine->setToolTip(getMixer()->mixerChannel(index)->m_name);
+	thisLine->setToolTip(getMixer()->mixerChannel(index)->name());
 
 	const auto sendModelCurrentToThis = mixer->channelSendModel(currentIndex, index);
 	if (sendModelCurrentToThis == nullptr)
@@ -339,7 +339,7 @@ void MixerView::updateMixerChannel(int index)
 	}
 
 	thisLine->m_sendButton->updateLightStatus();
-	thisLine->m_renameLineEdit->setText(thisLine->elideName(thisLine->mixerChannel()->m_name));
+	thisLine->m_renameLineEdit->setText(thisLine->elideName(thisLine->mixerChannel()->name()));
 	thisLine->update();
 }
 
