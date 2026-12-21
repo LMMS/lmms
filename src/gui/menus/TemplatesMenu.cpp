@@ -1,3 +1,8 @@
+// TemplatesMenu.cpp
+// Copyright © 2004 Tobias Junghans <tobydox/at/veyon/dot/io> et al.
+// License: GNU General Public License v2.0 or later
+// See LICENSE.txt & doc/CONTRIBUTORS.
+
 #include "TemplatesMenu.h"
 
 #include "ConfigManager.h"

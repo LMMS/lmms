@@ -1,3 +1,8 @@
+// ValueBuffer.cpp — container class for passing buffers of model values around
+// Copyright © 2014 Vesa Kivimäki <contact/dot/diizy/at/nbl/dot/fi> et al.
+// License: GNU General Public License v2.0 or later
+// See LICENSE.txt & doc/CONTRIBUTORS.
+
 #include "ValueBuffer.h"
 
 #include <algorithm>
