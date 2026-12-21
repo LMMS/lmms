@@ -88,7 +88,6 @@ AutomationEditor::AutomationEditor() :
 	m_editMode( EditMode::Draw ),
 	m_mouseDownLeft(false),
 	m_mouseDownRight( false ),
-	m_scrollBack( false ),
 	m_barLineColor(0, 0, 0),
 	m_beatLineColor(0, 0, 0),
 	m_lineColor(0, 0, 0),
@@ -131,7 +130,12 @@ AutomationEditor::AutomationEditor() :
 		Engine::getSong()->getTimeline(Song::PlayMode::AutomationClip),
 		m_currentPosition, this
 	);
-	connect(m_timeLine->timeline(), &Timeline::positionChanged, this, &AutomationEditor::updatePosition);
+
+	connect(Engine::getSong(), &Song::playbackStateChanged, this, &AutomationEditor::resyncTimeline);
+	connect(this, &AutomationEditor::currentClipChanged, this, &AutomationEditor::resyncTimeline);
+
+	// Update the auto-scrolling and position line based on whichever timeline is currently synced
+	connect(m_timeLine, &TimeLineWidget::positionChanged, this, &AutomationEditor::updatePosition);
 
 	// init scrollbars
 	m_leftRightScroll = new QScrollBar( Qt::Horizontal, this );
@@ -181,6 +185,7 @@ void AutomationEditor::setCurrentClip(AutomationClip * new_clip )
 	{
 		connect(m_clip, SIGNAL(dataChanged()), this, SLOT(update()));
 		connect(m_clip, &AutomationClip::lengthChanged, this, qOverload<>(&QWidget::update));
+		connect(m_clip, &AutomationClip::positionChanged, this, &AutomationEditor::resyncTimeline);
 	}
 
 	emit currentClipChanged();
@@ -267,17 +272,17 @@ void AutomationEditor::keyPressEvent(QKeyEvent * ke )
 			break;
 
 		case Qt::Key_Left:
-			m_timeLine->timeline()->setTicks(std::max(0, m_timeLine->timeline()->ticks() - 16));
+			m_timeLine->setPlayPos(std::max(0, m_timeLine->playPos() - 16));
 			ke->accept();
 			break;
 
 		case Qt::Key_Right:
-			m_timeLine->timeline()->setTicks(m_timeLine->timeline()->ticks() + 16);
+			m_timeLine->setPlayPos(m_timeLine->playPos() + 16);
 			ke->accept();
 			break;
 
 		case Qt::Key_Home:
-			m_timeLine->timeline()->setTicks(0);
+			m_timeLine->setPlayPos(0);
 			ke->accept();
 			break;
 
@@ -1231,7 +1236,7 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 			const NoteVector& notes = m_ghostNotes->notes();
 			int minKey = 128;
 			int maxKey = 0;
-			int detuningOffset = 0;
+			m_detuningNoteOffset = 0;
 			const Note* detuningNote = nullptr;
 
 			for (const Note* note : notes)
@@ -1239,7 +1244,7 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 				int noteKey = note->key();
 
 				if (note->detuning() != nullptr && note->detuning()->automationClip() == m_clip) {
-					detuningOffset = note->pos();
+					m_detuningNoteOffset = note->pos();
 					detuningNote = note;
 				}
 
@@ -1253,8 +1258,8 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 				int notePos = note->pos();
 
 				// offset note if detuning
-				if (notePos+lenTicks < detuningOffset) { continue; }
-				notePos -= detuningOffset;
+				if (notePos+lenTicks < m_detuningNoteOffset) { continue; }
+				notePos -= m_detuningNoteOffset;
 
 				// remove/change after #5902
 				if (lenTicks == 0) { continue; }
@@ -1648,36 +1653,47 @@ inline bool AutomationEditor::inPatternEditor()
 
 void AutomationEditor::play()
 {
-	if( !validClip() )
+	if (!validClip())
 	{
 		return;
 	}
 
-	if( !m_clip->getTrack() )
+	// The "AutomationClip" play mode is just bogus, the editor starts other play modes when its play button is clicked,
+	// so the AutomationClip timeline is never advanced, is only stores the value of the stopped position
+	const auto editorPos = Engine::getSong()->getTimeline(Song::PlayMode::AutomationClip).pos();
+
+   // Note that we must start the song before calling m_timeLine->setPlayPos() to get the correct position
+   // because playing sets up the cross-editor timeline syncing
+
+	if (!m_clip->getTrack())
 	{
 		if( Engine::getSong()->playMode() != Song::PlayMode::MidiClip )
 		{
 			Engine::getSong()->stop();
-			Engine::getSong()->playMidiClip( getGUI()->pianoRoll()->currentMidiClip() );
+			Engine::getSong()->playMidiClip(getGUI()->pianoRoll()->currentMidiClip());
+			m_timeLine->setPlayPos(editorPos);
 		}
-		else if( Engine::getSong()->isStopped() == false )
+		else if (!Engine::getSong()->isStopped())
 		{
 			Engine::getSong()->togglePause();
 		}
 		else
 		{
-			Engine::getSong()->playMidiClip( getGUI()->pianoRoll()->currentMidiClip() );
+			Engine::getSong()->playMidiClip(getGUI()->pianoRoll()->currentMidiClip());
+			m_timeLine->setPlayPos(editorPos);
 		}
 	}
 	else if (inPatternEditor())
 	{
 		Engine::patternStore()->play();
+		m_timeLine->setPlayPos(editorPos);
 	}
 	else
 	{
-		if( Engine::getSong()->isStopped() == true )
+		if (Engine::getSong()->isStopped())
 		{
 			Engine::getSong()->playSong();
+			m_timeLine->setPlayPos(editorPos);
 		}
 		else
 		{
@@ -1703,7 +1719,8 @@ void AutomationEditor::stop()
 	{
 		Engine::getSong()->stop();
 	}
-	m_scrollBack = true;
+	// Scroll back to the start if autoscroll is enabled
+	autoScroll(m_timeLine->playPos());
 }
 
 
@@ -1780,29 +1797,67 @@ void AutomationEditor::setTension()
 
 
 
+void AutomationEditor::autoScroll(const TimePos& t)
+{
+	const int w = width() - VALUES_WIDTH;
+	if (m_timeLine->autoScroll() == TimeLineWidget::AutoScrollState::Disabled)
+	{
+		return;
+	}
+	else if (m_timeLine->autoScroll() == TimeLineWidget::AutoScrollState::Stepped)
+	{
+		if (t < m_currentPosition || t > m_currentPosition + w * TimePos::ticksPerBar() / m_ppb)
+		{
+			m_leftRightScroll->setValue(t.getTicks());
+		}
+	}
+	else if (m_timeLine->autoScroll() == TimeLineWidget::AutoScrollState::Continuous)
+	{
+		m_leftRightScroll->setValue(std::max(t.getTicks() - w * TimePos::ticksPerBar() / m_ppb / 2, 0));
+	}
+}
+
+
+void AutomationEditor::resyncTimeline()
+{
+	const auto playing = Engine::getSong()->isPlaying() && m_clip != nullptr;
+	const auto playMode = Engine::getSong()->playMode();
+	const auto parent = (m_clip && m_clip->getTrack()) ? m_clip->getTrack()->trackContainer() : nullptr;
+
+	// By default, sync to the automation clip timeline
+	Song::PlayMode timelineMode {Song::PlayMode::AutomationClip};
+	TimePos offset {0};
+
+	if (playing && playMode == Song::PlayMode::MidiClip && parent == nullptr)
+	{
+		// Detuning a note in the Piano Roll, sync to the Piano Roll's timeline
+		timelineMode = Song::PlayMode::MidiClip;
+		offset = m_detuningNoteOffset;
+	}
+	else if (playing && playMode == Song::PlayMode::Song && parent == Engine::getSong())
+	{
+		// If the automation clip is in the Song Editor, and the song is playing, sync to the song timeline
+		timelineMode = Song::PlayMode::Song;
+		offset = m_clip->startPosition() + m_clip->startTimeOffset();
+	}
+	else if (playing && playMode == Song::PlayMode::Pattern && parent == Engine::patternStore())
+	{
+		// If the automation clip is in the Pattern Editor, and the pattern editor is playing, sync to the pattern editor's timeline
+		timelineMode = Song::PlayMode::Pattern;
+		offset = m_clip->startPosition() + m_clip->startTimeOffset();
+	}
+
+	m_timeLine->setPlaybackTimeline(&Engine::getSong()->getTimeline(timelineMode), offset);
+}
+
+
+
 
 void AutomationEditor::updatePosition()
 {
-	const TimePos& t = m_timeLine->timeline()->pos();
-	if( ( Engine::getSong()->isPlaying() &&
-			Engine::getSong()->playMode() ==
-					Song::PlayMode::AutomationClip ) ||
-							m_scrollBack == true )
+	if (Engine::getSong()->isPlaying())
 	{
-		const int w = width() - VALUES_WIDTH;
-		if( t > m_currentPosition + w * TimePos::ticksPerBar() / m_ppb )
-		{
-			m_leftRightScroll->setValue( t.getBar() *
-							TimePos::ticksPerBar() );
-		}
-		else if( t < m_currentPosition )
-		{
-			TimePos t_ = qMax( t - w * TimePos::ticksPerBar() *
-					TimePos::ticksPerBar() / m_ppb, 0 );
-			m_leftRightScroll->setValue( t_.getBar() *
-							TimePos::ticksPerBar() );
-		}
-		m_scrollBack = false;
+		autoScroll(m_timeLine->playPos());
 	}
 }
 
@@ -2012,6 +2067,11 @@ AutomationEditorWindow::AutomationEditorWindow() :
 	m_playAction->setToolTip(tr( "Play/pause current clip (Space)" ));
 
 	m_stopAction->setToolTip(tr("Stop playing of current clip (Space)"));
+
+	// Autoscroll mode button
+	DropToolBar* timeLineToolBar = addDropToolBarToTop(tr("Timeline controls"));
+	m_editor->m_timeLine->addToolButtons(timeLineToolBar, true, false, false);
+
 
 	// Edit mode buttons
 	DropToolBar *editActionsToolBar = addDropToolBarToTop(tr("Edit actions"));
