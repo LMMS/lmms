@@ -34,6 +34,7 @@
 #include "DeprecationHelper.h"
 #include "embed.h"
 #include "FontHelper.h"
+#include "Scrolling.h"
 
 namespace lmms::gui
 {
@@ -302,8 +303,13 @@ void TabWidget::wheelEvent(QWheelEvent* we)
 	}
 
 	we->accept();
-	if (we->angleDelta().y() == 0) { return; }
-	int dir = (we->angleDelta().y() < 0) ? 1 : -1;
+
+	// Support both vertical and horizontal scroll
+	int steps = 0 + Scrolling::get() + Scrolling::get(Scrolling::Flag::Horizontal);
+	if (steps == 0) { return; }
+
+	// The loop below requires stepping through tabs one by one
+	int dir = (steps < 0) ? 1 : -1;
 	int tab = m_activeTab;
 	while(tab > -1 && static_cast<int>(tab) < m_widgets.count())
 	{

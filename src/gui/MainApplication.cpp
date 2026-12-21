@@ -29,6 +29,7 @@
 #include "Engine.h"
 #include "GuiApplication.h"
 #include "MainWindow.h"
+#include "Scrolling.h"
 #include "Song.h"
 
 namespace lmms::gui
@@ -84,6 +85,24 @@ bool MainApplication::event(QEvent* event)
 			return QApplication::event(event);
 	}
 }
+
+
+bool MainApplication::notify(QObject* receiver, QEvent* event)
+{
+	switch (event->type())
+	{
+		case QEvent::Wheel:
+		{
+			Scrolling::beginWheelEventProcessing(static_cast<QWheelEvent*>(event));
+			bool result = QApplication::notify(receiver, event);
+			Scrolling::endWheelEventProcessing();
+			return result;
+		}
+		default:
+			return QApplication::notify(receiver, event);
+	}
+}
+
 
 #ifdef LMMS_BUILD_WIN32
 // Helper function for nativeEventFilter
