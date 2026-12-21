@@ -47,6 +47,8 @@ public:
 				PeakControllerEffectControls * _controls );
 	~PeakControllerEffectControlDialog() override = default;
 
+	void showDialog() override;
+	void toggleView() override;
 
 protected:
 	Knob * m_baseKnob;
