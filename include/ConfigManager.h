@@ -148,9 +148,9 @@ public:
 	{
 		return m_sf2File;
 	}
+#endif
 
 	const QString& sfzDir() const { return m_sfzDir; }
-#endif
 
 #ifdef LMMS_HAVE_STK
 	const QString & stkDir() const
