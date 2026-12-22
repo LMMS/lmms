@@ -610,6 +610,7 @@ int NotePlayHandleManager::s_size;
 
 void NotePlayHandleManager::init()
 {
+	if (s_available) { return; }
 	s_available = new NotePlayHandle*[INITIAL_NPH_CACHE];
 
 	auto n = static_cast<NotePlayHandle *>(std::malloc(sizeof(NotePlayHandle) * INITIAL_NPH_CACHE));
@@ -634,6 +635,7 @@ NotePlayHandle * NotePlayHandleManager::acquire( InstrumentTrack* instrumentTrac
 {
 	// TODO: use some lockless data structures
 	s_mutex.lockForWrite();
+	if (!s_available) { init(); }
 	if (s_availableIndex < 0) { extend(NPH_CACHE_INCREMENT); }
 	NotePlayHandle * nph = s_available[s_availableIndex--];
 	s_mutex.unlock();
@@ -671,6 +673,9 @@ void NotePlayHandleManager::extend( int c )
 void NotePlayHandleManager::free()
 {
 	delete[] s_available;
+	s_available = nullptr;
+	s_availableIndex = -1;
+	s_size = 0;
 }
 
 
