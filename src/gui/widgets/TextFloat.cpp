@@ -43,8 +43,7 @@ TextFloat::TextFloat() :
 {
 }
 
-TextFloat::TextFloat(const QString& title, const QString& text, const QPixmap& pixmap) :
-	QWidget(getGUI()->mainWindow(), Qt::ToolTip)
+TextFloat::TextFloat(const QString& title, const QString& text, const QPixmap& pixmap)
 {
 	QHBoxLayout* mainLayout = new QHBoxLayout();
 	mainLayout->setAlignment(Qt::AlignLeft);
@@ -128,28 +127,6 @@ TextFloat* TextFloat::displayMessage(const QString& title,
 	}
 
 	return tf;
-}
-
-void TextFloat::moveGlobal(QWidget* w, const QPoint& offset)
-{
-	auto position = w->mapToGlobal(QPoint(0, 0)) + offset;
-	
-	// Find the screen the new position is in
-	const QScreen* screen = QGuiApplication::screenAt(position);
-	if (screen == nullptr)
-	{
-		// Fallback to the text float's current screen if the position's out of any screen bounds
-		screen = w->screen();
-	}
-
-	// Then clamp position to screen before moving it there
-	auto const screenOrigin = screen->availableGeometry().topLeft();
-	auto const screenSize = screen->availableGeometry().size();
-
-	position.setX(std::clamp(position.x(), screenOrigin.x() + 4, screenOrigin.x() + screenSize.width() - width() - 4));
-	position.setY(std::clamp(position.y(), screenOrigin.y() + 4, screenOrigin.y() + screenSize.height() - height() - 4));
-
-	move(position);
 }
 
 void TextFloat::mousePressEvent(QMouseEvent*)

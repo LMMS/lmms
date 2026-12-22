@@ -27,6 +27,7 @@
 
 #include <QWidget>
 
+#include "BaseTextFloat.h"
 #include "lmms_export.h"
 
 class QLabel;
@@ -34,7 +35,7 @@ class QLabel;
 namespace lmms::gui
 {
 
-class LMMS_EXPORT TextFloat : public QWidget
+class LMMS_EXPORT TextFloat : public BaseTextFloat
 {
 	Q_OBJECT
 public:
@@ -52,8 +53,6 @@ public:
 						const QPixmap& pixmap = QPixmap(),
 						int timeout = 2000,
 						QWidget* parent = nullptr);
-
-	void moveGlobal(QWidget* w, const QPoint& offset);
 
 
 protected:
