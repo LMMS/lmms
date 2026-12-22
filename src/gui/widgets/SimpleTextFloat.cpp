@@ -24,10 +24,8 @@
 
 #include "SimpleTextFloat.h"
 
-#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QScreen>
 #include <QTimer>
 
 #include "GuiApplication.h"
