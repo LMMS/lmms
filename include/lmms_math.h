@@ -350,6 +350,25 @@ inline int numDigitsAsInt(float f)
 	return digits;
 }
 
+/**
+ * @brief Calculates the normalized position of a frame within an audio buffer.
+ *
+ * Maps a frame index in an audio buffer to a continuous value in the range [0, 1],
+ * representing the relative playback or timeline position.
+ *
+ * @param index The index within the buffer.
+ * 				This value is allowed to be equal to @a size, which maps to 1.
+ *
+ * @param size The number of audio frames in the buffer.
+ * @pre @a index is within the bounds [0, @a size]
+ * @returns The normalized position, or 0 if @a size is 0.
+ */
+inline double normalizePosition(f_cnt_t index, f_cnt_t size)
+{
+	assert(index >= 0 && index <= size && "invalid index");
+	return size == 0 ? 0. : static_cast<double>(index) / size;
+}
+
 template <typename T>
 class LinearMap
 {
