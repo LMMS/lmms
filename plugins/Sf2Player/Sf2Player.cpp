@@ -908,7 +908,7 @@ void Sf2Instrument::deleteNotePluginData( NotePlayHandle * _n )
 	delete pluginData;
 }
 
-bool Sf2Instrument::handleMidiEvent( const MidiEvent& event, const TimePos& time, f_cnt_t offset )
+bool Sf2Instrument::handleMidiEvent(const MidiEvent& event, const TimePos& time, f_cnt_t offset)
 {
 	if (event.type() != MidiControlChange) { return true; }
 
