@@ -55,8 +55,17 @@ void BaseTextFloat::moveGlobal(QWidget* w, const QPoint& offset)
 	const auto screenOrigin = screen->availableGeometry().topLeft();
 	const auto screenSize = screen->availableGeometry().size();
 
-	position.setX(std::clamp(position.x(), screenOrigin.x() + 4, screenOrigin.x() + screenSize.width() - width() - 4));
-	position.setY(std::clamp(position.y(), screenOrigin.y() + 4, screenOrigin.y() + screenSize.height() - height() - 4));
+	const int ScreenMargin = 4;
+	position.setX(std::clamp(
+		position.x(),
+		screenOrigin.x() + ScreenMargin,
+		screenOrigin.x() + screenSize.width() - width() - ScreenMargin
+	));
+	position.setY(std::clamp(
+		position.y(),
+		screenOrigin.y() + ScreenMargin,
+		screenOrigin.y() + screenSize.height() - height() - ScreenMargin
+	));
 
 	move(position);
 }
