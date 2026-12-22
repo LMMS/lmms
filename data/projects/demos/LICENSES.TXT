@@ -54,6 +54,10 @@
   - Artistic 2.0
   - https://lmms.io/lsp/index.php?action=show&file=515
 
+* Shovon-ProgressiveHousePluckDemo.mmpz
+  - Creative Commons CC0 1.0 Universal
+  - https://github.com/LMMS/lmms/issues/6585#issuecomment-7916644985
+
 * Socceroos-Progress.mmpz
   - Artistic 2.0
   - https://lmms.io/lsp/index.php?action=show&file=1516
