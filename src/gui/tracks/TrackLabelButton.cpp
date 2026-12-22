@@ -220,28 +220,18 @@ void TrackLabelButton::resizeEvent(QResizeEvent *_re)
 }
 
 
-
-
-QString TrackLabelButton::elideName( const QString &name )
+QString TrackLabelButton::elideName(const QString& name)
 {
-	const int spacing = 16;
-	const int maxTextWidth = width() - spacing - iconSize().width();
-	if( maxTextWidth < 1 )
+	const int maxTextWidth = width() - iconSize().width();
+	if (maxTextWidth < 1)
 	{
-		setToolTip( m_trackView->getTrack()->displayName() );
-		return QString( " " );
+		setToolTip(m_trackView->getTrack()->displayName());
+		return "";
 	}
-	setToolTip( "" );
-	QFontMetrics metrics( font() );
-	QString elidedName = metrics.elidedText( name, Qt::ElideRight, maxTextWidth );
-	return elidedName;
+	setToolTip("");
+	return QFontMetrics{font()}.elidedText(name, Qt::ElideRight, maxTextWidth);
 }
 
-bool TrackLabelButton::isInCompactMode() const
-{
-	const int spacing = 16;
-	const int maxTextWidth = width() - spacing - iconSize().width();
-	return maxTextWidth < 1;
-}
+bool TrackLabelButton::isInCompactMode() const { return (width() - iconSize().width()) < 1; }
 
 } // namespace lmms::gui
