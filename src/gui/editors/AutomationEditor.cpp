@@ -39,6 +39,7 @@
 
 #include "ActionGroup.h"
 #include "AutomationNode.h"
+#include "AutomationNodeHitTest.h"
 #include "ComboBox.h"
 #include "DeprecationHelper.h"
 #include "DetuningHelper.h"
@@ -959,7 +960,7 @@ inline void AutomationEditor::drawAutomationPoint(QPainter & p, timeMap::iterato
 	// per note we would have (m_ppb * 1 bar / (192/quantization()) notes per bar), or
 	// (m_ppb * quantization / 192). If we want 1/3 of the number of pixels per note we
 	// get (m_ppb * quantization() / 192*3) or (m_ppb * quantization() / 576)
-	const int outerRadius = qBound(3, (m_ppb * AutomationClip::quantization()) / 576, 5);
+	const int outerRadius = automationNodeRadius(m_ppb, AutomationClip::quantization());
 
 	// Draw a circle for the outValue
 	int y = yCoordOfLevel(OUTVAL(it));
@@ -1425,8 +1426,7 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 
 int AutomationEditor::xCoordOfTick(int tick )
 {
-	return VALUES_WIDTH + ( ( tick - m_currentPosition )
-		* m_ppb / TimePos::ticksPerBar() );
+	return VALUES_WIDTH + automationNodeX(tick, m_currentPosition, m_ppb, TimePos::ticksPerBar());
 }
 
 
@@ -1908,31 +1908,26 @@ void AutomationEditor::updateTopBottomLevels()
 	}
 }
 
-
-
-
-AutomationEditor::timeMap::iterator AutomationEditor::getNodeAt(int x, int y, bool outValue /* = false */, int r /* = 5 */)
+AutomationEditor::timeMap::iterator AutomationEditor::getNodeAt(int x, int y, bool outValue /* = false */)
 {
 	// Remove the VALUES_WIDTH from the x position, so we have the actual viewport x
 	x -= VALUES_WIDTH;
-	// Convert the x position to the position in ticks
-	int posTicks = (x * TimePos::ticksPerBar() / m_ppb) + m_currentPosition;
 
 	// Get our clip timeMap and create a iterator so we can check the nodes
 	timeMap & tm = m_clip->getTimeMap();
 	timeMap::iterator it = tm.begin();
 
-	// ticksOffset is the number of ticks that match "r" pixels
-	int ticksOffset = TimePos::ticksPerBar() * r / m_ppb;
+	const int nodeRadius = automationNodeRadius(m_ppb, AutomationClip::quantization());
 
 	while (it != tm.end())
 	{
-		// The node we are checking is past the coordinates already, so the others will be too
-		if (posTicks < POS(it) - ticksOffset) { break; }
+		const int nodeX = automationNodeX(POS(it), m_currentPosition, m_ppb, TimePos::ticksPerBar());
 
-		// If the x coordinate is within "r" pixels of the node's position
-		// POS(it) - ticksOffset <= posTicks <= POS(it) + ticksOffset
-		if (posTicks <= POS(it) + ticksOffset)
+		// The node we are checking is past the coordinates already, so the others will be too
+		if (x < nodeX - nodeRadius) { break; }
+
+		// If the x coordinate is within the node radius of the node's position
+		if (x <= nodeX + nodeRadius)
 		{
 			// The y position of the node
 			float valueY = yCoordOfLevel(
@@ -1940,8 +1935,8 @@ AutomationEditor::timeMap::iterator AutomationEditor::getNodeAt(int x, int y, bo
 				? OUTVAL(it)
 				: INVAL(it)
 			);
-			// If the y coordinate is within "r" pixels of the node's value
-			if (y >= (valueY - r) && y <= (valueY + r))
+			if (isInsideAutomationNode(
+					x, y, POS(it), valueY, m_currentPosition, m_ppb, TimePos::ticksPerBar(), nodeRadius))
 			{
 				return it;
 			}
