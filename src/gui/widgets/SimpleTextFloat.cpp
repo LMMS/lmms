@@ -38,7 +38,7 @@ namespace lmms::gui
 
 SimpleTextFloat::SimpleTextFloat()
 {
-	QHBoxLayout * layout = new QHBoxLayout(this);
+	auto layout = new QHBoxLayout(this);
 	layout->setContentsMargins(3, 3, 3, 3);
 	setLayout(layout);
 

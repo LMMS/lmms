@@ -36,8 +36,7 @@ namespace lmms::gui
 
 BaseTextFloat::BaseTextFloat() :
     QWidget(getGUI()->mainWindow(), Qt::ToolTip)
-{
-}
+{}
 
 void BaseTextFloat::moveGlobal(QWidget* w, const QPoint& offset)
 {
@@ -55,16 +54,16 @@ void BaseTextFloat::moveGlobal(QWidget* w, const QPoint& offset)
 	const auto screenOrigin = screen->availableGeometry().topLeft();
 	const auto screenSize = screen->availableGeometry().size();
 
-	const int ScreenMargin = 4;
+	constexpr int screenMargin = 4;
 	position.setX(std::clamp(
 		position.x(),
-		screenOrigin.x() + ScreenMargin,
-		screenOrigin.x() + screenSize.width() - width() - ScreenMargin
+		screenOrigin.x() + screenMargin,
+		screenOrigin.x() + screenSize.width() - width() - screenMargin
 	));
 	position.setY(std::clamp(
 		position.y(),
-		screenOrigin.y() + ScreenMargin,
-		screenOrigin.y() + screenSize.height() - height() - ScreenMargin
+		screenOrigin.y() + screenMargin,
+		screenOrigin.y() + screenSize.height() - height() - screenMargin
 	));
 
 	move(position);

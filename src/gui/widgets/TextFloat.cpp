@@ -45,7 +45,7 @@ TextFloat::TextFloat() :
 
 TextFloat::TextFloat(const QString& title, const QString& text, const QPixmap& pixmap)
 {
-	QHBoxLayout* mainLayout = new QHBoxLayout();
+	auto mainLayout = new QHBoxLayout();
 	mainLayout->setAlignment(Qt::AlignLeft);
 	mainLayout->setContentsMargins(8, 2, 8, 2);
 	setLayout(mainLayout);
@@ -55,8 +55,8 @@ TextFloat::TextFloat(const QString& title, const QString& text, const QPixmap& p
 	mainLayout->addWidget(m_pixmapLabel);
 
 	// Create the widget that displays the title and the text
-	QWidget* titleAndTextWidget = new QWidget(this);
-	QVBoxLayout* titleAndTextLayout = new QVBoxLayout();
+	auto titleAndTextWidget = new QWidget(this);
+	auto titleAndTextLayout = new QVBoxLayout();
 	titleAndTextWidget->setLayout(titleAndTextLayout);
 	titleAndTextLayout->setAlignment(Qt::AlignLeft);
 
@@ -95,7 +95,7 @@ void TextFloat::setPixmap(const QPixmap& pixmap)
 
 void TextFloat::setVisibilityTimeOut(int msecs)
 {
-	QTimer::singleShot(msecs, this, SLOT(hide()));
+	QTimer::singleShot(msecs, this, &TextFloat::hide);
 	show();
 }
 
@@ -116,7 +116,7 @@ TextFloat* TextFloat::displayMessage(const QString& title,
 	else
 	{
 		// If no parent is given move the window to the lower left area of the main window
-		QWidget * mw = getGUI()->mainWindow();
+		QWidget* const mw = getGUI()->mainWindow();
 		tf->moveGlobal(mw, QPoint(32, mw->height() - tf->height() - 8));
 	}
 
