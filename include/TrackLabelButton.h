@@ -61,16 +61,24 @@ protected:
 	void resizeEvent( QResizeEvent * _re ) override;
 
 private:
+	//! @brief Determine whether there is meaningfully enough room to display the track label text
 	bool isInCompactMode() const;
+
+	//! @brief Hides name entirely if there isn't enough room for it
+	//!
+	//! If the name has been elided to the point it is nearly just ellipsis, elide it entirely and instead put the full
+	//! track label in a tooltip. If this is not the case, removes the tooltip.
+	//!
+	//! @see @ref isInCompactMode()
+	QString elideName(const QString& name);
 
 private:
 	TrackView * m_trackView;
 	std::string m_iconName;
 	TrackRenameLineEdit * m_renameLineEdit;
 	QRect m_buttonRect;
-	QString elideName( const QString &name );
 
-} ;
+};
 
 
 } // namespace lmms::gui
