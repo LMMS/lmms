@@ -24,21 +24,19 @@
 
 #include "SimpleTextFloat.h"
 
-#include <QTimer>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QTimer>
 
 #include "GuiApplication.h"
-#include "MainWindow.h"
 
 namespace lmms::gui
 {
 
 
-SimpleTextFloat::SimpleTextFloat() :
-	QWidget(getGUI()->mainWindow(), Qt::ToolTip)
+SimpleTextFloat::SimpleTextFloat()
 {
-	QHBoxLayout * layout = new QHBoxLayout(this);
+	auto layout = new QHBoxLayout(this);
 	layout->setContentsMargins(3, 3, 3, 3);
 	setLayout(layout);
 
@@ -54,7 +52,7 @@ SimpleTextFloat::SimpleTextFloat() :
 	QObject::connect(m_hideTimer, &QTimer::timeout, this, &SimpleTextFloat::hide);
 }
 
-void SimpleTextFloat::setText(const QString & text)
+void SimpleTextFloat::setText(const QString& text)
 {
 	m_textLabel->setText(text);
 }

@@ -27,6 +27,7 @@
 
 #include <QWidget>
 
+#include "BaseTextFloat.h"
 #include "lmms_export.h"
 
 class QLabel;
@@ -35,25 +36,20 @@ class QTimer;
 namespace lmms::gui
 {
 
-class LMMS_EXPORT SimpleTextFloat : public QWidget
+class LMMS_EXPORT SimpleTextFloat : public BaseTextFloat
 {
 	Q_OBJECT
 public:
 	SimpleTextFloat();
 	~SimpleTextFloat() override = default;
 
-	void setText(const QString & text);
+	void setText(const QString& text);
 
 	void showWithDelay(int msecBeforeDisplay, int msecDisplayTime);
 
 	void showWithTimeout(int msec)
 	{
 		showWithDelay(0, msec);
-	}
-
-	void moveGlobal(QWidget * w, const QPoint & offset)
-	{
-		move(w->mapToGlobal(QPoint(0, 0)) + offset);
 	}
 
 	void show();
@@ -66,9 +62,9 @@ public:
 	void setSource(const QObject* source) { m_source = source; }
 
 private:
-	QLabel * m_textLabel;
-	QTimer * m_showTimer;
-	QTimer * m_hideTimer;
+	QLabel* m_textLabel;
+	QTimer* m_showTimer;
+	QTimer* m_hideTimer;
 
 	//! Which object is currently controlling this text float
 	const QObject* m_source = nullptr;
