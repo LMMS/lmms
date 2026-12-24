@@ -84,7 +84,7 @@ auto decodeSampleDS(const std::filesystem::path& path) -> std::optional<SampleBu
 	auto ds = DrumSynth{};
 
 	const auto engineRate = Engine::audioEngine()->outputSampleRate();
-	const auto qPath = QString::fromStdString(PathUtil::pathToString(path));
+	const auto qPath = PathUtil::pathToQString(path);
 	const auto frames = ds.GetDSFileSamples(qPath, dataPtr, DEFAULT_CHANNELS, engineRate);
 	const auto data = std::unique_ptr<int_sample_t[]>{dataPtr}; // NOLINT, we have to use a C-style array here
 
