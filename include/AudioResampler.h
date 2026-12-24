@@ -144,10 +144,9 @@ public:
 
 	/**
 	 * @brief Checks if the resampler is done.
-	 * This is based on if the last call to process() has used up and outputted any data.
+	 * The resampler is considered done if it has not used up or generated any data since its last call to @see process.
 	 *
-	 * @returns true if the resampler has not used up and outputted any data.
-	 * @returns false otherwise.
+	 * @returns True if the resampler is done, and false otherwise.
 	 */
 	bool done() const { return m_data.input_frames_used == 0 && m_data.output_frames_gen == 0; }
 
