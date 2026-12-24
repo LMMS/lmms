@@ -250,7 +250,7 @@ void LfoController::loadSettings( const QDomElement & _this )
 			}
 			else
 			{
-				Engine::getSong()->collectError(QString{"%1: %2"}.arg(tr("Failed to load sample"), userWaveFile));
+				Engine::getSong()->collectError(tr("Failed to load sample: %1").arg(userWaveFile));
 			}
 		}
 		else { Engine::getSong()->collectError(QString("%1: %2").arg(tr("Sample not found"), userWaveFile)); }
