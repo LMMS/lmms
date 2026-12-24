@@ -24,8 +24,6 @@
 
 #include "SfzRegion.h"
 
-#include "Engine.h"
-#include "AudioEngine.h"
 #include "PathUtil.h"
 #include "SampleCache.h"
 

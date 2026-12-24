@@ -30,7 +30,6 @@
 #include "Engine.h"
 #include "interpolation.h"
 #include "lmms_math.h"
-#include "MicroTimer.h"
 
 #include <QDebug>
 

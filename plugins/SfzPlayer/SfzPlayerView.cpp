@@ -33,23 +33,17 @@
 #include <QLabel>
 #include <QDebug>
 
-#include "Clipboard.h"
-#include "ComboBox.h"
-#include "DataFile.h"
 #include "InstrumentView.h"
 #include "Knob.h"
-#include "LcdSpinBox.h"
 #include "LedCheckBox.h"
 #include "PixmapButton.h"
 #include "SfzPlayer.h"
 #include "StringPairDrag.h"
-#include "Track.h"
 #include "embed.h"
 #include "ConfigManager.h"
 #include "FileDialog.h"
 #include "PathUtil.h"
 #include "embed.h"
-#include "MidiEvent.h"
 #include "InstrumentTrack.h"
 #include "GuiApplication.h"
 #include "MainWindow.h"
