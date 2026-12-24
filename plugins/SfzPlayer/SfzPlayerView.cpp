@@ -29,6 +29,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QGridLayout>
+#include <QListWidget>
 #include <QLabel>
 #include <QDebug>
 
@@ -62,7 +63,7 @@ SfzPlayerView::SfzPlayerView(SfzPlayer* instrument, QWidget* parent)
 	, m_instrument(instrument)
 	, m_statusLabel(new QLabel(this))
 	, m_generalInfoLabel(new QLabel(this))
-	, m_switchKeysLabel(new QLabel(this))
+	, m_switchKeysList(new QListWidget(this))
 	, m_infoLabelsWidget(new QWidget(this))
 	, m_controlsWidget(new QWidget(this))
 	, m_knobLayout(new QGridLayout(m_controlsWidget))
@@ -89,10 +90,8 @@ SfzPlayerView::SfzPlayerView(SfzPlayer* instrument, QWidget* parent)
 	preloadAllSamplesCheck->setModel(&m_instrument->m_preloadAllSamplesModel);
 	layout1->addWidget(preloadAllSamplesCheck);
 
-	auto layout2 = new QHBoxLayout(m_infoLabelsWidget);
-	layout2->setContentsMargins(0, 0, 0, 0);
-	layout2->addWidget(m_generalInfoLabel);
-	layout2->addWidget(m_switchKeysLabel);
+	layout1->addWidget(m_generalInfoLabel);
+	layout1->addWidget(m_switchKeysList);
 
 	layout1->addWidget(m_controlsWidget);
 
@@ -152,13 +151,15 @@ void SfzPlayerView::onFileLoaded()
 		}
 		switchKeyLabels.push_back(label);
 	}
+
+	m_switchKeysList->clear();
 	if (switchKeyLabels.size() > 0)
 	{
-		m_switchKeysLabel->setText(tr("Switch Keys:\n") + switchKeyLabels.join("\n"));
+		m_switchKeysList->addItems(switchKeyLabels);
 	}
 	else
 	{
-		m_switchKeysLabel->setText("");
+		m_switchKeysList->setVisible(false);
 	}
 }
 

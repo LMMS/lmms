@@ -28,6 +28,7 @@
 #include "InstrumentView.h"
 
 class QGridLayout;
+class QListWidget;
 class QLabel;
 
 namespace lmms {
@@ -64,7 +65,7 @@ private:
 	QLabel* m_statusLabel;
 	QLabel* m_generalInfoLabel;
 	QLabel* m_samplePoolLabel;
-	QLabel* m_switchKeysLabel;
+	QListWidget* m_switchKeysList;
 	QWidget* m_infoLabelsWidget;
 	QWidget* m_controlsWidget;
 	QGridLayout* m_knobLayout;
