@@ -546,7 +546,8 @@ void ClipView::mousePressEvent( QMouseEvent * me )
 				}
 				// s_textFloat->reparent( this );
 				// setup text-float as if Clip was already moved/resized
-				switch (m_action) {
+				switch (m_action)
+				{
 					case Action::Move:
 						s_textFloat->moveGlobal(this, QPoint(pos.x(), height() + 2));
 						break;						

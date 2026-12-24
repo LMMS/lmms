@@ -98,9 +98,9 @@ void TextFloat::setVisibilityTimeOut(int msecs)
 }
 
 TextFloat* TextFloat::displayMessage(const QString& title,
-					const QString& msg,
-					const QPixmap& pixmap,
-					int timeout, QWidget* parent)
+	const QString& msg,
+	const QPixmap& pixmap,
+	int timeout, QWidget* parent)
 {
 	auto tf = new TextFloat(title, msg, pixmap);
 
