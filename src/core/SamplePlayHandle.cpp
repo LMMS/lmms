@@ -24,8 +24,6 @@
 
 #include "SamplePlayHandle.h"
 
-#include <QDebug>
-
 #include "AudioBusHandle.h"
 #include "AudioEngine.h"
 #include "Engine.h"
