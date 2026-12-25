@@ -225,7 +225,7 @@ void AudioFileProcessorView::paintEvent(QPaintEvent*)
 
 	QString file_name = "";
 
-	const auto path = PathUtil::pathToString(a->sample().buffer().path());
+	const auto path = a->sample().buffer().path();
 	int idx = path.length();
 
 	p.setFont(adjustedToPixelSize(font(), SMALL_FONT_SIZE));
