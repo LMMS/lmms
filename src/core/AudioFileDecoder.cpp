@@ -92,6 +92,8 @@ private:
 		case AudioFileDecoder::Whence::End:
 			return SF_SEEK_END;
 		}
+
+		return -1;
 	}
 
 	SNDFILE* m_sndfile;
