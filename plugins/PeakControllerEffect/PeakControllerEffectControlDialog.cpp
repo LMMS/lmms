@@ -68,9 +68,9 @@ PeakControllerEffectControlDialog::PeakControllerEffectControlDialog(
 	m_decayKnob->setModel( &_controls->m_decayModel );
 	m_decayKnob->setHintText( tr( "Release:" ) , "" );
 	
-	m_tresholdKnob = new Knob(KnobType::Bright26, tr("TRSH"), this);
-	m_tresholdKnob->setModel( &_controls->m_tresholdModel );
-	m_tresholdKnob->setHintText( tr( "Treshold:" ) , "" );
+	m_thresholdKnob = new Knob(KnobType::Bright26, tr("TRSH"), this);
+	m_thresholdKnob->setModel( &_controls->m_thresholdModel );
+	m_thresholdKnob->setHintText( tr( "Threshold:" ) , "" );
 
 	m_muteLed = new LedCheckBox( tr( "Mute output" ), this );
 	m_muteLed->setModel( &_controls->m_muteModel );
@@ -87,7 +87,7 @@ PeakControllerEffectControlDialog::PeakControllerEffectControlDialog(
 	knobLayout->addWidget( m_amountMultKnob );
 	knobLayout->addWidget( m_attackKnob );
 	knobLayout->addWidget( m_decayKnob );
-	knobLayout->addWidget( m_tresholdKnob );
+	knobLayout->addWidget( m_thresholdKnob );
 
 	ledLayout->addWidget( m_muteLed );
 	ledLayout->addWidget( m_absLed );

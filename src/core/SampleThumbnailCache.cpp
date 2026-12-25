@@ -80,13 +80,11 @@ auto SampleThumbnailCache::Thumbnail::compress(f_cnt_t outputWidth) const -> Thu
 {
 	assert(outputWidth <= size() && "output width cannot be greater than this thumbnail's width");
 
-	const auto factor = static_cast<double>(size()) / outputWidth;
 	auto compressedThumbnail = Thumbnail{outputWidth};
-
 	for (f_cnt_t out = 0; out < outputWidth; ++out)
 	{
-		const auto start = m_peaks.begin() + static_cast<f_cnt_t>(std::floor(out * factor));
-		const auto end = m_peaks.begin() + static_cast<f_cnt_t>(std::ceil((out + 1) * factor));
+		const auto start = m_peaks.begin() + static_cast<f_cnt_t>((out * size()) / outputWidth);
+		const auto end = m_peaks.begin() + static_cast<f_cnt_t>(((out + 1) * size()) / outputWidth);
 		compressedThumbnail[out] = std::accumulate(start, end, Peak{});
 	}
 
