@@ -28,6 +28,7 @@
 #include <QMessageBox>
 #include <cstring>
 
+#include "AudioFileDecoder.h"
 #include "PathUtil.h"
 #include "SampleDecoder.h"
 
@@ -59,8 +60,16 @@ auto SampleBuffer::emptyBuffer() -> std::shared_ptr<const SampleBuffer>
 
 auto SampleBuffer::fromFile(const QString& path) -> std::optional<SampleBuffer>
 {
-	const auto absolutePath = PathUtil::toAbsolute(path);
-	return SampleDecoder::decode(PathUtil::stringToPath(absolutePath));
+	const auto absolutePath = PathUtil::stringToPath(PathUtil::toAbsolute(path));
+
+	if (auto decoder = AudioFileDecoder::open(absolutePath))
+	{
+		auto buffer = SampleBuffer{decoder->frames(), decoder->channels(), decoder->sampleRate(), absolutePath};
+		decoder->read(buffer.view());
+		return buffer;
+	}
+
+	return std::nullopt;
 }
 
 auto SampleBuffer::fromBase64(const QString& str, ch_cnt_t channels, sample_rate_t sampleRate) -> std::optional<SampleBuffer>
