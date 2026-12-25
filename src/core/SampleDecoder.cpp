@@ -37,6 +37,7 @@
 #include "DrumSynth.h"
 #include "Engine.h"
 #include "LmmsTypes.h"
+#include "lmmsconfig.h"
 
 namespace lmms {
 
