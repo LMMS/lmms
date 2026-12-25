@@ -51,7 +51,7 @@ public:
 	{
 	}
 
-	static auto open(const std::filesystem::path& path) -> SndfileBackend*
+	static SndfileBackend* open(const std::filesystem::path& path)
 	{
 		auto info = SF_INFO{};
 		auto sndfile = static_cast<SNDFILE*>(nullptr);
