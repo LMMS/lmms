@@ -287,9 +287,9 @@ namespace lmms::PathUtil
 	auto pathToQString(const std::filesystem::path& path) -> QString
 	{
 #if defined(LMMS_BUILD_WIN32)
-		return QString::fromStdWString(path.native());
+		return toShortestRelative(QString::fromStdWString(path.native()));
 #else
-		return QString::fromStdString(path.native());
+		return toShortestRelative(QString::fromStdString(path.native()));
 #endif
 	}
 

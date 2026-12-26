@@ -58,7 +58,7 @@ public:
 	void changeLength( const TimePos & _length ) override;
 	void updateLength() override;
 
-	const QString& sampleFile() const;
+	QString sampleFile() const;
 	bool hasSampleFileLoaded(const QString & filename) const;
 
 	void saveSettings( QDomDocument & _doc, QDomElement & _parent ) override;
@@ -84,7 +84,7 @@ public:
 
 	bool isPlaying() const;
 	void setIsPlaying(bool isPlaying);
-	void setSampleBuffer(std::shared_ptr<const SampleBuffer> sb);
+	void setSampleBuffer(SampleBuffer buffer);
 
 	QString getName() const;
 	const QString& getNameRef() const;

@@ -65,6 +65,9 @@ void Engine::init( bool renderOnly )
 	//initialize oscillators
 	Oscillator::waveTableInit();
 
+	// Initialize metronome
+	Metronome::init();
+
 	emit engine->initProgress(tr("Initializing data structures"));
 	s_projectJournal = new ProjectJournal;
 	s_audioEngine = new AudioEngine( renderOnly );

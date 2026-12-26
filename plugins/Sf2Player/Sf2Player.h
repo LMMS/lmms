@@ -32,7 +32,6 @@
 #include <QMutex>
 #include <samplerate.h>
 
-#include "AudioEngine.h"
 #include "AudioResampler.h"
 #include "Instrument.h"
 #include "InstrumentView.h"
