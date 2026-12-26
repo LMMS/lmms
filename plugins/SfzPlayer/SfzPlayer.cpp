@@ -33,6 +33,7 @@
 #include "InstrumentTrack.h"
 #include "PathUtil.h"
 #include "SfzPlayerView.h"
+#include "Song.h"
 #include "ThreadPool.h"
 #include "embed.h"
 #include "plugin_export.h"
@@ -123,10 +124,14 @@ void SfzPlayer::playNote(NotePlayHandle* handle, SampleFrame* workingBuffer)
 	// TODO: Currently this instrument only uses midi events as input, and a single audio buffer as output.
 	// It might be possible to split things up to use individual NotePlayHandles, but that is for another time.
 
+	// The midi key of the NotePlayHandle is offset by the base note/master detuning, so we have to un-offset it to get the actual physical key index (copied from Sf2Player.cpp)
+	int masterPitch = instrumentTrack()->useMasterPitchModel()->value() ? Engine::getSong()->masterPitch() : 0;
+	int baseNote = instrumentTrack()->baseNoteModel()->value();
+	int physicalKey = handle->midiKey() - baseNote + DefaultBaseKey + masterPitch;
 	// In order for pitch bending and microtuning to work, the exact freq of the NotePlayHandle needs to be conveyed to the voices
-	m_sfzGlobalState.updateNphFreq(handle->midiKey(), handle->frequency());
+	m_sfzGlobalState.updateNphFreq(physicalKey, handle->frequency());
 	// Same thing for note panning in the piano roll
-	m_sfzGlobalState.updateNphPanning(handle->midiKey(), handle->getPanning());
+	m_sfzGlobalState.updateNphPanning(physicalKey, handle->getPanning());
 }
 
 void SfzPlayer::deleteNotePluginData(NotePlayHandle* handle)
