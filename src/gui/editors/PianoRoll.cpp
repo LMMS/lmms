@@ -134,9 +134,11 @@ static std::array<QString, 12> s_noteStrings {
 	"G", "G\u266F / A\u266D", "A", "A\u266F / B\u266D", "B"
 };
 
-static QString getNoteString(int key)
+static QString getNoteString(int key, bool sharpsOnly = false)
 {
-	return s_noteStrings[key % 12] + QString::number(static_cast<int>(FirstOctave + key / KeysPerOctave));
+	const auto& names = s_noteStrings[key % KeysPerOctave];
+	const auto name = sharpsOnly ? names.section(" / ", 0, 0) : names;
+	return name + QString::number(static_cast<int>(FirstOctave + key / KeysPerOctave));
 }
 
 // used for drawing of piano
@@ -1059,7 +1061,7 @@ void PianoRoll::drawNoteRect( QPainter & p, int x, int y,
 		int const noteTextHeight = static_cast<int>(noteHeight * 0.8);
 		if (noteTextHeight > 6)
 		{
-			QString noteKeyString = getNoteString(n->key());
+			QString noteKeyString = getNoteString(n->key(), m_sharpOnlyNoteLabels);
 
 			QFont noteFont(p.font());
 			noteFont = adjustedToPixelSize(noteFont, noteTextHeight);
@@ -3324,6 +3326,7 @@ int PianoRoll::resizeGripWidth(const Note& note) const
 void PianoRoll::paintEvent(QPaintEvent * pe )
 {
 	bool drawNoteNames = ConfigManager::inst()->value( "ui", "printnotelabels").toInt();
+	m_sharpOnlyNoteLabels = drawNoteNames && ConfigManager::inst()->value("ui", "sharponlynotelabels").toInt();
 
 	QStyleOption opt;
 	opt.initFrom( this );
