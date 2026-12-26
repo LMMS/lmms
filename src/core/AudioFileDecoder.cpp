@@ -25,30 +25,36 @@
 #include "AudioFileDecoder.h"
 
 #include <sndfile.h>
+#include <vorbis/vorbisfile.h>
 
+#include "DrumSynth.h"
+#include "PathUtil.h"
 #include "lmmsconfig.h"
 
 namespace lmms {
-namespace {
-class Backend
+class AudioFileDecoder::Backend
 {
 public:
+	virtual ~Backend() = default;
 	virtual f_cnt_t read(float* dst, f_cnt_t frames) = 0;
-	virtual f_cnt_t write(const float* src, f_cnt_t frames) = 0;
 	virtual f_cnt_t seek(f_cnt_t frames, AudioFileDecoder::Whence whence) = 0;
 	virtual f_cnt_t frames() = 0;
 	virtual ch_cnt_t channels() = 0;
 	virtual sample_rate_t sampleRate() = 0;
-    virtual void free() = 0;
 };
 
-class SndfileBackend : public Backend
+class SndfileBackend : public AudioFileDecoder::Backend
 {
 public:
 	SndfileBackend(SNDFILE* sndfile, SF_INFO info)
 		: m_sndfile{sndfile}
 		, m_info{std::move(info)}
 	{
+	}
+
+	~SndfileBackend()
+	{
+		sf_close(m_sndfile);
 	}
 
 	static SndfileBackend* open(const std::filesystem::path& path)
@@ -68,48 +74,213 @@ public:
 
 	f_cnt_t seek(f_cnt_t frames, AudioFileDecoder::Whence whence) override
 	{
-		const auto pos = sf_seek(m_sndfile, frames, convertWhence(whence));
+		int sfWhence = 0;
+		switch (whence)
+		{
+		case AudioFileDecoder::Whence::Set:
+			sfWhence = SF_SEEK_SET;
+			break;
+		case AudioFileDecoder::Whence::Cur:
+			sfWhence = SF_SEEK_CUR;
+			break;
+		case AudioFileDecoder::Whence::End:
+			sfWhence = SF_SEEK_END;
+			break;
+		}
+
+		const auto pos = sf_seek(m_sndfile, frames, sfWhence);
 		return pos == -1 ? sf_seek(m_sndfile, 0, SF_SEEK_CUR) : pos;
 	}
 
 	f_cnt_t read(float* dst, f_cnt_t frames) override { return sf_readf_float(m_sndfile, dst, frames); }
-	f_cnt_t write(const float* src, f_cnt_t frames) override { return sf_writef_float(m_sndfile, src, frames); }
 	f_cnt_t frames() override { return m_info.frames; }
 	ch_cnt_t channels() override { return m_info.channels; }
 	sample_rate_t sampleRate() override { return m_info.samplerate; }
-    void free() override { sf_close(m_sndfile); }
-
 
 private:
-	constexpr int convertWhence(AudioFileDecoder::Whence whence)
+	SNDFILE* m_sndfile{};
+	SF_INFO m_info{};
+};
+
+class VorbisBackend : public AudioFileDecoder::Backend
+{
+public:
+	explicit VorbisBackend(OggVorbis_File vf)
+		: m_vf{std::move(vf)}
+	{
+	}
+
+	~VorbisBackend()
+	{
+		ov_clear(&m_vf);
+	}
+
+	static VorbisBackend* open(const std::filesystem::path& path)
+	{
+		auto vf = OggVorbis_File{};
+
+#ifndef LMMS_BUILD_WIN32
+		const auto file = fopen(path.c_str(), "rb");
+#else
+		const auto file = _wfopen(path.c_str(), L"rb");
+#endif
+
+		if (!file) { return nullptr; }
+
+		if (ov_open_callbacks(file, &vf, nullptr, 0, OV_CALLBACKS_DEFAULT) < 0)
+		{
+			fclose(file);
+			return nullptr;
+		}
+
+		return new VorbisBackend{std::move(vf)};
+	}
+
+	f_cnt_t read(float* dst, f_cnt_t frames) override
+	{
+		auto totalFramesRead = f_cnt_t{};
+		while (totalFramesRead < frames)
+		{
+			auto pcm = static_cast<float**>(nullptr);
+			auto bitstream = 0;
+			auto framesRead = ov_read_float(&m_vf, &pcm, 1024, &bitstream);
+
+			// Ogg is able to chain different bitstreams of varying channels and sample rates
+			// We are only going to read up to the first bitstream (or upon EOF)
+			if (framesRead == 0 || bitstream != 0)
+			{
+				break;
+			}
+
+			const auto numChannels = channels();
+			for (auto channel = 0; channel < numChannels; ++channel)
+			{
+				for (auto frame = 0; frame < framesRead; ++frame)
+				{
+					dst[(totalFramesRead + frame) * numChannels + channel] = pcm[channel][frame];
+				}
+			}
+
+			totalFramesRead += framesRead;
+		}
+
+		return totalFramesRead;
+	}
+
+	f_cnt_t seek(f_cnt_t frames, AudioFileDecoder::Whence whence) override
+	{
+		auto pos = ogg_int64_t{0};
+		switch (whence)
+		{
+		case AudioFileDecoder::Whence::Set:
+			pos = frames;
+			break;
+		case AudioFileDecoder::Whence::Cur:
+			pos = ov_pcm_tell(&m_vf) + frames;
+			break;
+		case AudioFileDecoder::Whence::End:
+			pos = ov_pcm_total(&m_vf, 0) + frames;
+			break;
+		}
+
+		return ov_pcm_seek(&m_vf, pos);
+	}
+
+	f_cnt_t frames() override { return ov_pcm_total(&m_vf, 0); }
+	ch_cnt_t channels() override { return ov_info(&m_vf, 0)->channels; }
+	sample_rate_t sampleRate() override { return ov_info(&m_vf, 0)->rate; }
+
+private:
+	OggVorbis_File m_vf{};
+};
+
+class DrumSynthBackend : public AudioFileDecoder::Backend
+{
+public:
+	DrumSynthBackend(std::unique_ptr<int_sample_t[]> buffer, f_cnt_t frames, ch_cnt_t channels, sample_rate_t sampleRate)
+		: m_buffer{std::move(buffer)}
+		, m_frames{frames}
+		, m_channels{channels}
+		, m_sampleRate{sampleRate}
+	{
+	}
+
+	static DrumSynthBackend* open(const std::filesystem::path& path)
+	{
+		// Populated by DrumSynth::GetDSFileSamples
+		int_sample_t* dataPtr = nullptr;
+
+		constexpr auto sampleRate = sample_rate_t{44100};
+		constexpr auto numChannels = ch_cnt_t{2};
+
+		auto ds = DrumSynth{};
+		const auto qPath = PathUtil::pathToQString(path);
+		const auto frames = ds.GetDSFileSamples(qPath, dataPtr, numChannels, sampleRate);
+		auto data = std::unique_ptr<int_sample_t[]>{dataPtr};
+
+		if (frames <= 0 || !data) { return nullptr; }
+		return new DrumSynthBackend{std::move(data), static_cast<f_cnt_t>(frames), numChannels, sampleRate};
+	}
+
+	f_cnt_t read(float* dst, f_cnt_t frames) override
+	{
+		if (m_pos >= m_frames) { return 0; }
+		const auto framesToRead = std::min(frames, m_frames - m_pos);
+
+		for (auto frame = f_cnt_t{0}; frame < framesToRead; ++frame)
+		{
+			for (auto channel = ch_cnt_t{0}; channel < m_channels; ++channel)
+			{
+				dst[frame * m_channels + channel]
+					= m_buffer[(m_pos + frame) * m_channels + channel] / OUTPUT_SAMPLE_MULTIPLIER;
+			}
+		}
+
+		m_pos += framesToRead;
+		return framesToRead;
+	}
+
+	f_cnt_t seek(f_cnt_t frames, AudioFileDecoder::Whence whence) override
 	{
 		switch (whence)
 		{
 		case AudioFileDecoder::Whence::Set:
-			return SF_SEEK_SET;
+			m_pos = frames;
+			break;
 		case AudioFileDecoder::Whence::Cur:
-			return SF_SEEK_CUR;
+			m_pos += frames;
+			break;
 		case AudioFileDecoder::Whence::End:
-			return SF_SEEK_END;
+			m_pos = m_frames + frames;
+			break;
 		}
 
-		return -1;
+		return m_pos;
 	}
 
-	SNDFILE* m_sndfile;
-	SF_INFO m_info;
+	f_cnt_t frames() override { return m_frames; }
+	ch_cnt_t channels() override { return m_channels; }
+	sample_rate_t sampleRate() override { return m_sampleRate; }
+
+private:
+	std::unique_ptr<int_sample_t[]> m_buffer;
+	f_cnt_t m_pos{};
+	f_cnt_t m_frames{};
+	ch_cnt_t m_channels{};
+	sample_rate_t m_sampleRate{};
 };
-}; // namespace
 
-void AudioFileDecoder::BackendDeleter::operator()(void* ptr)
-{
-    static_cast<Backend*>(ptr)->free();
-}
-
-AudioFileDecoder::AudioFileDecoder(void* backend)
+AudioFileDecoder::AudioFileDecoder(Backend* backend)
 	: m_backend{backend}
 {
 }
+
+AudioFileDecoder::AudioFileDecoder(AudioFileDecoder&& decoder)
+	: m_backend{std::move(decoder.m_backend)}
+{
+}
+
+AudioFileDecoder::~AudioFileDecoder() = default;
 
 auto AudioFileDecoder::supportedFormats() -> std::span<const Format>
 {
@@ -139,7 +310,9 @@ auto AudioFileDecoder::supportedFormats() -> std::span<const Format>
 
 auto AudioFileDecoder::open(const std::filesystem::path& path) -> std::optional<AudioFileDecoder>
 {
-	if (auto backend = SndfileBackend::open(path)) { return AudioFileDecoder{backend}; }
+	if (const auto backend = SndfileBackend::open(path)) { return AudioFileDecoder{backend}; }
+	if (const auto backend = DrumSynthBackend::open(path)) { return AudioFileDecoder{backend}; }
+	if (const auto backend = VorbisBackend::open(path)) { return AudioFileDecoder{backend}; }
 	return std::nullopt;
 }
 
@@ -148,13 +321,6 @@ auto AudioFileDecoder::read(InterleavedBufferView<float> dst) -> f_cnt_t
 	assert(m_backend);
 	assert(dst.channels() == channels());
 	return static_cast<Backend*>(m_backend.get())->read(dst.data(), dst.frames());
-}
-
-auto AudioFileDecoder::write(InterleavedBufferView<const float> src) -> f_cnt_t
-{
-	assert(m_backend);
-	assert(src.channels() == channels());
-	return static_cast<Backend*>(m_backend.get())->write(src.data(), src.frames());
 }
 
 auto AudioFileDecoder::seek(f_cnt_t frames, Whence whence) -> f_cnt_t

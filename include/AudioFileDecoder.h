@@ -64,6 +64,8 @@ public:
 	};
 
 	AudioFileDecoder() = delete;
+	AudioFileDecoder(AudioFileDecoder&& decoder);
+	~AudioFileDecoder();
 
 	/**
 	 * @brief Returns the officially supported formats that can be decoded. The decoder may support additional formats
@@ -90,15 +92,6 @@ public:
 	auto read(InterleavedBufferView<float> dst) -> f_cnt_t;
 
 	/**
-	 * @brief Writes interleaved audio data from @a src into the audio file. @a src is expected to have the same number
-	 * of channels as that of the audio file.
-	 *
-	 * @param src The interleaved source buffer containing the data to write.
-	 * @return The number of audio frames written. May be less than the number of frames in @a src if EOF is reached.
-	 */
-	auto write(InterleavedBufferView<const float> src) -> f_cnt_t;
-
-	/**
 	 * @brief Moves within the audio file by @a frames audio frames, with an offset based on the @a whence
 	 * parameter. If the request to seek is outside the bounds of the audio file, this function does nothing.
 	 *
@@ -120,11 +113,12 @@ public:
 	auto frames() const -> f_cnt_t;
 
 private:
-	AudioFileDecoder(void* backend);
-
-	struct BackendDeleter { void operator()(void* ptr); };
-	using BackendPtr = std::unique_ptr<void, BackendDeleter>;
-    BackendPtr m_backend;
+	class Backend;
+	friend class SndfileBackend;
+	friend class DrumSynthBackend;
+	friend class VorbisBackend;
+	explicit AudioFileDecoder(Backend* backend);
+    std::unique_ptr<Backend> m_backend;
 };
 } // namespace lmms
 
