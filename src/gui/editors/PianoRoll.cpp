@@ -1674,11 +1674,15 @@ void PianoRoll::mousePressEvent(QMouseEvent * me )
 	const auto pos = position(me);
 
 	// -- Knife
-	if (m_editMode == EditMode::Knife && me->button() == Qt::LeftButton)
+	if (m_editMode == EditMode::Knife)
 	{
-		updateKnifePos(me, true);
-		m_knifeDown = true;
-		update();
+		if (me->button() == Qt::LeftButton)
+		{
+			updateKnifePos(me, true);
+			m_knifeDown = true;
+			update();
+		}
+		// Leave right-click cancellation to mouseReleaseEvent, even with Ctrl held.
 		return;
 	}
 
@@ -2239,33 +2243,21 @@ void PianoRoll::pauseChordNotes(int key)
 	}
 }
 
-void PianoRoll::setKnifeAction()
-{
-	if (m_editMode != EditMode::Knife)
-	{
-		m_knifeMode = m_editMode;
-		m_editMode = EditMode::Knife;
-		m_action = Action::Knife;
-		m_knifeDown = false;
-		setCursor(Qt::ArrowCursor);
-		update();
-
-		TextFloat::displayMessage(tr("Knife Tool"),
-			tr("Click and drag over notes to cut along a line\nHold Shift to automatically remove short ends"),
-			embed::getIconPixmap("edit_knife"), 4000);
-	}
-}
-
 void PianoRoll::cancelKnifeAction()
 {
-	m_editMode = m_knifeMode;
+	m_ctrlMode = m_editMode = m_knifeMode;
 	m_action = Action::None;
 	m_knifeDown = false;
+	emit editModeRestored(static_cast<int>(m_editMode));
 	update();
 }
 
 void PianoRoll::setStrumAction()
 {
+	if (m_editMode == EditMode::Knife)
+	{
+		cancelKnifeAction();
+	}
 	if (m_editMode != EditMode::Strum)
 	{
 		m_strumMode = m_editMode;
@@ -4249,9 +4241,10 @@ void PianoRoll::focusOutEvent( QFocusEvent * )
 			m_midiClip->instrumentTrack()->pianoModel()->setKeyState( i, false );
 		}
 	}
-	if (m_editMode == EditMode::Knife) {
-		m_editMode = m_knifeMode;
-		m_action = Action::None;
+	if (m_editMode == EditMode::Knife)
+	{
+		cancelKnifeAction();
+		return;
 	}
 	else if (m_editMode == EditMode::Strum)
 	{
@@ -4549,13 +4542,44 @@ void PianoRoll::verScrolled( int new_pos )
 
 void PianoRoll::setEditMode(int mode)
 {
-	if (static_cast<EditMode>(mode) == EditMode::Detuning)
+	const auto nextMode = static_cast<EditMode>(mode);
+	if (m_editMode == EditMode::Strum)
+	{
+		cancelStrumAction();
+	}
+	if (nextMode == EditMode::Knife)
+	{
+		if (m_editMode == EditMode::Knife)
+		{
+			return;
+		}
+
+		m_knifeMode = m_editMode;
+		m_editMode = EditMode::Knife;
+		m_action = Action::Knife;
+		m_knifeDown = false;
+		setCursor(Qt::ArrowCursor);
+		update();
+
+		TextFloat::displayMessage(tr("Knife Tool"),
+			tr("Click and drag over notes to cut along a line\nHold Shift to automatically remove short ends"),
+			embed::getIconPixmap("edit_knife"), 4000);
+		return;
+	}
+
+	if (nextMode == EditMode::Detuning)
 	{
 		TextFloat::displayMessage(tr("Pitch Bending"),
 			tr("Click and drag on a note or selection to edit its detuning curve\nShift-click to open the note in Automation Editor"),
 			embed::getIconPixmap("automation"), 4000);
 	}
-	m_ctrlMode = m_editMode = (EditMode) mode;
+	if (m_editMode == EditMode::Knife)
+	{
+		m_knifeMode = nextMode;
+		cancelKnifeAction();
+		return;
+	}
+	m_ctrlMode = m_editMode = nextMode;
 }
 
 
@@ -5209,6 +5233,7 @@ PianoRollWindow::PianoRollWindow() :
 	QAction* eraseAction = editModeGroup->addAction( embed::getIconPixmap( "edit_erase" ), tr("Erase mode (Shift+E)" ) );
 	QAction* selectAction = editModeGroup->addAction( embed::getIconPixmap( "edit_select" ), tr( "Select mode (Shift+S)" ) );
 	QAction* pitchBendAction = editModeGroup->addAction( embed::getIconPixmap( "automation" ), tr("Pitch Bend mode (Shift+T)" ) );
+	auto knifeAction = editModeGroup->addAction(embed::getIconPixmap("edit_knife"), tr("Knife mode (Shift+K)"));
 
 	drawAction->setChecked( true );
 
@@ -5216,8 +5241,12 @@ PianoRollWindow::PianoRollWindow() :
 	eraseAction->setShortcut(keySequence(Qt::SHIFT, Qt::Key_E));
 	selectAction->setShortcut(keySequence(Qt::SHIFT, Qt::Key_S));
 	pitchBendAction->setShortcut(keySequence(Qt::SHIFT, Qt::Key_T));
+	knifeAction->setShortcut(keySequence(Qt::SHIFT, Qt::Key_K));
 
 	connect( editModeGroup, SIGNAL(triggered(int)), m_editor, SLOT(setEditMode(int)));
+	connect(m_editor, &PianoRoll::editModeRestored, editModeGroup, [editModeGroup](int mode) {
+		editModeGroup->actions().at(mode)->setChecked(true);
+	});
 
 	// Quantize combo button
 	auto quantizeButton = new QToolButton(notesActionsToolBar);
@@ -5241,6 +5270,7 @@ PianoRollWindow::PianoRollWindow() :
 	notesActionsToolBar->addAction( eraseAction );
 	notesActionsToolBar->addAction( selectAction );
 	notesActionsToolBar->addAction( pitchBendAction );
+	notesActionsToolBar->addAction(knifeAction);
 	notesActionsToolBar->addSeparator();
 	notesActionsToolBar->addWidget(quantizeButton);
 
@@ -5299,10 +5329,6 @@ PianoRollWindow::PianoRollWindow() :
 	connect(glueAction, SIGNAL(triggered()), m_editor, SLOT(glueNotes()));
 	glueAction->setShortcut(keySequence(Qt::SHIFT, Qt::Key_G));
 
-	auto knifeAction = new QAction(embed::getIconPixmap("edit_knife"), tr("Knife"), noteToolsButton);
-	connect(knifeAction, &QAction::triggered, m_editor, &PianoRoll::setKnifeAction);
-	knifeAction->setShortcut(keySequence(Qt::SHIFT, Qt::Key_K));
-
 	auto strumAction = new QAction(embed::getIconPixmap("arp_free"), tr("Strum"), noteToolsButton);
 	connect(strumAction, &QAction::triggered, m_editor, &PianoRoll::setStrumAction);
 	strumAction->setShortcut(keySequence(Qt::SHIFT, Qt::Key_J));
@@ -5326,7 +5352,6 @@ PianoRollWindow::PianoRollWindow() :
 	reverseAction->setShortcut(keySequence(Qt::SHIFT, Qt::Key_R));
 
 	noteToolsButton->addAction(glueAction);
-	noteToolsButton->addAction(knifeAction);
 	noteToolsButton->addAction(strumAction);
 	noteToolsButton->addAction(fillAction);
 	noteToolsButton->addAction(cutOverlapsAction);
