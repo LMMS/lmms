@@ -93,15 +93,16 @@ public:
 
 	/**
 	 * @brief Moves within the audio file by @a frames audio frames, with an offset based on the @a whence
-	 * parameter. If the request to seek is outside the bounds of the audio file, this function does nothing.
+	 * parameter.
 	 *
 	 * @param frames The number of audio frames to move forward by.
 	 * @param whence Specifies the offset applied to @a frames when moving within the audio file.
-	 * @returns The current position within the audio file after the seeking operation.
+	 * @returns The current position within the audio file after the seeking operation, or -1 on error (i.e., an attempt
+	 * was made to seek outside the bounds of the audio file).
 	 *
 	 * @see Whence
 	 */
-	auto seek(f_cnt_t frames, Whence whence) -> f_cnt_t;
+	auto seek(f_cnt_t frames, Whence whence) -> f_off_t;
 
 	//! @brief Returns the number of channels in the audio file.
 	auto channels() const -> ch_cnt_t;

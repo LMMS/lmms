@@ -30,7 +30,6 @@
 
 #include "AudioFileDecoder.h"
 #include "PathUtil.h"
-#include "SampleDecoder.h"
 
 namespace lmms {
 

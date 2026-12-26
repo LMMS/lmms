@@ -37,7 +37,7 @@ class AudioFileDecoder::Backend
 public:
 	virtual ~Backend() = default;
 	virtual f_cnt_t read(float* dst, f_cnt_t frames) = 0;
-	virtual f_cnt_t seek(f_cnt_t frames, AudioFileDecoder::Whence whence) = 0;
+	virtual f_off_t seek(f_cnt_t frames, AudioFileDecoder::Whence whence) = 0;
 	virtual f_cnt_t frames() = 0;
 	virtual ch_cnt_t channels() = 0;
 	virtual sample_rate_t sampleRate() = 0;
@@ -68,11 +68,11 @@ public:
 		sndfile = sf_wchar_open(path.c_str(), SFM_READ, &info);
 #endif
 
-		if (!sndfile || sf_error(sndfile) != 0) { return nullptr; }
+		if (!sndfile) { return nullptr; }
 		return new SndfileBackend{sndfile, std::move(info)};
 	}
 
-	f_cnt_t seek(f_cnt_t frames, AudioFileDecoder::Whence whence) override
+	f_off_t seek(f_cnt_t frames, AudioFileDecoder::Whence whence) override
 	{
 		int sfWhence = 0;
 		switch (whence)
@@ -88,8 +88,7 @@ public:
 			break;
 		}
 
-		const auto pos = sf_seek(m_sndfile, frames, sfWhence);
-		return pos == -1 ? sf_seek(m_sndfile, 0, SF_SEEK_CUR) : pos;
+		return sf_seek(m_sndfile, frames, sfWhence);
 	}
 
 	f_cnt_t read(float* dst, f_cnt_t frames) override { return sf_readf_float(m_sndfile, dst, frames); }
@@ -143,11 +142,13 @@ public:
 		{
 			auto pcm = static_cast<float**>(nullptr);
 			auto bitstream = 0;
-			auto framesRead = ov_read_float(&m_vf, &pcm, 1024, &bitstream);
+
+			const auto framesToRead = std::min(f_cnt_t{1024}, frames - totalFramesRead);
+			auto framesRead = ov_read_float(&m_vf, &pcm, framesToRead, &bitstream);
 
 			// Ogg is able to chain different bitstreams of varying channels and sample rates
 			// We are only going to read up to the first bitstream (or upon EOF)
-			if (framesRead == 0 || bitstream != 0)
+			if (framesRead <= 0 || bitstream != 0)
 			{
 				break;
 			}
@@ -167,7 +168,7 @@ public:
 		return totalFramesRead;
 	}
 
-	f_cnt_t seek(f_cnt_t frames, AudioFileDecoder::Whence whence) override
+	f_off_t seek(f_cnt_t frames, AudioFileDecoder::Whence whence) override
 	{
 		auto pos = ogg_int64_t{0};
 		switch (whence)
@@ -183,7 +184,12 @@ public:
 			break;
 		}
 
-		return ov_pcm_seek(&m_vf, pos);
+		if (ov_pcm_seek(&m_vf, pos) == 0)
+		{
+			return ov_pcm_tell(&m_vf);
+		}
+
+		return -1;
 	}
 
 	f_cnt_t frames() override { return ov_pcm_total(&m_vf, 0); }
@@ -240,21 +246,25 @@ public:
 		return framesToRead;
 	}
 
-	f_cnt_t seek(f_cnt_t frames, AudioFileDecoder::Whence whence) override
+	f_off_t seek(f_cnt_t frames, AudioFileDecoder::Whence whence) override
 	{
+		auto newPos = f_off_t{};
 		switch (whence)
 		{
 		case AudioFileDecoder::Whence::Set:
-			m_pos = frames;
+			newPos = frames;
 			break;
 		case AudioFileDecoder::Whence::Cur:
-			m_pos += frames;
+			newPos += frames;
 			break;
 		case AudioFileDecoder::Whence::End:
-			m_pos = m_frames + frames;
+			newPos = m_frames + frames;
 			break;
 		}
 
+		if (newPos < 0 || newPos >= m_frames) { return -1; }
+
+		m_pos = newPos;
 		return m_pos;
 	}
 
@@ -323,7 +333,7 @@ auto AudioFileDecoder::read(InterleavedBufferView<float> dst) -> f_cnt_t
 	return static_cast<Backend*>(m_backend.get())->read(dst.data(), dst.frames());
 }
 
-auto AudioFileDecoder::seek(f_cnt_t frames, Whence whence) -> f_cnt_t
+auto AudioFileDecoder::seek(f_cnt_t frames, Whence whence) -> f_off_t
 {
 	assert(m_backend);
 	return static_cast<Backend*>(m_backend.get())->seek(frames, whence);
