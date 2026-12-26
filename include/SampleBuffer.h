@@ -105,7 +105,7 @@ public:
 	auto sampleRate() const -> sample_rate_t { return m_sampleRate; }
 
 	//! @returns The path to the audio file associated with the buffer.
-	auto path() const -> QString;
+	auto path() const -> const std::filesystem::path& { return m_path; }
 
 	//! @brief Converts the buffer's audio into a Base64 string
 	auto toBase64() const -> QString;

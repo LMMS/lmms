@@ -82,9 +82,4 @@ auto SampleBuffer::fromBase64(const QString& str, ch_cnt_t channels, sample_rate
 	return buffer;
 }
 
-auto SampleBuffer::path() const -> QString
-{
-	return PathUtil::toShortestRelative(PathUtil::pathToQString(m_path));
-}
-
 } // namespace lmms

@@ -134,12 +134,12 @@ void SampleClip::changeLength( const TimePos & _length )
 
 QString SampleClip::sampleFile() const
 {
-	return m_sample.buffer().path();
+	return PathUtil::pathToQString(m_sample.buffer().path());
 }
 
 bool SampleClip::hasSampleFileLoaded(const QString & filename) const
 {
-	return m_sample.buffer().path() == filename;
+	return m_sample.buffer().path() == PathUtil::stringToPath(filename);
 }
 
 void SampleClip::setSampleBuffer(SampleBuffer buffer)
@@ -190,7 +190,7 @@ void SampleClip::setSampleFile(const QString& sf)
 		m_sampleThumbnailCache = std::move(thumbnailCache);
 		updateLength();
 
-		fileChanged(m_sample.buffer().path());
+		fileChanged(PathUtil::pathToQString(m_sample.buffer().path()));
 	}
 
 	emit sampleChanged();
