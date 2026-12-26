@@ -365,7 +365,7 @@ void SampleClip::loadSettings( const QDomElement & _this )
 		const auto sampleRate = _this.hasAttribute("sample_rate") ? _this.attribute("sample_rate").toInt()
 																  : Engine::audioEngine()->outputSampleRate();
 
-		if (auto buffer = SampleBuffer::fromBase64(_this.attribute("data"), sampleRate))
+		if (auto buffer = SampleBuffer::fromBase64(_this.attribute("data"), DEFAULT_CHANNELS, sampleRate))
 		{
 			setSampleBuffer(std::move(*buffer));
 		}
