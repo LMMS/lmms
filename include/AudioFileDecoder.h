@@ -102,7 +102,7 @@ public:
 	 *
 	 * @see Whence
 	 */
-	auto seek(f_cnt_t frames, Whence whence) -> f_off_t;
+	auto seek(f_off_t frames, Whence whence) -> f_off_t;
 
 	//! @brief Returns the number of channels in the audio file.
 	auto channels() const -> ch_cnt_t;
