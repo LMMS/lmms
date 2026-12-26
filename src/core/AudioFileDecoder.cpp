@@ -184,7 +184,11 @@ public:
 			break;
 		}
 
-		if (pos >= 0 && pos <= this->frames() && ov_pcm_seek(&m_vf, pos) == 0) { return ov_pcm_tell(&m_vf); }
+		if (pos >= 0 && pos <= static_cast<ogg_int64_t>(this->frames()) && ov_pcm_seek(&m_vf, pos) == 0)
+		{
+			return ov_pcm_tell(&m_vf);
+		}
+
 		return -1;
 	}
 
