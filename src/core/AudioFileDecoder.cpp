@@ -25,7 +25,10 @@
 #include "AudioFileDecoder.h"
 
 #include <sndfile.h>
+
+#ifdef LMMS_HAVE_OGGVORBIS
 #include <vorbis/vorbisfile.h>
+#endif
 
 #include "DrumSynth.h"
 #include "PathUtil.h"
