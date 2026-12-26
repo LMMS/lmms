@@ -157,10 +157,14 @@ void SlicerT::findSlices()
 	int minDist = sampleRate * minBeatLength;
 
 	float maxMag = -1;
-	std::vector<float> singleChannel(m_originalSample.buffer().frames(), 0);
-	for (auto i = std::size_t{0}; i < m_originalSample.buffer().frames(); i++)
+
+	const auto& buffer = m_originalSample.buffer();
+	std::vector<float> singleChannel(buffer.frames(), 0);
+
+	for (auto i = f_cnt_t{0}; i < singleChannel.size(); i++)
 	{
-		singleChannel[i] = (m_originalSample.buffer()[i][0] + m_originalSample.buffer()[i][1]) / 2;
+		const auto frame = buffer.frame(i);
+		singleChannel[i] = std::accumulate(frame.begin(), frame.end(), 0.f) / buffer.channels();
 		maxMag = std::max(maxMag, singleChannel[i]);
 	}
 
