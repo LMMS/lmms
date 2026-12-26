@@ -31,8 +31,6 @@
 namespace lmms {
 void Metronome::processTick(int currentTick, int ticksPerBar, int beatsPerBar, size_t bufferOffset)
 {
-	std::call_once(s_initFlag, &Metronome::init, this);
-
 	const auto ticksPerBeat = ticksPerBar / beatsPerBar;
 	if (currentTick % ticksPerBeat != 0 || !m_active) { return; }
 
@@ -44,8 +42,6 @@ void Metronome::processTick(int currentTick, int ticksPerBar, int beatsPerBar, s
 
 void Metronome::processBeat(int currentBeat, int numBeats)
 {
-	std::call_once(s_initFlag, &Metronome::init, this);
-
 	const auto handle = currentBeat % numBeats == 0 ? new SamplePlayHandle{&s_strong}
 													: new SamplePlayHandle{&s_weak};
 	Engine::audioEngine()->addPlayHandle(handle);
@@ -53,7 +49,8 @@ void Metronome::processBeat(int currentBeat, int numBeats)
 
 void Metronome::init()
 {
-	// The metronome sounds should always load successfully, otherwise something is wrong with the installation
+	// We have to lazily initialize the buffers because QString cannot be used before the QApplication is created
+	// The metronome sounds should always load successfully, otherwise somthing is wrong with the installation
 	// We opt to throw an exception instead of handling the error in this case
 	s_strong = Sample{std::make_shared<const SampleBuffer>(SampleBuffer::fromFile("misc/metronome02.ogg").value())};
 	s_weak = Sample{std::make_shared<const SampleBuffer>(SampleBuffer::fromFile("misc/metronome01.ogg").value())};
