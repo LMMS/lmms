@@ -39,6 +39,8 @@ class LMMS_EXPORT BaseTextFloat : public QWidget
 public:
 	BaseTextFloat();
 	~BaseTextFloat() override = default;
+
+	//! Positions the text float at @p w with an offset of @p offset.
 	void moveGlobal(QWidget* w, const QPoint& offset);
 };
 

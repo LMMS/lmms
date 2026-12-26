@@ -447,6 +447,7 @@ void ClipView::paintTextLabel(QString const & text, QPainter & painter)
 
 void ClipView::mousePressEvent( QMouseEvent * me )
 {
+	// Get the click position relative to the widget
 	const auto pos = position(me);
 
 	// Right now, active is only used on right/mid clicks actions, so we use a ternary operator
