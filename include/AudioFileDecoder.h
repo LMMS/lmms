@@ -64,7 +64,8 @@ public:
 	};
 
 	AudioFileDecoder() = delete;
-	AudioFileDecoder(AudioFileDecoder&& decoder);
+	AudioFileDecoder(AudioFileDecoder&& decoder) = default;
+	AudioFileDecoder& operator=(AudioFileDecoder&& decoder) = default;
 	~AudioFileDecoder();
 
 	/**

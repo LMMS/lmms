@@ -281,11 +281,6 @@ AudioFileDecoder::AudioFileDecoder(Backend* backend)
 {
 }
 
-AudioFileDecoder::AudioFileDecoder(AudioFileDecoder&& decoder)
-	: m_backend{std::move(decoder.m_backend)}
-{
-}
-
 AudioFileDecoder::~AudioFileDecoder() = default;
 
 auto AudioFileDecoder::supportedFormats() -> std::span<const Format>
