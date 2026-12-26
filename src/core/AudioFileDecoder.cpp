@@ -226,7 +226,7 @@ public:
 
 	f_cnt_t read(float* dst, f_cnt_t frames) override
 	{
-		if (static_cast<f_cnt_t>(m_pos) >= m_frames) { return 0; }
+		if (m_pos >= static_cast<f_off_t>(m_frames)) { return 0; }
 		const auto framesToRead = std::min(frames, m_frames - static_cast<f_cnt_t>(m_pos));
 
 		for (auto frame = f_cnt_t{0}; frame < framesToRead; ++frame)
@@ -258,7 +258,7 @@ public:
 			break;
 		}
 
-		if (newPos < 0 || newPos > m_frames) { return -1; }
+		if (newPos < 0 || newPos > static_cast<f_off_t>(m_frames)) { return -1; }
 
 		m_pos = newPos;
 		return m_pos;
