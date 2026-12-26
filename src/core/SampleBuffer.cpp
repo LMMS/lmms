@@ -74,7 +74,7 @@ auto SampleBuffer::fromFile(const QString& path) -> std::optional<SampleBuffer>
 auto SampleBuffer::fromBase64(const QString& str, ch_cnt_t channels, sample_rate_t sampleRate) -> std::optional<SampleBuffer>
 {
 	const auto result = QByteArray::fromBase64Encoding(str.toUtf8(), QByteArray::AbortOnBase64DecodingErrors);
-	if (!result || result.decoded.size() % channels != 0) { return std::nullopt; }
+	if (!result || channels == 0 || result.decoded.size() % (sizeof(float) * channels) != 0) { return std::nullopt; }
 
 	const auto frames = result.decoded.size() / (sizeof(float) * channels);
 	auto buffer = SampleBuffer{frames, channels, sampleRate};
