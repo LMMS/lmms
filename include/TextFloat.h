@@ -48,7 +48,7 @@ public:
 
 	void setVisibilityTimeOut(int msecs);
 
-	static TextFloat*  displayMessage(const QString& title,
+	static TextFloat* displayMessage(const QString& title,
 		const QString& msg,
 		const QPixmap& pixmap = QPixmap(),
 		int timeout = 2000,
