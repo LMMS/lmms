@@ -31,8 +31,6 @@
 #include "interpolation.h"
 #include "lmms_math.h"
 
-#include <QDebug>
-
 namespace lmms
 {
 

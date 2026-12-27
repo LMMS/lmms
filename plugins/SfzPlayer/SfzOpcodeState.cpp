@@ -23,7 +23,6 @@
  */
 
 #include "SfzOpcodeState.h"
-#include <QDebug>
 
 namespace lmms
 {
@@ -50,7 +49,7 @@ SfzOpcodeState::SfzOpcodeState()
 
 
 
-void SfzOpcodeState::setOpcodeByStrings(const QString& name, const QString& value)
+void SfzOpcodeState::setOpcodeByStrings(const QString& name, const QString& value, QTextStream& logStream)
 {
 	// These lists hold pointers to all of the opcodes to make them easier to iterate over
 	std::vector<BaseOpcode*> opcodeList = {
@@ -118,15 +117,15 @@ void SfzOpcodeState::setOpcodeByStrings(const QString& name, const QString& valu
 	{
 		// Note: some opcodes like "key" are effectively aliases for multiple opcodes (lokey, hikey, and pitch_keytrack)
 		// so we have to loop over all of them, not stop when we find the first one which matches
-		opcodeNameMatched |= opcode->parseFromString(name, value);
+		opcodeNameMatched |= opcode->parseFromString(name, value, logStream);
 	}
 	for (auto* envelopeGenerator : envelopeGeneratorList)
 	{
-		opcodeNameMatched |= envelopeGenerator->parseEnvelopeGeneratorOpcode(name, value);
+		opcodeNameMatched |= envelopeGenerator->parseEnvelopeGeneratorOpcode(name, value, logStream);
 	}
 	for (auto* lfoGenerator : lfoGeneratorList)
 	{
-		opcodeNameMatched |= lfoGenerator->parseLfoGeneratorOpcode(name, value);
+		opcodeNameMatched |= lfoGenerator->parseLfoGeneratorOpcode(name, value, logStream);
 	}
 
 
@@ -135,42 +134,42 @@ void SfzOpcodeState::setOpcodeByStrings(const QString& name, const QString& valu
 	if (name.startsWith("locc"))
 	{
 		opcodeNameMatched = true;
-		int ccNumber = ccNumberFromOpcode(name);
+		int ccNumber = ccNumberFromOpcode(name, logStream);
 		m_locc.at(ccNumber) = value.toInt(&successful);
-		if (!successful) { qDebug() << "[SFZ Parser] Unable to parse value of opcode:" << QString("%1=%2").arg(name, value); }
+		if (!successful) { logStream << "Unable to parse value of opcode: " << QString("%1=%2").arg(name, value) << "\n"; }
 	}
 	else if (name.startsWith("hicc"))
 	{
 		opcodeNameMatched = true;
-		int ccNumber = ccNumberFromOpcode(name);
+		int ccNumber = ccNumberFromOpcode(name, logStream);
 		m_hicc.at(ccNumber) = value.toInt(&successful);
-		if (!successful) { qDebug() << "[SFZ Parser] Unable to parse value of opcode:" << QString("%1=%2").arg(name, value); }
+		if (!successful) { logStream << "Unable to parse value of opcode: " << QString("%1=%2").arg(name, value) << "\n"; }
 	}
 	else if (name.startsWith("set_cc"))
 	{
 		opcodeNameMatched = true;
-		int ccNumber = ccNumberFromOpcode(name);
+		int ccNumber = ccNumberFromOpcode(name, logStream);
 		m_set_cc.at(ccNumber) = value.toInt(&successful);
-		if (!successful) { qDebug() << "[SFZ Parser] Unable to parse value of opcode:" << QString("%1=%2").arg(name, value); }
+		if (!successful) { logStream << "Unable to parse value of opcode: " << QString("%1=%2").arg(name, value) << "\n"; }
 	}
 	else if (name.startsWith("set_hdcc"))
 	{
 		opcodeNameMatched = true;
-		int ccNumber = ccNumberFromOpcode(name);
+		int ccNumber = ccNumberFromOpcode(name, logStream);
 		m_set_cc.at(ccNumber) = value.toFloat(&successful) * 127;
-		if (!successful) { qDebug() << "[SFZ Parser] Unable to parse value of opcode:" << QString("%1=%2").arg(name, value); }
+		if (!successful) { logStream << "Unable to parse value of opcode: " << QString("%1=%2").arg(name, value) << "\n"; }
 	}
 	else if (name.startsWith("label_cc"))
 	{
 		opcodeNameMatched = true;
-		int ccNumber = ccNumberFromOpcode(name);
+		int ccNumber = ccNumberFromOpcode(name, logStream);
 		m_label_cc.at(ccNumber) = value;
 	}
 
 	// Print an error/warning message if none of the implemented opcodes matched the opcode name. This means it probably hasn't been implemented yet.
 	if (!opcodeNameMatched)
 	{
-		qDebug() << "[SFZ Parser] Unrecognized opcode:" << QString("%1=%2").arg(name, value);
+		logStream << "Unrecognized opcode: " << QString("%1=%2").arg(name, value) << "\n";
 	}
 }
 

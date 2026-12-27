@@ -27,6 +27,7 @@
 
 #include "SfzOpcodes.h"
 #include <QString>
+#include <QTextStream>
 #include <array>
 
 namespace lmms
@@ -41,8 +42,8 @@ public:
 	//! Given an opcode assignment such as `lokey=45`, passing "m_lokey" and "45" to this function
 	//! will take those values and figure out if "lokey" is a valid opcode, and whether "45" is a valid value for it.
 	//! If so, it will set the internal member variable corresponding to it.
-	//! If it was unsucessful, it will print an error message.
-	void setOpcodeByStrings(const QString& name, const QString& value);
+	//! If it was unsucessful, it will write an error message to the QTextStream log stream which is passed.
+	void setOpcodeByStrings(const QString& name, const QString& value, QTextStream& logStream);
 
 
 	/***********************************************************************/

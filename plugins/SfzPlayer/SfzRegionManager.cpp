@@ -24,16 +24,14 @@
 
 #include "SfzRegionManager.h"
 
-#include <QDebug>
-
 namespace lmms
 {
 
 
-SfzRegionManager::SfzRegionManager(std::vector<SfzRegion>& regions)
+SfzRegionManager::SfzRegionManager(std::vector<SfzRegion>& regions, QTextStream& logStream)
 	: m_regions(regions) // TODO should this use std::move?
 {
-	qDebug() << "[SFZ Player] Constructing key/region lookup tables...";
+	logStream << "Constructing key/region lookup tables...\n";
 	// For each key, figure out what list of regions could include it, to make a kind of look-up table
 	for (int key = 0; key < 128; ++key)
 	{
@@ -53,7 +51,7 @@ SfzRegionManager::SfzRegionManager(std::vector<SfzRegion>& regions)
 				}
 			}
 		}
-		qDebug() << "[SFZ Player] Key" << key << ":" << m_noteOnRegions.at(key).size() << "NoteOn regions," << m_noteOffRegions.at(key).size() << "NoteOff regions";
+		logStream << "Key " << key << " : " << m_noteOnRegions.at(key).size() << " NoteOn regions, " << m_noteOffRegions.at(key).size() << " NoteOff regions\n";
 	}
 
 	// Unfortunately, it's more difficult to make lookup tables for midi CC events. Instead, just use a big vector with all the regions by default

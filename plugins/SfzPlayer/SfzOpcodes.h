@@ -26,6 +26,7 @@
 #define LMMS_SFZ_OPCODES_H
 
 #include <QString>
+#include <QTextStream>
 #include <optional>
 #include <variant>
 #include <array>
@@ -42,13 +43,13 @@ constexpr const int NumMidiCCs = 128;
 /* Helper Functions */
 
 //! Helper function for converting strings like "A5" or "B#2" into integers representing keys on the midi keyboard.
-int stringToKeyNum(QString keyString);
+int stringToKeyNum(QString keyString, QTextStream& logStream);
 //! Helper function for converting integers like 24 or 45 representing midi keys back into strings representing the key and octave on the keyboard (essentially the inverse of `stringToKeyNum`)
 QString keyNumToString(int keyNum);
 //! Helper function for taking an opcode name such as "set_cc45" and extracting the number "45" from it.
 //! If the string does not contain a substring in the form "ccN" where N is a number, it will return print an error and return 0.
 //! Likewise, if the number is outside the range 0-127, it will print an error and return 0.
-int ccNumberFromOpcode(const QString& opcode);
+int ccNumberFromOpcode(const QString& opcode, QTextStream& logStream);
 
 
 
@@ -59,7 +60,8 @@ struct BaseOpcode
 {
 	//! Given a string like "pitch_keytrack=1200" which has been split into name/value as "pitch_keytrack", "1200", this function updates the internal value if the name matches.
 	//! If `opcodeName` does matches the internal opcode name or any of its aliases, it returns true, otherwise false.
-	virtual bool parseFromString(const QString& opcodeName, const QString& opcodeValue) = 0;
+	//! A QTextStream reference is passed for writing any errors/warnings/debug info so that the SfzPlayer object can recieve them and show them on the GUI
+	virtual bool parseFromString(const QString& opcodeName, const QString& opcodeValue, QTextStream& logStream) = 0;
 };
 //! A base struct for all opcodes, with the name(s) and the value
 template<typename T>
@@ -80,7 +82,7 @@ struct Opcode : BaseOpcode
 	// Comparing the opcode to std::nullopt had issues, since the compiler did not want to do two implicit conversions(?) so here the comparision is expressly defined.
 	bool operator==(std::nullopt_t other) const { return m_value == std::nullopt; }
 
-	bool parseFromString(const QString& opcodeName, const QString& opcodeValue) override;
+	bool parseFromString(const QString& opcodeName, const QString& opcodeValue, QTextStream& logStream) override;
 };
 
 //! Float/decimal opcodes (such as amplitude, panning, etc)
@@ -123,7 +125,7 @@ struct ModulatableOpcode : FloatOpcode
 	}
 	//! Helper function for parsing these kinds of opcodes, where you have both `opcode` and `opcode_onccN` where N is the midi cc number, so
 	// that the code isn't duplicated for every modulatable parameter.
-	bool parseFromString(const QString& opcodeName, const QString& opcodeValue) override;
+	bool parseFromString(const QString& opcodeName, const QString& opcodeValue, QTextStream& logStream) override;
 	//! Helper function to update the cached CC modulation amount every time a midi Control Change trigger occurs
 	void updateCachedModulation(const std::array<int, NumMidiCCs>& ccValues);
 };
@@ -191,7 +193,7 @@ struct EnvelopeOpcodes
 	}
 	//! Helper function for parsing all these envelope generator opcodes
 	//! Returns true if `opcode` matched any of the names of the opcodes, otherwise false if none matched.
-	bool parseEnvelopeGeneratorOpcode(const QString& opcode, const QString& value);
+	bool parseEnvelopeGeneratorOpcode(const QString& opcode, const QString& value, QTextStream& logStream);
 };
 
 // Simple SFZ1 LFO Opcodes, for amplfo, pitchlfo, and fillfo
@@ -219,7 +221,7 @@ struct LfoOpcodes
 	}
 	//! Helper function for parsing these lfo generator opcodes
 	//! Returns true if `opcode` matched any of the names of the opcodes, otherwise false if none matched.
-	bool parseLfoGeneratorOpcode(const QString& opcode, const QString& value);
+	bool parseLfoGeneratorOpcode(const QString& opcode, const QString& value, QTextStream& logStream);
 };
 
 
@@ -236,7 +238,7 @@ enum class TriggerType
 	//Legato, // TODO To be implemented
 	//ReleaseKey // TODO To be implemented
 };
-template<> bool Opcode<TriggerType>::parseFromString(const QString& opcodeName, const QString& opcodeValue);
+template<> bool Opcode<TriggerType>::parseFromString(const QString& opcodeName, const QString& opcodeValue, QTextStream& logStream);
 
 
 
@@ -247,7 +249,7 @@ enum class LoopMode
 	//LoopContinuous, // To be implemented
 	//LoopSustain
 };
-template<> bool Opcode<LoopMode>::parseFromString(const QString& opcodeName, const QString& opcodeValue);
+template<> bool Opcode<LoopMode>::parseFromString(const QString& opcodeName, const QString& opcodeValue, QTextStream& logStream);
 
 
 
@@ -260,7 +262,7 @@ enum class FilterType
 	Bandpass2Pole,
 	Bandstop2Pole
 };
-template<> bool Opcode<FilterType>::parseFromString(const QString& opcodeName, const QString& opcodeValue);
+template<> bool Opcode<FilterType>::parseFromString(const QString& opcodeName, const QString& opcodeValue, QTextStream& logStream);
 
 
 

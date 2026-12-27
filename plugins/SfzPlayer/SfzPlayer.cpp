@@ -26,7 +26,6 @@
 #include "SfzParser.h"
 
 #include <QDomElement>
-#include <QDebug>
 
 #include "Engine.h"
 #include "InstrumentPlayHandle.h"
@@ -67,6 +66,7 @@ SfzPlayer::SfzPlayer(InstrumentTrack* instrumentTrack)
 	: Instrument(instrumentTrack, &sfzplayer_plugin_descriptor, nullptr, Flag::IsSingleStreamed)
 	, m_parentTrack(instrumentTrack)
 	, m_preloadAllSamplesModel(false, this, tr("Preload All Samples"))
+	, m_logStream(&m_logText)
 {
 	auto iph = new InstrumentPlayHandle(this, instrumentTrack);
 	Engine::audioEngine()->addPlayHandle(iph);
@@ -261,16 +261,18 @@ void SfzPlayer::loadFile(const QString& filePath)
 
 void SfzPlayer::loadSfzFile(const QString& filePath, const bool resetCCKnobs)
 {
+	// Reset the log
+	m_logText = "";
 	// If the sample loading thread is already running, don't let the user load another file.
 	if (m_currentlyLoadingSamples)
 	{
-		qDebug() << "[SFZ Player] Requested to load new SFZ file while still loading samples from previous SFZ file. Ignoring.";
+		m_logStream << "Requested to load new SFZ file while still loading samples from previous SFZ file. Ignoring.\n";
 		return;
 	}
 	// Or, if the new sample/region data was just swapped into place a couple buffers ago, return just to be safe
 	if (m_justSwappedData && m_bufferCounter <= m_bufferCounterWhenDataReady + 2)
 	{
-		qDebug() << "[SFZ Player] Requested to load new SFZ file while new region/sample data from previous SFZ file may not yet have been swapped into place. Ignoring.";
+		m_logStream << "Requested to load new SFZ file while new region/sample data from previous SFZ file may not yet have been swapped into place. Ignoring.\n";
 		return;
 	}
 	// Set this variable so that after the audio thread swaps the data, the main thread remembers whether to reset the CC knobs to the SFZ file defaults or just to the current InstrumentTrack CC knob values
@@ -286,9 +288,9 @@ void SfzPlayer::loadSfzFile(const QString& filePath, const bool resetCCKnobs)
 	std::vector<SfzRegion> regions;
 	// Parse all the <region> headers of the .sfz (accounting for <global> and <group> defaults) and populate the regions vector with the new SfzRegions
 	// The <control> header is also parsed into a separate object for easy access by the gui
-	bool successfulParseFile = SfzParser::parseSfzFile(filePath, regions, m_controlsConfig);
+	bool successfulParseFile = SfzParser::parseSfzFile(filePath, regions, m_controlsConfig, m_logStream);
 
-	if (!successfulParseFile) { qDebug() << "[SFZ Player] An error occurred when parsing the SFZ file."; return; }
+	if (!successfulParseFile) { m_logStream << "An error occurred when parsing the SFZ file.\n"; return; }
 
 	// Set the initial cc values based on any `set_ccN` opcodes in the <control> header
 	m_sfzGlobalState.initializeMidiCCValues(m_controlsConfig);
@@ -299,7 +301,7 @@ void SfzPlayer::loadSfzFile(const QString& filePath, const bool resetCCKnobs)
 
 	// Hand off the vector of regions to SfzRegionManager, which will sort them out to optimize trigger selection
 	// Don't immediately set m_regionManager, since the audio thread may still be accessing it; instead set the temporary object
-	m_tempRegionManager = new SfzRegionManager(regions);
+	m_tempRegionManager = new SfzRegionManager(regions, m_logStream);
 
 	// Set the flag to let the audio thread know it can swap the data
 	m_bufferCounterWhenDataReady = m_bufferCounter; // Save the current frame counter so the main thread knows when enough buffers have passed that it can delete the old data
@@ -449,10 +451,7 @@ gui::PluginView* SfzPlayer::instantiateView(QWidget* parent)
 
 void SfzPlayer::setStatusInfo(const QString& text)
 {
-	// Print to console
-	qDebug().noquote() << "[SFZ Player]" << text;
-	// And send to GUI
-	// (Instead of actually sending a Qt signal, which seemed to cause off crashes, simply set a member variable and let the GUI read it when it wants)
+	// Instead of actually sending a Qt signal, which seemed to cause odd crashes, simply set a member variable and let the GUI read it when it wants
 	m_statusText = text;
 }
 

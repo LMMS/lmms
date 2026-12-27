@@ -27,8 +27,6 @@
 #include "PathUtil.h"
 #include "SampleCache.h"
 
-#include <QDebug>
-
 namespace lmms
 {
 
@@ -125,7 +123,7 @@ bool SfzRegion::initializeSample(const QDir& parentDirectory)
 	if (m_sampleFile == std::nullopt)
 	{
 		// It's weird for a region not to have a sample defined. That's literally all regions do, play samples, right?
-		qDebug() << "[SFZ Player] Warning: `sample` opcode not assigned";
+		//qDebug() << "[SFZ Player] Warning: `sample` opcode not assigned";
 		return false;
 	}
 

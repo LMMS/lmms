@@ -31,7 +31,7 @@
 #include <QGridLayout>
 #include <QListWidget>
 #include <QLabel>
-#include <QDebug>
+#include <QTextEdit>
 
 #include "InstrumentView.h"
 #include "Knob.h"
@@ -61,6 +61,7 @@ SfzPlayerView::SfzPlayerView(SfzPlayer* instrument, QWidget* parent)
 	, m_infoLabelsWidget(new QWidget(this))
 	, m_controlsWidget(new QWidget(this))
 	, m_knobLayout(new QGridLayout(m_controlsWidget))
+	, m_logWindow(new QTextEdit(this))
 {
 	setAcceptDrops(true);
 	setAutoFillBackground(true);
@@ -71,7 +72,7 @@ SfzPlayerView::SfzPlayerView(SfzPlayer* instrument, QWidget* parent)
 	auto layout1 = new QVBoxLayout(this);
 
 	auto openFileButton = new QPushButton(embed::getIconPixmap("folder"), tr("Open SFZ File"), this);
-	connect(openFileButton, &PixmapButton::clicked, this, &SfzPlayerView::openFile);
+	connect(openFileButton, &QPushButton::clicked, this, &SfzPlayerView::openFile);
 	layout1->addWidget(openFileButton);
 
 	layout1->addWidget(new QLabel("This SFZ Player is in beta! Not all opcodes are supported yet.", this));
@@ -89,6 +90,24 @@ SfzPlayerView::SfzPlayerView(SfzPlayer* instrument, QWidget* parent)
 
 	layout1->addWidget(m_controlsWidget);
 
+	// Add a button to show the log to see parsing errors and other debug info
+	// Copied from FrequencyShifterControlDialog.cpp
+#if (QT_VERSION < QT_VERSION_CHECK(5,12,0))
+	// Bug workaround: https://codereview.qt-project.org/c/qt/qtbase/+/225348
+	using ::operator|;
+#endif
+	m_logWindow->setWindowTitle(tr("SFZ Player Log"));
+	m_logWindow->setTextInteractionFlags(Qt::TextSelectableByKeyboard | Qt::TextSelectableByMouse);
+	getGUI()->mainWindow()->addWindowedWidget(m_logWindow);
+	m_logWindow->parentWidget()->setAttribute(Qt::WA_DeleteOnClose, false);
+
+	auto logWindowButton = new QPushButton(tr("Show Log"), this);
+	connect(logWindowButton, &QPushButton::clicked, [this]()
+	{
+		m_logWindow->show();
+		m_logWindow->setText(m_instrument->m_logText);
+	});
+	layout1->addWidget(logWindowButton);
 
 	// Whenever a new SFZ file is loaded, set the default CC values and update the info text
 	connect(m_instrument, &SfzPlayer::fileLoaded, [this](){ onFileLoaded(); }); // this lambda is so bad, but it doesn't work as a slot for some reason
@@ -155,6 +174,9 @@ void SfzPlayerView::onFileLoaded()
 	{
 		m_switchKeysList->setVisible(false);
 	}
+
+	// Update the log window
+	m_logWindow->setText(m_instrument->m_logText);
 }
 
 void SfzPlayerView::periodicUpdate()

@@ -107,6 +107,9 @@ private:
 	//! Helper function for printing debug info/passing status info to the GUI
 	void setStatusInfo(const QString& text);
 	QString m_statusText = "";
+	//! Helper variables for recording debug info which will be shown in the GUI log window
+	QString m_logText = "";
+	QTextStream m_logStream;
 
 
 	//! Handle for helper thread task for loading sample files so that the main thread isn't blocked. This is done using ThreadPool::instance().enqueue(), which returns std::future, which is stored here

@@ -27,8 +27,9 @@
 
 #include "SfzRegion.h"
 #include "SfzControlsConfig.h"
-#include <QString>
 #include <QDir>
+#include <QString>
+#include <QTextStream>
 #include <vector>
 
 namespace lmms
@@ -41,13 +42,14 @@ public:
 	//! Loads the .sfz file at `filePath`, parses it for all the sfz headers and opcode assignments, and populates the `outputRegions` vector
 	//! with new SfzRegion objects based on the configurations in the .sfz file. Additionally, it sets up `controlsConfig` with misc info about
 	//! switch keys and midi CC's, which is useful for the GUI.
-	static bool parseSfzFile(const QString& filePath, std::vector<SfzRegion>& outputRegions, SfzControlsConfig& controlsConfig);
+	//! A QTextStream is passed so that any errors or warnings generated can be collected by the SfzPlayer and displayed on the GUI.
+	static bool parseSfzFile(const QString& filePath, std::vector<SfzRegion>& outputRegions, SfzControlsConfig& controlsConfig, QTextStream& logStream);
 
 private:
 	//! Helper function to parse any #include or #define statements from a string, recursively so that the included files have their includes and defines handled too
 	//! The defineMap parameter should be empty {} when initially called; it internally keeps track of what $keywords are defined to be what as the recursion goes down each path
 	//! The defineMap is passes as a reference so that it persists between recursion branches. This doesn't feel quite right, but some SFZ's use it to, for instance, #define the sample file extensions (.flac, .wav, etc) in a separate #include file, and expect that #define to apply to the remainder of the file.
-	static QString recursiveHandleIncludeAndDefineStatements(const QDir& parentDirectory, QString fileContents, std::map<QString, QString>& defineMap);
+	static QString recursiveHandleIncludeAndDefineStatements(const QDir& parentDirectory, QString fileContents, std::map<QString, QString>& defineMap, QTextStream& logStream);
 
 	//! All the possible header types in an sfz file
 	enum class Header

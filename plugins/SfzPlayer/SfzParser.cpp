@@ -27,13 +27,12 @@
 #include "PathUtil.h"
 #include <QStringList>
 #include <QRegularExpression>
-#include <QDebug>
 
 namespace lmms
 {
 
 
-bool SfzParser::parseSfzFile(const QString& filePath, std::vector<SfzRegion>& outputRegions, SfzControlsConfig& controlsConfig)
+bool SfzParser::parseSfzFile(const QString& filePath, std::vector<SfzRegion>& outputRegions, SfzControlsConfig& controlsConfig, QTextStream& logStream)
 {
 	// Clear the vector of regions just in case anything is inside it from before
 	outputRegions.clear();
@@ -44,7 +43,7 @@ bool SfzParser::parseSfzFile(const QString& filePath, std::vector<SfzRegion>& ou
 
 	if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
 	{
-		qDebug() << "[SFZ Parser] Error, could not read file:" << filePath;
+		logStream << "Error: could not read file: " << filePath << "\n";
 		return false;
 	}
 
@@ -53,9 +52,9 @@ bool SfzParser::parseSfzFile(const QString& filePath, std::vector<SfzRegion>& ou
 	// Before parsing the headers and opcodes, we need to hande #include and #define statements
 	// This amounts to recursively loading and copy/pasting the contents of the other files where the #include is, and find/replacing the #define words with their values
 	std::map<QString, QString> defineMap = {}; // Just a temporary helper variable so that the recursion branches have a persistant object to keep track of #defines
-	fileContents = recursiveHandleIncludeAndDefineStatements(parentDirectory, fileContents, defineMap);
+	fileContents = recursiveHandleIncludeAndDefineStatements(parentDirectory, fileContents, defineMap, logStream);
 
-	qDebug().noquote() << "[SFZ Parser] DEBUG: Preprocessed SFZ file contents:\n" << fileContents; // testing
+	logStream << "DEBUG: Preprocessed SFZ file contents:\n" << fileContents << "\n"; // testing
 
 	// Now that all the includes/defines are handled, loop through the whole contents and split it up into segments so that it can be parsed
 	// For example, if you have a sfz file like:
@@ -111,7 +110,7 @@ bool SfzParser::parseSfzFile(const QString& filePath, std::vector<SfzRegion>& ou
 				}
 				else
 				{
-					qDebug() << "[SFZ Parser] Warning: Encountered non-header, non-opcode assignment at start of line:" << line;
+					logStream << "Warning: Encountered non-header, non-opcode assignment at start of line: " << line << "\n";
 				}
 			}
 		}
@@ -190,7 +189,7 @@ bool SfzParser::parseSfzFile(const QString& filePath, std::vector<SfzRegion>& ou
 			}
 			else
 			{
-				qDebug() << "[SFZ Parser] Error, unknown header type:" << segment;
+				logStream << "Error: unknown header type: " << segment << "\n";
 				return false;
 			}
 			continue; // If the header is recognized, move to the next line and start parsing things
@@ -199,60 +198,60 @@ bool SfzParser::parseSfzFile(const QString& filePath, std::vector<SfzRegion>& ou
 
 		// If this line/segment isn't a new header, it must be an opcode assignment
 		auto opcodeNameAndValue = segment.split("=");
-		if (opcodeNameAndValue.size() != 2) { qDebug() << "[SFZ Parser] Syntax error, could not parse opcode assignment:" << segment; return false; }
+		if (opcodeNameAndValue.size() != 2) { logStream << "Syntax error, could not parse opcode assignment: " << segment << "\n"; return false; }
 		// Depending on the current header/zone, opcode assignments are handled differently:
 		switch (currentHeader)
 		{
 			case Header::Global:
 			{
 				// If we are in the global header, update the opcodes of the global state, which will propagate down to any groups or regions (or master, if the sfz uses any) after it
-				globalState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1]);
+				globalState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1], logStream);
 				break;
 			}
 			case Header::Master:
 			{
 				// If we are in the master header, update the opcodes of the master state, which will similarly propagate down to any groups or regions after it
-				currentMasterState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1]);
+				currentMasterState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1], logStream);
 				break;
 			}
 			case Header::Group:
 			{
 				// If we are in a group, update the opcodes of the current group state, which will propagate to any regions below it
-				currentGroupState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1]);
+				currentGroupState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1], logStream);
 				break;
 			}
 			case Header::Region:
 			{
 				// If we are within a region, update the opcodes of the current region state
-				currentRegionState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1]);
+				currentRegionState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1], logStream);
 				break;
 			}
 			case Header::Control:
 			{
-				controlsConfig.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1]);
+				controlsConfig.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1], logStream);
 				// For some reason, one of the things in the controls header is `default_path`, which is supposed to propagate down to the regions below. This doesn't feel very control-related, but it is what it is.
 				// To do this, we also force-set the `default_path` for the current <global>, <master>, and <group>, to make sure it reaches all future regions (until another <control> header changes it)
 				if (opcodeNameAndValue[0] == "default_path")
 				{
-					globalState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1]);
-					currentMasterState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1]);
-					currentGroupState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1]);
+					globalState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1], logStream);
+					currentMasterState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1], logStream);
+					currentGroupState.setOpcodeByStrings(opcodeNameAndValue[0], opcodeNameAndValue[1], logStream);
 				}
 				break;
 			}
 			case Header::Curve:
 			{
-				qDebug() << "[SFZ Parser] Warning: The <curve> header has not been implemented yet. Encountered opcode assignment:" << segment;
+				logStream << "Warning: The <curve> header has not been implemented yet. Encountered opcode assignment: " << segment << "\n";
 				break;
 			}
 			case Header::Effect:
 			{
-				qDebug() << "[SFZ Parser] Warning: The <effect> header has not been implemented yet. Encountered opcode assignment:" << segment;
+				logStream << "Warning: The <effect> header has not been implemented yet. Encountered opcode assignment: " << segment << "\n";
 				break;
 			}
 			default:
 			{
-				qDebug() << "[SFZ Parser] Error: Encountered line within invalid header" << segment;
+				logStream << "Error: Encountered line within invalid header " << segment << "\n";
 				return false;
 			}
 		}
@@ -294,7 +293,7 @@ bool SfzParser::parseSfzFile(const QString& filePath, std::vector<SfzRegion>& ou
 
 
 
-QString SfzParser::recursiveHandleIncludeAndDefineStatements(const QDir& parentDirectory, QString fileContents, std::map<QString, QString>& defineMap)
+QString SfzParser::recursiveHandleIncludeAndDefineStatements(const QDir& parentDirectory, QString fileContents, std::map<QString, QString>& defineMap, QTextStream& logStream)
 {
 	// Reconstruct the file line by line as we parse the defines and includes
 	QStringList reconstructedSegments;
@@ -308,14 +307,14 @@ QString SfzParser::recursiveHandleIncludeAndDefineStatements(const QDir& parentD
 			// A define statement should have 3 parts, the #define, the $variable name, and the value
 			if (segments.size() != 3)
 			{
-				qDebug() << "[SFZ Parser] Ill-formed define statment:" << line;
+				logStream << "Ill-formed define statment: " << line << "\n";
 				continue;
 			}
 			const QString variableName = segments[1];
 			const QString variableValue = segments[2];
 			defineMap[variableName] = variableValue;
 			// A define variable should probably start with a $
-			if (variableName.front() != '$') { qDebug() << "[SFZ Parser] Warning: #define variable name does not start with $:" << line; }
+			if (variableName.front() != '$') { logStream << "Warning: #define variable name does not start with $: " << line << "\n"; }
 		}
 		else if (line.startsWith("#include "))
 		{
@@ -329,7 +328,7 @@ QString SfzParser::recursiveHandleIncludeAndDefineStatements(const QDir& parentD
 			// An include statement should have two parts, the #include and the path
 			if (line.split("#include ").size() != 2)
 			{
-				qDebug() << "[SFZ Parser] Ill-formed include statment:" << line;
+				logStream << "Ill-formed include statment: " << line << "\n";
 				continue;
 			}
 
@@ -340,14 +339,14 @@ QString SfzParser::recursiveHandleIncludeAndDefineStatements(const QDir& parentD
 			QFile file(absolutePath);
 			if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
 			{
-				qDebug() << "[SFZ Parser] Could not read included file:" << absolutePath << "from include statement:" << line;
+				logStream << "Could not read included file: " << absolutePath << " from include statement: " << line << "\n";
 				continue;
 			}
 			
 			QString includedFileContents = file.readAll();
 
 			// Resolve any includes and defines in this new file too before pasting it in
-			includedFileContents = recursiveHandleIncludeAndDefineStatements(parentDirectory, includedFileContents, defineMap);
+			includedFileContents = recursiveHandleIncludeAndDefineStatements(parentDirectory, includedFileContents, defineMap, logStream);
 			reconstructedSegments.push_back(includedFileContents);
 		}
 		else

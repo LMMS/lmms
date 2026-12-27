@@ -30,6 +30,7 @@
 class QGridLayout;
 class QListWidget;
 class QLabel;
+class QTextEdit;
 
 namespace lmms {
 
@@ -69,6 +70,7 @@ private:
 	QWidget* m_infoLabelsWidget;
 	QWidget* m_controlsWidget;
 	QGridLayout* m_knobLayout;
+	QTextEdit* m_logWindow;
 };
 
 } // namespace gui

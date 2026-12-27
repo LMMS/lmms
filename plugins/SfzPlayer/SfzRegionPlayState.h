@@ -34,8 +34,6 @@
 #include "BasicFilters.h"
 #include "SampleBuffer.h"
 
-#include <memory>
-
 namespace lmms
 {
 
