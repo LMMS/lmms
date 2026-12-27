@@ -1216,8 +1216,8 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 			const auto param = SampleThumbnailRenderer::VisualizationParameters{
 				.cache = m_ghostSample->sampleThumbnailCache(),
 				.rect = QRect(startPos, yOffset, sampleWidth, sampleHeight),
-				.sampleStart = normalizePosition(sample.startFrame(), sample.buffer().frames()),
-				.sampleEnd = normalizePosition(sample.endFrame(), sample.buffer().frames()),
+				.sampleStart = safeDivide(sample.startFrame(), sample.buffer().frames()),
+				.sampleEnd = safeDivide(sample.endFrame(), sample.buffer().frames()),
 				.amplification = sample.amplification(),
 				.reversed = sample.reversed()
 			};

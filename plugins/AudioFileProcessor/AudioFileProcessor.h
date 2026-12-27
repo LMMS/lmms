@@ -66,8 +66,12 @@ public:
 
 	gui::PluginView* instantiateView( QWidget * _parent ) override;
 
-	Sample const & sample() const { return m_sample; }
+	const SampleBuffer* sampleBuffer() const { return m_sampleBuffer.get(); }
 	const SampleThumbnailCache* sampleThumbnailCache() const { return m_sampleThumbnailCache.get(); }
+
+	f_cnt_t startFrame() const;
+	f_cnt_t endFrame() const;
+	f_cnt_t loopFrame() const;
 
 	FloatModel & ampModel() { return m_ampModel; }
 	FloatModel & startPointModel() { return m_startPointModel; }
@@ -97,7 +101,7 @@ signals:
 	void sampleUpdated();
 
 private:
-	Sample m_sample;
+	std::shared_ptr<const SampleBuffer> m_sampleBuffer;
 	std::shared_ptr<const SampleThumbnailCache> m_sampleThumbnailCache;
 
 	FloatModel m_ampModel;

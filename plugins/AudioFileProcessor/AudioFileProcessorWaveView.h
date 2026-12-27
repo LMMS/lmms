@@ -31,7 +31,8 @@
 namespace lmms
 {
 
-class Sample;
+class AudioFileProcessor;
+class SampleBuffer;
 
 namespace gui
 {
@@ -121,7 +122,7 @@ private:
 		SampleLoop
 	} ;
 
-	Sample const* m_sample;
+	AudioFileProcessor* m_model;
 	QPixmap m_graph;
 	int m_from;
 	int m_to;
@@ -142,9 +143,8 @@ private:
 	bool m_animation;
 
 public:
-	AudioFileProcessorWaveView(QWidget* parent, int w, int h, Sample const* buf,
-		knob* start, knob* end, knob* loop);
-
+	AudioFileProcessorWaveView(
+		QWidget* parent, AudioFileProcessor* model, int w, int h, knob* start, knob* end, knob* loop);
 
 	void updateSampleRange();
 private:

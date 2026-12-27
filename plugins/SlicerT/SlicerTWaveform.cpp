@@ -121,8 +121,8 @@ void SlicerTWaveform::drawSeekerWaveform()
 	const auto& sample = m_slicerTParent->m_originalSample;
 	const auto param = SampleThumbnailRenderer::VisualizationParameters{
 		.cache = m_slicerTParent->m_sampleThumbnailCache.get(),
-		.sampleStart = normalizePosition(sample.startFrame(), sample.buffer().frames()),
-		.sampleEnd = normalizePosition(sample.endFrame(), sample.buffer().frames()),
+		.sampleStart = safeDivide(sample.startFrame(), sample.buffer().frames()),
+		.sampleEnd = safeDivide(sample.endFrame(), sample.buffer().frames()),
 		.amplification = sample.amplification(),
 		.reversed = sample.reversed()
 	};
@@ -186,8 +186,8 @@ void SlicerTWaveform::drawEditorWaveform()
 	const auto param = SampleThumbnailRenderer::VisualizationParameters{
 		.cache = m_slicerTParent->m_sampleThumbnailCache.get(),
 		.rect = QRect(0, zoomOffset, m_editorWidth, static_cast<long>(m_zoomLevel * m_editorHeight)),
-		.sampleStart = normalizePosition(startFrame, sample.buffer().frames()),
-		.sampleEnd = normalizePosition(endFrame, sample.buffer().frames()),
+		.sampleStart = safeDivide(startFrame, sample.buffer().frames()),
+		.sampleEnd = safeDivide(endFrame, sample.buffer().frames()),
 		.amplification = sample.amplification(),
 		.reversed = sample.reversed(),
 	};

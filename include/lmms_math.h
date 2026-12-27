@@ -324,6 +324,21 @@ inline float safeDbfsToAmp(float dbfs)
 	return std::isinf(dbfs) ? 0.0f : dbfsToAmp(dbfs);
 }
 
+/**
+ * @brief Divides two numbers as double, returning a fallback value if the denominator is zero.
+ *
+ * @param numerator The dividend.
+ * @param denominator The divisor.
+ * @param fallback The value to return if @a denominator is 0 (defaults to 0.0).
+ *
+ * @returns @a numerator / @a denominator as a double, or @a fallback if @a denominator is 0.
+ */
+template <typename T, typename U>
+	requires(std::is_arithmetic_v<T> && std::is_arithmetic_v<U>)
+inline constexpr double safeDivide(T numerator, U denominator, double fallback = 0.0) noexcept
+{
+	return denominator == 0 ? fallback : static_cast<double>(numerator) / static_cast<double>(denominator);
+}
 
 // TODO C++20: use std::formatted_size
 // @brief Calculate number of digits which LcdSpinBox would show for a given number
@@ -348,25 +363,6 @@ inline int numDigitsAsInt(float f)
 		else { break; }
 	}
 	return digits;
-}
-
-/**
- * @brief Calculates the normalized position of a frame within an audio buffer.
- *
- * Maps a frame index in an audio buffer to a continuous value in the range [0, 1],
- * representing the relative playback or timeline position.
- *
- * @param index The index within the buffer.
- * 				This value is allowed to be equal to @a size, which maps to 1.
- *
- * @param size The number of audio frames in the buffer.
- * @pre @a index is within the bounds [0, @a size]
- * @returns The normalized position, or 0 if @a size is 0.
- */
-inline double normalizePosition(f_cnt_t index, f_cnt_t size)
-{
-	assert(index >= 0 && index <= size && "invalid index");
-	return size == 0 ? 0. : static_cast<double>(index) / size;
 }
 
 template <typename T>

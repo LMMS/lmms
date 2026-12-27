@@ -183,7 +183,7 @@ void AudioFileProcessorView::newWaveView()
 		delete m_waveView;
 		m_waveView = 0;
 	}
-	m_waveView = new AudioFileProcessorWaveView(this, 245, 75, &castModel<AudioFileProcessor>()->sample(),
+	m_waveView = new AudioFileProcessorWaveView(this, castModel<AudioFileProcessor>(), 245, 75,
 		dynamic_cast<AudioFileProcessorWaveView::knob*>(m_startKnob),
 		dynamic_cast<AudioFileProcessorWaveView::knob*>(m_endKnob),
 		dynamic_cast<AudioFileProcessorWaveView::knob*>(m_loopKnob));
@@ -225,7 +225,7 @@ void AudioFileProcessorView::paintEvent(QPaintEvent*)
 
 	QString file_name = "";
 
-	const auto path = PathUtil::pathToString(a->sample().buffer().path());
+	const auto path = PathUtil::pathToString(a->sampleBuffer()->path());
 	int idx = path.length();
 
 	p.setFont(adjustedToPixelSize(font(), SMALL_FONT_SIZE));
