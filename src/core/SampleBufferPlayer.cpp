@@ -35,7 +35,7 @@ SampleBufferPlayer::SampleBufferPlayer(std::shared_ptr<const SampleBuffer> buffe
 {
 }
 
-bool SampleBufferPlayer::play(SampleFrame* dst, f_cnt_t frames, const PlaybackParameters& parameters)
+bool SampleBufferPlayer::play(SampleFrame* dst, f_cnt_t frames, const Parameters& parameters)
 {
 	if (!m_buffer || m_buffer->empty()) { return false; }
 
@@ -73,7 +73,7 @@ bool SampleBufferPlayer::play(SampleFrame* dst, f_cnt_t frames, const PlaybackPa
 	return framesRendered > 0;
 }
 
-f_cnt_t SampleBufferPlayer::render(SampleFrame* dst, f_cnt_t frames, const PlaybackParameters& parameters)
+f_cnt_t SampleBufferPlayer::render(SampleFrame* dst, f_cnt_t frames, const Parameters& parameters)
 {
 	m_frameIndex = std::max(parameters.startFrame, m_frameIndex);
 
@@ -81,14 +81,14 @@ f_cnt_t SampleBufferPlayer::render(SampleFrame* dst, f_cnt_t frames, const Playb
 	{
 		switch (parameters.loopMode)
 		{
-		case PlaybackParameters::LoopMode::Off:
+		case Parameters::LoopMode::Off:
 			if (m_backwards) { m_backwards = false; }
 			if (m_frameIndex >= m_buffer->frames()) { return i; }
 			break;
-		case PlaybackParameters::LoopMode::On:
+		case Parameters::LoopMode::On:
 			if (m_frameIndex >= parameters.loopEndFrame) { m_frameIndex = parameters.loopStartFrame; }
 			break;
-		case PlaybackParameters::LoopMode::PingPong:
+		case Parameters::LoopMode::PingPong:
 			if (m_frameIndex >= parameters.loopEndFrame)
 			{
 				m_frameIndex = parameters.loopEndFrame - 1;

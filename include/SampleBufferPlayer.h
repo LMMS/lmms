@@ -45,7 +45,7 @@ class LMMS_EXPORT SampleBufferPlayer
 {
 public:
 	//! @brief Specifies the playback configuration for the voice.
-	struct PlaybackParameters
+	struct Parameters
 	{
 		//! @brief Specifies the different loop configurations the buffer can play.
 		enum class LoopMode
@@ -99,7 +99,7 @@ public:
 	 *
 	 * @returns True if audio was played into @a dst, false otherwise.
 	 */
-	bool play(SampleFrame* dst, f_cnt_t frames, const PlaybackParameters& parameters);
+	bool play(SampleFrame* dst, f_cnt_t frames, const Parameters& parameters);
 
 	//! @brief Gets the frame index.
 	f_cnt_t frameIndex() const { return m_frameIndex; }
@@ -114,7 +114,7 @@ public:
 	void setBackwards(bool backwards) { m_backwards = backwards; }
 
 private:
-	f_cnt_t render(SampleFrame* dst, f_cnt_t frames, const PlaybackParameters& parameters);
+	f_cnt_t render(SampleFrame* dst, f_cnt_t frames, const Parameters& parameters);
 	std::shared_ptr<const SampleBuffer> m_buffer;
 	std::vector<SampleFrame> m_stagingBuffer;
 	std::span<const SampleFrame> m_stagingBufferView;
