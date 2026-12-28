@@ -22,7 +22,7 @@
  * Boston, MA 02110-1301 USA.
  *
  */
- 
+
 #include "SampleTrack.h"
 
 #include <QDomElement>
@@ -48,13 +48,12 @@ SampleTrack::SampleTrack(TrackContainer* tc) :
 	Track(Track::Type::Sample, tc),
 	m_volumeModel(DefaultVolume, MinVolume, MaxVolume, 0.1f, this, tr("Volume")),
 	m_panningModel(DefaultPanning, PanningLeft, PanningRight, 0.1f, this, tr("Panning")),
-	m_mixerChannelModel(0, 0, 0, this, tr("Mixer channel")),
+	m_mixerChannelModel(this),
 	m_audioBusHandle(tr("Sample track"), true, &m_volumeModel, &m_panningModel, &m_mutedModel),
 	m_isPlaying(false)
 {
 	setName(tr("Sample track"));
 	m_panningModel.setCenterValue(DefaultPanning);
-	m_mixerChannelModel.setRange(0, Engine::mixer()->numChannels()-1, 1);
 
 	connect(&m_mixerChannelModel, SIGNAL(dataChanged()), this, SLOT(updateMixerChannel()));
 }
@@ -70,10 +69,9 @@ SampleTrack::~SampleTrack()
 
 
 
-bool SampleTrack::play( const TimePos & _start, const fpp_t _frames,
+bool SampleTrack::play( const TimePos & _start, const f_cnt_t _frames,
 					const f_cnt_t _offset, int _clip_num )
 {
-	m_audioBusHandle.effects()->startRunning();
 	bool played_a_note = false; // will be return variable
 
 
@@ -81,18 +79,24 @@ bool SampleTrack::play( const TimePos & _start, const fpp_t _frames,
 	class PatternTrack * pattern_track = nullptr;
 	if( _clip_num >= 0 )
 	{
-		if (_start > getClip(_clip_num)->length())
+		auto sClip = dynamic_cast<SampleClip*>(getClip(_clip_num));
+
+		if (_start > sClip->length())
 		{
 			setPlaying(false);
 		}
-		if( _start != 0 )
+		if (sClip->isPlaying())
 		{
 			return false;
 		}
-		clips.push_back( getClip( _clip_num ) );
+		clips.push_back(sClip);
 		if (trackContainer() == Engine::patternStore())
 		{
+			auto bufferFramesPerTick = Engine::framesPerTick(sClip->sample().sampleRate());
+			f_cnt_t sampleStart = bufferFramesPerTick * _start;
 			pattern_track = PatternTrack::findPatternTrack(_clip_num);
+			sClip->setSampleStartFrame(sampleStart);
+			sClip->setIsPlaying(true);
 			setPlaying(true);
 		}
 	}
@@ -153,7 +157,6 @@ bool SampleTrack::play( const TimePos & _start, const fpp_t _frames,
 			else
 			{
 				auto smpHandle = new SamplePlayHandle(st);
-				smpHandle->setVolumeModel( &m_volumeModel );
 				smpHandle->setPatternTrack(pattern_track);
 				handle = smpHandle;
 			}
@@ -247,6 +250,5 @@ void SampleTrack::updateMixerChannel()
 {
 	m_audioBusHandle.setNextMixerChannel(m_mixerChannelModel.value());
 }
-
 
 } // namespace lmms

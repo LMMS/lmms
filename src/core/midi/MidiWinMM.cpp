@@ -24,7 +24,7 @@
 
 #include "MidiWinMM.h"
 
-#ifdef LMMS_BUILD_WIN32
+#ifdef LMMS_HAVE_WINMM
 
 
 namespace lmms
@@ -204,7 +204,7 @@ void MidiWinMM::handleInputEvent( HMIDIIN hm, DWORD ev )
 	}
 
 	const MidiPortList & l = m_inputSubs[d];
-	for (MidiPortList::ConstIterator it = l.begin(); it != l.end(); ++it)
+	for (auto port : l)
 	{
 		switch (cmdtype)
 		{
@@ -214,11 +214,11 @@ void MidiWinMM::handleInputEvent( HMIDIIN hm, DWORD ev )
 			case MidiControlChange:
 			case MidiProgramChange:
 			case MidiChannelPressure:
-				(*it)->processInEvent(MidiEvent(cmdtype, chan, par1, par2 & 0xff, &hm));
+				port->processInEvent(MidiEvent(cmdtype, chan, par1, par2 & 0xff, &hm));
 				break;
 
 			case MidiPitchBend:
-				(*it)->processInEvent(MidiEvent(cmdtype, chan, par1 + par2 * 128, 0, &hm));
+				port->processInEvent(MidiEvent(cmdtype, chan, par1 + par2 * 128, 0, &hm));
 				break;
 
 			default:
@@ -275,15 +275,15 @@ void MidiWinMM::openDevices()
 	m_inputDevices.clear();
 	for( unsigned int i = 0; i < midiInGetNumDevs(); ++i )
 	{
-		MIDIINCAPS c;
-		midiInGetDevCaps( i, &c, sizeof( c ) );
+		MIDIINCAPSW c;
+		midiInGetDevCapsW(i, &c, sizeof(c));
 		HMIDIIN hm = 0;
 		MMRESULT res = midiInOpen( &hm, i, (DWORD_PTR) &inputCallback,
 						(DWORD_PTR) this,
 							CALLBACK_FUNCTION );
 		if( res == MMSYSERR_NOERROR )
 		{
-			m_inputDevices[hm] = qstrdup( c.szPname );
+			m_inputDevices[hm] = QString::fromWCharArray(c.szPname);
 			midiInStart( hm );
 		}
 	}
@@ -291,13 +291,13 @@ void MidiWinMM::openDevices()
 	m_outputDevices.clear();
 	for( unsigned int i = 0; i < midiOutGetNumDevs(); ++i )
 	{
-		MIDIOUTCAPS c;
-		midiOutGetDevCaps( i, &c, sizeof( c ) );
+		MIDIOUTCAPSW c;
+		midiOutGetDevCapsW(i, &c, sizeof(c));
 		HMIDIOUT hm = 0;
 		MMRESULT res = midiOutOpen( &hm, i, 0, 0, CALLBACK_NULL );
 		if( res == MMSYSERR_NOERROR )
 		{
-			m_outputDevices[hm] = qstrdup( c.szPname );
+			m_outputDevices[hm] = QString::fromWCharArray(c.szPname);
 		}
 	}
 }
@@ -305,4 +305,4 @@ void MidiWinMM::openDevices()
 
 } // namespace lmms
 
-#endif // LMMS_BUILD_WIN32
+#endif // LMMS_HAVE_WINMM

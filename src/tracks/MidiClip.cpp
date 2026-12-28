@@ -48,11 +48,6 @@ MidiClip::MidiClip( InstrumentTrack * _instrument_track ) :
 	if (_instrument_track->trackContainer()	== Engine::patternStore())
 	{
 		resizeToFirstTrack();
-		setResizable(false);
-	}
-	else
-	{
-		setResizable(true);
 	}
 	init();
 }
@@ -72,18 +67,6 @@ MidiClip::MidiClip( const MidiClip& other ) :
 	}
 
 	init();
-	switch( getTrack()->trackContainer()->type() )
-	{
-		case TrackContainer::Type::Pattern:
-			setResizable(false);
-			break;
-
-		case TrackContainer::Type::Song:
-			// move down
-		default:
-			setResizable(true);
-			break;
-	}
 }
 
 
@@ -114,7 +97,7 @@ void MidiClip::resizeToFirstTrack()
 			if (track != m_instrumentTrack)
 			{
 				const auto& instrumentTrackClips = m_instrumentTrack->getClips();
-				const auto currentClipIt = std::find(instrumentTrackClips.begin(), instrumentTrackClips.end(), this);
+				const auto currentClipIt = std::ranges::find(instrumentTrackClips, this);
 				unsigned int currentClip = currentClipIt != instrumentTrackClips.end() ?
 					std::distance(instrumentTrackClips.begin(), currentClipIt) : -1;
 				m_steps = static_cast<MidiClip*>(track->getClip(currentClip))->m_steps;
@@ -129,12 +112,13 @@ void MidiClip::resizeToFirstTrack()
 
 void MidiClip::init()
 {
-	connect( Engine::getSong(), SIGNAL(timeSignatureChanged(int,int)),
-				this, SLOT(changeTimeSignature()));
-	saveJournallingState( false );
-
-	updateLength();
-	restoreJournallingState();
+	connect(Engine::getSong(), &Song::timeSignatureChanged, this, &MidiClip::changeTimeSignature);
+	if (getTrack()->trackContainer() != Engine::patternStore())
+	{
+		saveJournallingState(false);
+		updateLength();
+		restoreJournallingState();
+	}
 }
 
 
@@ -142,17 +126,15 @@ void MidiClip::init()
 
 void MidiClip::updateLength()
 {
-	if( m_clipType == Type::BeatClip )
+	// If the clip hasn't already been manually resized, automatically resize it.
+	if (getAutoResize())
 	{
-		changeLength( beatClipLength() );
-		updatePatternTrack();
-		return;
-	}
-
-	// If the clip has already been manually resized, don't automatically resize it.
-	// Unless we are in a pattern, where you can't resize stuff manually
-	if (getAutoResize() || !getResizable())
-	{
+		if (m_instrumentTrack->trackContainer()->type() == TrackContainer::Type::Pattern)
+		{
+			changeLength(beatClipLength());
+			updatePatternTrack();
+			return;
+		}
 		tick_t max_length = TimePos::ticksPerBar();
 
 		for (const auto& note : m_notes)
@@ -204,7 +186,7 @@ Note * MidiClip::addNote( const Note & _new_note, const bool _quant_pos )
 	}
 
 	instrumentTrack()->lock();
-	m_notes.insert(std::upper_bound(m_notes.begin(), m_notes.end(), new_note, Note::lessThan), new_note);
+	m_notes.insert(std::ranges::upper_bound(m_notes, new_note, Note::lessThan), new_note);
 	instrumentTrack()->unlock();
 
 	checkType();
@@ -236,7 +218,7 @@ NoteVector::const_iterator MidiClip::removeNote(Note* note)
 {
 	instrumentTrack()->lock();
 
-	auto it = std::find(m_notes.begin(), m_notes.end(), note);
+	auto it = std::ranges::find(m_notes, note);
 	if (it != m_notes.end())
 	{
 		delete *it;
@@ -272,7 +254,7 @@ Note * MidiClip::noteAtStep(int step)
 void MidiClip::rearrangeAllNotes()
 {
 	// sort notes by start time
-	std::sort(m_notes.begin(), m_notes.end(), Note::lessThan);
+	std::ranges::sort(m_notes, Note::lessThan);
 }
 
 
@@ -288,6 +270,7 @@ void MidiClip::clearNotes()
 	instrumentTrack()->unlock();
 
 	checkType();
+	updateLength();
 	emit dataChanged();
 }
 
@@ -331,8 +314,8 @@ void MidiClip::reverseNotes(const NoteVector& notes)
 	addJournalCheckPoint();
 
 	// Find the very first start position and the very last end position of all the notes.
-	TimePos firstPos = (*std::min_element(notes.begin(), notes.end(), [](const Note* n1, const Note* n2){ return Note::lessThan(n1, n2); }))->pos();
-	TimePos lastPos = (*std::max_element(notes.begin(), notes.end(), [](const Note* n1, const Note* n2){ return n1->endPos() < n2->endPos(); }))->endPos();
+	TimePos firstPos = (*std::ranges::min_element(notes, Note::lessThan))->pos();
+	TimePos lastPos = (*std::ranges::max_element(notes, {}, [](const Note* n) { return n->endPos(); }))->endPos();
 
 	for (auto note : notes)
 	{
@@ -435,46 +418,53 @@ void MidiClip::setType( Type _new_clip_type )
 void MidiClip::checkType()
 {
 	// If all notes are StepNotes, we have a BeatClip
-	const auto beatClip = std::all_of(m_notes.begin(), m_notes.end(), [](auto note) { return note->type() == Note::Type::Step; });
+	const auto beatClip = std::ranges::all_of(m_notes, [](auto note) { return note->type() == Note::Type::Step; });
 
 	setType(beatClip ? Type::BeatClip : Type::MelodyClip);
 }
 
 
-
-
-void MidiClip::saveSettings( QDomDocument & _doc, QDomElement & _this )
+void MidiClip::exportToXML(QDomDocument& doc, QDomElement& midiClipElement, bool onlySelectedNotes)
 {
-	_this.setAttribute( "type", static_cast<int>(m_clipType) );
-	_this.setAttribute( "name", name() );
-	_this.setAttribute("autoresize", QString::number(getAutoResize()));
-	_this.setAttribute("off", startTimeOffset());
+	midiClipElement.setAttribute("type", static_cast<int>(m_clipType));
+	midiClipElement.setAttribute("name", name());
+	midiClipElement.setAttribute("autoresize", QString::number(getAutoResize()));
+	midiClipElement.setAttribute("off", startTimeOffset());
 	
 	if (const auto& c = color())
 	{
-		_this.setAttribute("color", c->name());
+		midiClipElement.setAttribute("color", c->name());
 	}
 	// as the target of copied/dragged MIDI clip is always an existing
 	// MIDI clip, we must not store actual position, instead we store -1
 	// which tells loadSettings() not to mess around with position
-	if( _this.parentNode().nodeName() == "clipboard" ||
-			_this.parentNode().nodeName() == "dnddata" )
+	if (midiClipElement.parentNode().nodeName() == "clipboard" ||
+			midiClipElement.parentNode().nodeName() == "dnddata")
 	{
-		_this.setAttribute( "pos", -1 );
+		midiClipElement.setAttribute("pos", -1);
 	}
 	else
 	{
-		_this.setAttribute( "pos", startPosition() );
+		midiClipElement.setAttribute("pos", startPosition());
 	}
-	_this.setAttribute( "muted", isMuted() );
-	_this.setAttribute( "steps", m_steps );
-	_this.setAttribute( "len", length() );
+	midiClipElement.setAttribute("muted", isMuted());
+	midiClipElement.setAttribute("steps", m_steps);
+	midiClipElement.setAttribute("len", length());
 
 	// now save settings of all notes
 	for (auto& note : m_notes)
 	{
-		note->saveState(_doc, _this);
+		if (!onlySelectedNotes || note->selected())
+		{
+			note->saveState(doc, midiClipElement);
+		}
 	}
+}
+
+
+void MidiClip::saveSettings( QDomDocument & _doc, QDomElement & _this )
+{
+	exportToXML(_doc, _this);
 }
 
 

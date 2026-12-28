@@ -24,7 +24,6 @@
 
 #include "ConfigManager.h"
 
-#include <PathUtil.h>
 #include <QApplication>
 #include <QDir>
 #include <QDomElement>
@@ -32,8 +31,10 @@
 #include <QStandardPaths>
 #include <QTextStream>
 
+#include "DeprecationHelper.h"
 #include "GuiApplication.h"
 #include "MainWindow.h"
+#include "PathUtil.h"
 #include "ProjectVersion.h"
 #include "lmmsversion.h"
 
@@ -202,7 +203,7 @@ QStringList ConfigManager::availableVstEmbedMethods()
 #ifdef LMMS_BUILD_WIN32
 	methods.append("win32");
 #endif
-#ifdef LMMS_BUILD_LINUX
+#if defined(LMMS_BUILD_LINUX) && (QT_VERSION < QT_VERSION_CHECK(6,0,0))
 	if (static_cast<QGuiApplication*>(QApplication::instance())->
 		platformName() == "xcb")
 	{
@@ -215,8 +216,8 @@ QStringList ConfigManager::availableVstEmbedMethods()
 QString ConfigManager::vstEmbedMethod() const
 {
 	QStringList methods = availableVstEmbedMethods();
-	QString defaultMethod = *(methods.end() - 1);
-	QString currentMethod = value( "ui", "vstembedmethod", defaultMethod );
+	QString defaultMethod = "none";
+	QString currentMethod = value("ui", "vstembedmethod", defaultMethod);
 	return methods.contains(currentMethod) ? currentMethod : defaultMethod;
 }
 
@@ -349,14 +350,13 @@ void ConfigManager::removeFavoriteItem(const QString& item)
 bool ConfigManager::isFavoriteItem(const QString& item)
 {
 	const auto& items = favoriteItems();
-	const auto it = std::find_if(items.begin(), items.end(),
+	return std::ranges::any_of(items,
 		[&](const auto& favoriteItem) { return QFileInfo{item} == QFileInfo{favoriteItem}; });
-	return it != items.end();
 }
 
 QString ConfigManager::value(const QString& cls, const QString& attribute, const QString& defaultVal) const
 {
-	if (m_settings.find(cls) != m_settings.end())
+	if (m_settings.contains(cls))
 	{
 		for (const auto& setting : m_settings[cls])
 		{
@@ -429,7 +429,7 @@ void ConfigManager::loadConfigFile(const QString & configFile)
 	{
 		QString errorString;
 		int errorLine, errorCol;
-		if(dom_tree.setContent(&cfg_file, false, &errorString, &errorLine, &errorCol))
+		if (lmms::setContent(dom_tree, &cfg_file, false, &errorString, &errorLine, &errorCol))
 		{
 			// get the head information from the DOM
 			QDomElement root = dom_tree.documentElement();

@@ -24,8 +24,12 @@
  */
  
 #include "AutomationTrackView.h"
+
+#include <QLayout>
+
 #include "AutomationClip.h"
 #include "AutomationTrack.h"
+#include "DeprecationHelper.h"
 #include "embed.h"
 #include "Engine.h"
 #include "ProjectJournal.h"
@@ -42,8 +46,17 @@ AutomationTrackView::AutomationTrackView( AutomationTrack * _at, TrackContainerV
         setFixedHeight( 32 );
 		auto tlb = new TrackLabelButton(this, getTrackSettingsWidget());
 		tlb->setIcon(embed::getIconPixmap("automation_track"));
-		tlb->move(3, 1);
 		tlb->show();
+
+		auto masterLayout = new QVBoxLayout(getTrackSettingsWidget());
+		masterLayout->setContentsMargins(0, 1, 0, 0);
+		auto layout = new QHBoxLayout();
+		layout->setContentsMargins(0, 0, 0, 0);
+		layout->addWidget(tlb);
+		layout->addSpacing(4);
+		masterLayout->addLayout(layout);
+		masterLayout->addSpacerItem(new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Expanding));
+
 		setModel(_at);
 }
 
@@ -64,13 +77,10 @@ void AutomationTrackView::dropEvent( QDropEvent * _de )
 		auto mod = dynamic_cast<AutomatableModel*>(Engine::projectJournal()->journallingObject(val.toInt()));
 		if( mod != nullptr )
 		{
-			TimePos pos = TimePos( trackContainerView()->
-							currentPosition() +
-				( _de->pos().x() -
-					getTrackContentWidget()->x() ) *
-						TimePos::ticksPerBar() /
-		static_cast<int>( trackContainerView()->pixelsPerBar() ) )
-				.toAbsoluteBar();
+			const int deX = position(_de).x();
+			TimePos pos = TimePos(trackContainerView()->currentPosition()
+				+ (deX - getTrackContentWidget()->x()) * TimePos::ticksPerBar()
+				/ static_cast<int>(trackContainerView()->pixelsPerBar())).toAbsoluteBar();
 
 			if( pos.getTicks() < 0 )
 			{

@@ -24,13 +24,15 @@
 
 #include "Knob.h"
 
+#include <QInputDialog>
 #include <QPainter>
-#include <numbers>
+#include <QScreen>
+#include <QTimer>
 
-#include "lmms_math.h"
 #include "DeprecationHelper.h"
 #include "embed.h"
 #include "FontHelper.h"
+#include "lmms_math.h"
 
 #include <algorithm>
 
@@ -41,14 +43,16 @@ namespace lmms::gui
 Knob::Knob( KnobType _knob_num, QWidget * _parent, const QString & _name ) :
 	FloatModelEditorBase(DirectionOfManipulation::Vertical, _parent, _name),
 	m_label( "" ),
-	m_isHtmlLabel(false),
-	m_tdRenderer(nullptr),
 	m_angle( -10 ),
 	m_lineWidth( 0 ),
 	m_textColor( 255, 255, 255 ),
 	m_knobNum( _knob_num )
 {
 	initUi( _name );
+	connect(screen(), &QScreen::logicalDotsPerInchChanged, this, [this]() {
+		// Wipe the cached render when devicePixelRatioF changes, i.e. from OS scale settings
+		m_cache = QImage();
+	});
 }
 
 Knob::Knob(KnobType knobNum, const QString& labelText, QWidget* parent, LabelRendering labelRendering, const QString& name) :
@@ -141,44 +145,26 @@ void Knob::onKnobNumUpdated()
 		{
 			convertPixmapToGrayScale(*m_knobPixmap.get());
 		}
-		setFixedSize( m_knobPixmap->width(), m_knobPixmap->height() );
+		setFixedSize(embed::logicalSize(*m_knobPixmap));
 	}
 }
 
 
+const QString& Knob::getLabel() const
+{
+	return m_label;
+}
 
 
 void Knob::setLabel(const QString& txt)
 {
 	m_label = txt;
-	m_isHtmlLabel = false;
 
 	updateFixedSize();
 
 	update();
 }
 
-
-void Knob::setHtmlLabel(const QString &htmltxt)
-{
-	m_label = htmltxt;
-	m_isHtmlLabel = true;
-	// Put the rendered HTML content into cache
-	if (!m_tdRenderer)
-	{
-		m_tdRenderer = new QTextDocument(this);
-	}
-
-	m_tdRenderer->setHtml(QString("<span style=\"color:%1;\">%2</span>").arg(textColor().name(), m_label));
-
-	if (m_knobPixmap)
-	{
-		setFixedSize(m_knobPixmap->width(),
-				m_knobPixmap->height() + 15);
-	}
-
-	update();
-}
 
 void Knob::setFixedFontSizeLabelRendering()
 {
@@ -195,12 +181,13 @@ void Knob::updateFixedSize()
 	{
 		if (m_knobPixmap)
 		{
+			const auto szKnob = embed::logicalSize(*m_knobPixmap);
 			// In legacy mode only the width of the label is taken into account while the height is not
-			const int labelWidth = horizontalAdvance(QFontMetrics(adjustedToPixelSize(font(), SMALL_FONT_SIZE)), m_label);
-			const int width = std::max(m_knobPixmap->width(), labelWidth);
+			const int labelWidth = QFontMetrics(adjustedToPixelSize(font(), SMALL_FONT_SIZE)).horizontalAdvance(m_label);
+			const int width = std::max(szKnob.width(), labelWidth);
 
 			// Legacy mode assumes that the label will fit into 10 pixels plus some of the pixmap area
-			setFixedSize(width, m_knobPixmap->height() + 10);
+			setFixedSize(width, szKnob.height() + 10);
 		}
 	}
 	else
@@ -213,11 +200,11 @@ void Knob::updateFixedSize()
 			return;
 		}
 
-		QSize pixmapSize = m_knobPixmap ? m_knobPixmap->size() : QSize(0, 0);
+		QSize pixmapSize = m_knobPixmap ? embed::logicalSize(*m_knobPixmap) : QSize(0, 0);
 
 		auto fm = QFontMetrics(font());
 
-		const int width = std::max(pixmapSize.width(), horizontalAdvance(fm, m_label));
+		const int width = std::max(pixmapSize.width(), fm.horizontalAdvance(m_label));
 		const int height = pixmapSize.height() + fm.height();
 
 		setFixedSize(width, height);
@@ -399,6 +386,8 @@ bool Knob::updateAngle()
 
 void Knob::drawKnob( QPainter * _p )
 {
+	auto scale = devicePixelRatioF();
+	_p->scale(1.0 / scale, 1.0 / scale);
 	bool enabled = this->isEnabled();
 	QColor currentArcColor = enabled ? m_arcActiveColor : m_arcInactiveColor;
 	QColor currentLineColor = enabled ? m_lineActiveColor : m_lineInactiveColor;
@@ -408,11 +397,11 @@ void Knob::drawKnob( QPainter * _p )
 		_p->drawImage( 0, 0, m_cache );
 		return;
 	}
-
-	m_cache = QImage( size(), QImage::Format_ARGB32 );
+	m_cache = QImage(size() * scale, QImage::Format_ARGB32);
 	m_cache.fill( qRgba( 0, 0, 0, 0 ) );
 
 	QPainter p( &m_cache );
+	p.scale(scale, scale);
 
 	QPoint mid;
 
@@ -447,19 +436,18 @@ void Knob::drawKnob( QPainter * _p )
 
 
 	// Old-skool knobs
-	const float radius = m_knobPixmap->width() / 2.0f - 1;
-	mid = QPoint( width() / 2, m_knobPixmap->height() / 2 );
+	auto const szKnob = embed::logicalSize(*m_knobPixmap);
+	const float radius = szKnob.width() / 2.0f - 1;
+	mid = QPoint(width() / 2, szKnob.height() / 2);
 
-	p.drawPixmap( static_cast<int>(
-				width() / 2 - m_knobPixmap->width() / 2 ), 0,
-				*m_knobPixmap );
+	p.drawPixmap(width() / 2 - szKnob.width() / 2, 0, *m_knobPixmap);
 
 	p.setRenderHint( QPainter::Antialiasing );
 
 	const int centerAngle = angleFromValue( model()->inverseScaledValue( model()->centerValue() ), model()->minValue(), model()->maxValue(), m_totalAngle );
 
 	const int arcLineWidth = 2;
-	const int arcRectSize = m_knobPixmap->width() - arcLineWidth;
+	const int arcRectSize = szKnob.width() - arcLineWidth;
 
 	p.setPen(QPen(currentArcColor, 2));
 	p.drawArc( mid.x() - arcRectSize/2, 1, arcRectSize, arcRectSize, 315*16, 16*m_totalAngle );
@@ -507,27 +495,17 @@ void Knob::drawLabel(QPainter& p)
 {
 	if( !m_label.isEmpty() )
 	{
-		if (!m_isHtmlLabel)
+		if (fixedFontSizeLabelRendering())
 		{
-			if (fixedFontSizeLabelRendering())
-			{
-				p.setFont(adjustedToPixelSize(p.font(), SMALL_FONT_SIZE));
-			}
-			auto fm = p.fontMetrics();
-			const auto x = (width() - horizontalAdvance(fm, m_label)) / 2;
-			const auto descent = fixedFontSizeLabelRendering() ? 2 : fm.descent();
-			const auto y = height() - descent; 
+			p.setFont(adjustedToPixelSize(p.font(), SMALL_FONT_SIZE));
+		}
+		auto fm = p.fontMetrics();
+		const auto x = (width() - fm.horizontalAdvance(m_label)) / 2;
+		const auto descent = fixedFontSizeLabelRendering() ? 2 : fm.descent();
+		const auto y = height() - descent; 
 
-			p.setPen(textColor());
-			p.drawText(x, y, m_label);
-		}
-		else
-		{
-			// TODO setHtmlLabel is never called so this will never be executed. Remove functionality?
-			m_tdRenderer->setDefaultFont(font());
-			p.translate((width() - m_tdRenderer->idealWidth()) / 2, (height() - m_tdRenderer->pageSize().height()) / 2);
-			m_tdRenderer->drawContents(&p);
-		}
+		p.setPen(textColor());
+		p.drawText(x, y, m_label);
 	}
 }
 
@@ -535,8 +513,8 @@ void Knob::paintEvent(QPaintEvent*)
 {
 	QPainter p(this);
 
-	drawKnob(&p);
 	drawLabel(p);
+	drawKnob(&p);
 }
 
 void Knob::changeEvent(QEvent * ev)
@@ -561,6 +539,76 @@ void Knob::changeEvent(QEvent * ev)
 	}
 }
 
+QString VolumeKnob::currentValueToText()
+{
+	const auto* m = model();
+
+	// Using std::abs to support volume models that allow negative values.
+	// value == 0 is always assumed to be -inf.
+	const auto roundedValue = m->getRoundedValue();
+	const auto valueToVolumeRatio = std::abs(roundedValue) / m_zeroDbfsPoint;
+
+	// NOTE: The " dBFS" units are hardcoded here instead of being set by setUnit(),
+	//       allowing the model's context menu entries to display the correct units (usually "%").
+	//       This workaround should be revisited after the parameter text refactor (#8379).
+	if (valueToVolumeRatio == 0.) { return QStringLiteral("-∞ dBFS"); }
+
+	if (roundedValue > 0)
+	{
+		return QStringLiteral("%1 dBFS").arg(ampToDbfs(valueToVolumeRatio), 3, 'f', 2);
+	}
+	else
+	{
+		return QStringLiteral("%1 dBFS (inverted)").arg(ampToDbfs(valueToVolumeRatio), 3, 'f', 2);
+	}
+}
+
+QString VolumeKnob::getDynamicFloatingText(const QString& currentValue) const
+{
+	// Don't include the unit - the " dBFS" unit is included in currentValue
+	return m_description + ' ' + currentValue;
+}
+
+void VolumeKnob::enterValue()
+{
+	assert(m_zeroDbfsPoint > 0);
+
+	// Calculate the current value in dBFS
+	const auto roundedValue = model()->getRoundedValue();
+	const auto initalValue = std::abs(roundedValue) / m_zeroDbfsPoint;
+	const auto initialDbValue = initalValue > 0. ? ampToDbfs(initalValue) : -96;
+
+	// Calculate the upper bound in dBFS
+	const auto magnitude = roundedValue >= 0 ? model()->maxValue() : std::abs(model()->minValue());
+	const auto upperBound = ampToDbfs(magnitude / m_zeroDbfsPoint);
+
+	constexpr auto lowerBound = -96.0;
+
+	bool ok = false;
+	float newVal = QInputDialog::getDouble(
+		this,
+		tr("Set value"),
+		tr("Please enter a new value between %1 dBFS and %2 dBFS:")
+			.arg(lowerBound).arg(upperBound),
+		initialDbValue,
+		lowerBound,
+		upperBound,
+		model()->getDigitCount(),
+		&ok
+	);
+
+	if (!ok) { return; }
+
+	// Convert from dBFS back to amplitude
+	newVal = newVal <= lowerBound
+		? 0.0f
+		: dbfsToAmp(newVal) * m_zeroDbfsPoint;
+
+	// Support both positive and negative amplitudes
+	newVal = std::copysign(newVal, roundedValue);
+
+	model()->setValue(newVal);
+}
 
 void convertPixmapToGrayScale(QPixmap& pixMap)
 {

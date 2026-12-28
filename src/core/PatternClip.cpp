@@ -45,7 +45,6 @@ PatternClip::PatternClip(Track* track) :
 		changeLength( TimePos( t, 0 ) );
 		restoreJournallingState();
 	}
-	setResizable(true);
 }
 
 void PatternClip::saveSettings(QDomDocument& doc, QDomElement& element)
@@ -87,19 +86,7 @@ void PatternClip::loadSettings(const QDomElement& element)
 		toggleMute();
 	}
 	
-	if (element.hasAttribute("color"))
-	{
-		if (!element.hasAttribute("usestyle"))
-		{
-			// for colors saved in 1.3-onwards
-			setColor(QColor{element.attribute("color")});
-		}
-		else if (element.attribute("usestyle").toUInt() == 0)
-		{
-			// for colors saved before 1.3
-			setColor(QColor{element.attribute("color").toUInt()});
-		}
-	}
+	if (element.hasAttribute("color")) { setColor(QColor{element.attribute("color")}); }
 }
 
 

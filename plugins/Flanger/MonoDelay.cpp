@@ -31,7 +31,7 @@ namespace lmms
 
 MonoDelay::MonoDelay( int maxTime , int sampleRate )
 {
-	m_buffer = 0;
+	m_buffer = nullptr;
 	m_maxTime = static_cast<float>(maxTime);
 	m_maxLength = maxTime * sampleRate;
 	m_length = static_cast<float>(m_maxLength);
@@ -46,10 +46,7 @@ MonoDelay::MonoDelay( int maxTime , int sampleRate )
 
 MonoDelay::~MonoDelay()
 {
-	if( m_buffer )
-	{
-		delete m_buffer;
-	}
+	delete[] m_buffer;
 }
 
 
@@ -69,11 +66,7 @@ void MonoDelay::tick( sample_t* sample )
 
 void MonoDelay::setSampleRate( int sampleRate )
 {
-	if( m_buffer )
-	{
-		delete m_buffer;
-	}
-
+	delete[] m_buffer;
 
 	m_buffer = new sample_t[( int )( sampleRate * m_maxTime ) ];
 	memset( m_buffer, 0, sizeof(float) * ( int )( sampleRate * m_maxTime ) );
