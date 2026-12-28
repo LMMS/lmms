@@ -166,7 +166,7 @@ void AudioFileProcessor::playNote( NotePlayHandle * _n,
 			.endFrame = endFrame(),
 			.loopStartFrame = loopFrame(),
 			.loopEndFrame = endFrame(),
-			.loopMode = static_cast<SampleBufferPlayer::Parameters::LoopMode>(m_loopModel.value()),
+			.loopMode = static_cast<SampleBufferPlayer::LoopMode>(m_loopModel.value()),
 			.amplification = m_ampModel.value() / 100.0f,
 			.ratio = DefaultBaseFreq / _n->frequency(),
 			.reversed = m_reverseModel.value()};
@@ -301,8 +301,8 @@ QString AudioFileProcessor::nodeName() const
 auto AudioFileProcessor::beatLen(NotePlayHandle* note) const -> f_cnt_t
 {
 	// If we can play indefinitely, use the default beat note duration
-	if (static_cast<SampleBufferPlayer::Parameters::LoopMode>(m_loopModel.value())
-		!= SampleBufferPlayer::Parameters::LoopMode::Off)
+	if (static_cast<SampleBufferPlayer::LoopMode>(m_loopModel.value())
+		!= SampleBufferPlayer::LoopMode::Off)
 	{
 		return 0;
 	}

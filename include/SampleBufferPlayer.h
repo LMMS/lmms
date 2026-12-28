@@ -44,17 +44,17 @@ namespace lmms {
 class LMMS_EXPORT SampleBufferPlayer
 {
 public:
+	//! @brief Specifies the different loop configurations the buffer can play.
+	enum class LoopMode
+	{
+		Off,	 //!< Disable looping.
+		On,		 //!< Enable looping.
+		PingPong //!< Loop back and fourth.
+	};
+
 	//! @brief Specifies the playback configuration for the voice.
 	struct Parameters
 	{
-		//! @brief Specifies the different loop configurations the buffer can play.
-		enum class LoopMode
-		{
-			Off,	 //!< Disable looping.
-			On,		 //!< Enable looping.
-			PingPong //!< Loop back and fourth.
-		};
-
 		//!< Where in the buffer the voice should start playing.
 		f_cnt_t startFrame = 0;
 

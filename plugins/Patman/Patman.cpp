@@ -165,8 +165,8 @@ void PatmanInstrument::playNote( NotePlayHandle * _n,
 		.endFrame = sample->buffer->frames(),
 		.loopStartFrame = sample->loopStart,
 		.loopEndFrame = sample->loopEnd,
-		.loopMode = m_loopedModel.value() ? SampleBufferPlayer::Parameters::LoopMode::On
-										  : SampleBufferPlayer::Parameters::LoopMode::Off,
+		.loopMode = m_loopedModel.value() ? SampleBufferPlayer::LoopMode::On
+										  : SampleBufferPlayer::LoopMode::Off,
 		.ratio = DefaultBaseFreq / play_freq
 	};
 

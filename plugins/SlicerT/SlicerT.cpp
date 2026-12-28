@@ -122,7 +122,7 @@ void SlicerT::playNote(NotePlayHandle* handle, SampleFrame* workingBuffer)
 		&& player->play(workingBuffer + offset, frames,
 			SampleBufferPlayer::Parameters{.startFrame = static_cast<f_cnt_t>(startFrame),
 				.endFrame = static_cast<f_cnt_t>(endFrame),
-				.loopMode = SampleBufferPlayer::Parameters::LoopMode::Off,
+				.loopMode = SampleBufferPlayer::LoopMode::Off,
 				.ratio = speedRatio}))
 	{
 		// exponential fade out, applyRelease() not used since it extends the note length

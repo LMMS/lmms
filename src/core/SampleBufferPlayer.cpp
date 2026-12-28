@@ -82,14 +82,14 @@ f_cnt_t SampleBufferPlayer::render(SampleFrame* dst, f_cnt_t frames, const Param
 	{
 		switch (parameters.loopMode)
 		{
-		case Parameters::LoopMode::Off:
+		case LoopMode::Off:
 			if (m_backwards) { m_backwards = false; }
 			if (m_frameIndex >= m_buffer->frames()) { return i; }
 			break;
-		case Parameters::LoopMode::On:
+		case LoopMode::On:
 			if (m_frameIndex >= parameters.loopEndFrame) { m_frameIndex = parameters.loopStartFrame; }
 			break;
-		case Parameters::LoopMode::PingPong:
+		case LoopMode::PingPong:
 			if (m_frameIndex >= parameters.loopEndFrame)
 			{
 				m_frameIndex = parameters.loopEndFrame - 1;
