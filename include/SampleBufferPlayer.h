@@ -55,17 +55,17 @@ public:
 	//! @brief Specifies the playback configuration for the voice.
 	struct Parameters
 	{
-		//!< Where in the buffer the voice should start playing.
+		//!< Where in the buffer the voice should start playing (inclusive).
 		f_cnt_t startFrame = 0;
 
-		//!< Where in the buffer the voice should stop playing.
+		//!< Where in the buffer the voice should stop playing (exclusive).
 		f_cnt_t endFrame = 0;
 
-		//!< If looping is enabled, this specifies where the playback should begin after reaching @a loopEndFrame.
+		//!< If looping is enabled, this specifies where the playback should begin after reaching @a loopEndFrame (inclusive).
 		//!< This is ignored when looping is disabled.
 		f_cnt_t loopStartFrame = 0;
 
-		//!< If looping is enabled, this specifies when the playback should loop back to @a loopStartFrame.
+		//!< If looping is enabled, this specifies when the playback should loop back to @a loopStartFrame (exclusive).
 		//!< This is ignored when looping is disabled.
 		f_cnt_t loopEndFrame = 0;
 

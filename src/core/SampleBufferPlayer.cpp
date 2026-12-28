@@ -76,6 +76,17 @@ bool SampleBufferPlayer::play(SampleFrame* dst, f_cnt_t frames, const Parameters
 
 f_cnt_t SampleBufferPlayer::render(SampleFrame* dst, f_cnt_t frames, const Parameters& parameters)
 {
+	assert(parameters.startFrame <= parameters.endFrame);
+	assert(parameters.endFrame <= m_buffer->frames());
+	if (parameters.startFrame == parameters.endFrame) { return 0; }
+
+	if (parameters.loopMode != LoopMode::Off)
+	{
+		assert(parameters.loopStartFrame <= parameters.loopEndFrame);
+		assert(parameters.loopEndFrame <= parameters.endFrame);
+		if (parameters.loopStartFrame == parameters.loopEndFrame) { return 0; }
+	}
+
 	m_frameIndex = std::max(parameters.startFrame, m_frameIndex);
 
 	for (auto i = f_cnt_t{0}; i < frames; ++i)
