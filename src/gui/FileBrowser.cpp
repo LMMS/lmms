@@ -60,7 +60,6 @@
 #include "Plugin.h"
 #include "PluginFactory.h"
 #include "PresetPreviewPlayHandle.h"
-#include "Sample.h"
 #include "SampleClip.h"
 #include "SamplePlayHandle.h"
 #include "SampleTrack.h"

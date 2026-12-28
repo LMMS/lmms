@@ -34,6 +34,7 @@
 #include "FileDialog.h"
 #include "GuiApplication.h"
 #include "AutomationEditor.h"
+#include "SampleBuffer.h"
 #include "embed.h"
 #include "FontHelper.h"
 #include "PathUtil.h"

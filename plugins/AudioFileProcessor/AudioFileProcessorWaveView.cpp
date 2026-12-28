@@ -28,6 +28,7 @@
 #include "AudioFileProcessorView.h"
 #include "ConfigManager.h"
 #include "DeprecationHelper.h"
+#include "SampleBuffer.h"
 #include "SampleThumbnailRenderer.h"
 #include "FontHelper.h"
 #include "lmms_math.h"

@@ -31,13 +31,13 @@
 #include "ComboBoxModel.h"
 
 #include "Instrument.h"
-#include "Sample.h"
 #include "LmmsTypes.h"
 
 
 namespace lmms
 {
 
+class SampleBuffer;
 class SampleThumbnailCache;
 
 class AudioFileProcessor : public Instrument

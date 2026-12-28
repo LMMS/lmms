@@ -301,7 +301,11 @@ QString AudioFileProcessor::nodeName() const
 auto AudioFileProcessor::beatLen(NotePlayHandle* note) const -> f_cnt_t
 {
 	// If we can play indefinitely, use the default beat note duration
-	if (static_cast<Sample::Loop>(m_loopModel.value()) != Sample::Loop::Off) { return 0; }
+	if (static_cast<SampleBufferPlayer::Parameters::LoopMode>(m_loopModel.value())
+		!= SampleBufferPlayer::Parameters::LoopMode::Off)
+	{
+		return 0;
+	}
 
 	// Otherwise, use the remaining sample duration
 	const auto baseFreq = instrumentTrack()->baseFreq();

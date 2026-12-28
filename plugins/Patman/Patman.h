@@ -28,7 +28,6 @@
 
 #include "Instrument.h"
 #include "InstrumentView.h"
-#include "Sample.h"
 #include "AutomatableModel.h"
 #include "SampleBufferPlayer.h"
 

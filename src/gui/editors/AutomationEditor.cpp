@@ -51,6 +51,7 @@
 #include "PatternStore.h"
 #include "PianoRoll.h"
 #include "ProjectJournal.h"
+#include "SampleBuffer.h"
 #include "SampleClip.h"
 #include "SampleThumbnailRenderer.h"
 #include "StringPairDrag.h"

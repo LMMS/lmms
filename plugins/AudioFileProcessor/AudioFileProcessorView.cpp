@@ -35,6 +35,7 @@
 #include "FontHelper.h"
 #include "PathUtil.h"
 #include "PixmapButton.h"
+#include "SampleBuffer.h"
 #include "Song.h"
 #include "StringPairDrag.h"
 #include "Track.h"

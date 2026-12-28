@@ -29,7 +29,7 @@
 #include "SamplePlayHandle.h"
 
 namespace lmms {
-void Metronome::processTick(int currentTick, int ticksPerBar, int beatsPerBar, size_t bufferOffset)
+void Metronome::processTick(int currentTick, int ticksPerBar, int beatsPerBar, tick_t bufferOffset)
 {
 	const auto ticksPerBeat = ticksPerBar / beatsPerBar;
 	if (currentTick % ticksPerBeat != 0 || !m_active) { return; }
