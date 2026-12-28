@@ -28,7 +28,6 @@
 #include <memory>
 
 #include "Clip.h"
-#include "Sample.h"
 
 namespace lmms
 {
@@ -49,8 +48,7 @@ class SampleClip : public Clip
 	Q_OBJECT
 	mapPropertyFromModel(bool,isRecord,setRecord,m_recordModel);
 public:
-	SampleClip(Track* track, Sample sample, bool isPlaying);
-	SampleClip(Track* track);
+	explicit SampleClip(Track* track);
 	~SampleClip() override;
 
 	SampleClip& operator=( const SampleClip& that ) = delete;
@@ -68,26 +66,33 @@ public:
 		return "sampleclip";
 	}
 
-	Sample& sample()
-	{
-		return m_sample;
-	}
-
+	const SampleBuffer* sampleBuffer() const { return m_sampleBuffer.get(); }
 	const SampleThumbnailCache* sampleThumbnailCache() const { return m_sampleThumbnailCache.get(); }
 
+	std::shared_ptr<const SampleBuffer> shareSampleBuffer() { return m_sampleBuffer; }
+
 	TimePos sampleLength() const;
-	void setSampleStartFrame( f_cnt_t startFrame );
-	void setSamplePlayLength( f_cnt_t length );
 	void setStartTimeOffset(const TimePos& startTimeOffset) override;
 	gui::ClipView * createView( gui::TrackView * _tv ) override;
 
+	f_cnt_t startFrame() const { return m_startFrame; }
+	f_cnt_t endFrame() const { return m_endFrame; }
+	bool isPlaying() const { return m_isPlaying; }
+	bool isReversed() const { return m_isReversed; }
 
-	bool isPlaying() const;
-	void setIsPlaying(bool isPlaying);
+	void setStartFrame(f_cnt_t frame) { m_startFrame = frame; }
+	void setEndFrame(f_cnt_t frame) { m_endFrame = frame; }
+	void setIsPlaying(bool isPlaying) { m_isPlaying = isPlaying; }
+	void setIsReversed(bool isReversed);
+
 	void setSampleBuffer(SampleBuffer buffer);
 
 	QString getName() const;
 	const QString& getNameRef() const;
+
+	void resetName();
+	void setName(const QString& name);
+	void fileChanged(const QString& fileName);
 
 	SampleClip* clone() override
 	{
@@ -105,22 +110,18 @@ protected:
 	SampleClip( const SampleClip& orig );
 
 private:
-	Sample m_sample;
+	std::shared_ptr<const SampleBuffer> m_sampleBuffer;
 	std::shared_ptr<const SampleThumbnailCache> m_sampleThumbnailCache;
 	BoolModel m_recordModel;
-	bool m_isPlaying;
-	int m_startFrameOffset;
+	tick_t m_startFrameOffset = 0;
+	f_cnt_t m_startFrame = 0;
+	f_cnt_t m_endFrame = 0;
+	bool m_isPlaying = false;
+	bool m_isReversed = false;
 
 	QString m_name; //!< Display name
 	QString m_origName;
 	bool m_nameSet = false; //!< Whether m_name was set by the user
-
-	friend class gui::SampleClipView;
-
-	void resetName();
-	void setName(const QString& name);
-	void fileChanged(const QString& fileName);
-
 
 signals:
 	void sampleChanged();

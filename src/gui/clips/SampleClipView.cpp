@@ -122,8 +122,8 @@ void SampleClipView::updateSample()
 	// set tooltip to filename so that user can see what sample this
 	// sample-clip contains
 	setToolTip(
-		!m_clip->m_sample.buffer().path().empty()
-			? PathUtil::pathToQString(m_clip->m_sample.buffer().path())
+		!m_clip->sampleBuffer()->path().empty()
+			? PathUtil::pathToQString(m_clip->sampleBuffer()->path())
 			: tr("Double-click to open sample")
 	);
 }
@@ -344,12 +344,10 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 	float offsetStart = m_clip->startTimeOffset() / ticksPerBar * pixelsPerBar();
 	float sampleLength = m_clip->sampleLength() * ppb / ticksPerBar;
 
-	const auto& sample = m_clip->m_sample;
 	const auto sampleRextX = static_cast<int>(offsetStart) - m_paintPixmapXPosition;
 	const auto param = SampleThumbnailRenderer::VisualizationParameters{.cache = m_clip->sampleThumbnailCache(),
 		.rect = QRect(sampleRextX, spacing, sampleLength, height() - spacing),
-		.amplification = sample.amplification(),
-		.reversed = sample.reversed()};
+		.reversed = m_clip->isReversed()};
 
 	SampleThumbnailRenderer::visualize(p, param);
 
@@ -416,7 +414,7 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 
 void SampleClipView::reverseSample()
 {
-	m_clip->m_sample.setReversed(!m_clip->m_sample.reversed());
+	m_clip->setIsReversed(!m_clip->isReversed());
 	m_clip->setStartTimeOffset(m_clip->length() - m_clip->startTimeOffset() - m_clip->sampleLength());
 	Engine::getSong()->setModified();
 	update();

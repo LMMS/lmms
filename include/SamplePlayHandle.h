@@ -28,7 +28,7 @@
 
 #include "AudioBusHandle.h"
 #include "PlayHandle.h"
-#include "Sample.h"
+#include "SampleBufferPlayer.h"
 
 namespace lmms
 {
@@ -36,13 +36,12 @@ namespace lmms
 
 class PatternTrack;
 class SampleClip;
-class Track;
 
 
 class LMMS_EXPORT SamplePlayHandle : public PlayHandle
 {
 public:
-	explicit SamplePlayHandle(Sample* sample);
+	explicit SamplePlayHandle(std::shared_ptr<const SampleBuffer> buffer);
 	explicit SamplePlayHandle(SampleClip* clip);
 
 	inline bool affinityMatters() const override
@@ -73,8 +72,8 @@ public:
 	}
 
 private:
-	Sample* m_sample = nullptr;
-	Sample::PlaybackState m_state;
+	SampleBufferPlayer m_player;
+	SampleBufferPlayer::Parameters m_parameters;
 	std::unique_ptr<AudioBusHandle> m_audioBusHandle;
 	f_cnt_t m_frame = 0;
 	Track* m_track = nullptr;

@@ -42,8 +42,8 @@ public:
 	void processBeat(int currentBeat, int numBeats);
 
 private:
-	inline static Sample s_strong;
-	inline static Sample s_weak;
+	inline static std::shared_ptr<const SampleBuffer> s_strong;
+	inline static std::shared_ptr<const SampleBuffer> s_weak;
 	inline static std::once_flag s_initFlag;
 	bool m_active = false;
 };

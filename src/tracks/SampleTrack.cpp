@@ -92,10 +92,11 @@ bool SampleTrack::play( const TimePos & _start, const f_cnt_t _frames,
 		clips.push_back(sClip);
 		if (trackContainer() == Engine::patternStore())
 		{
-			auto bufferFramesPerTick = Engine::framesPerTick(sClip->sample().buffer().sampleRate());
+			auto bufferFramesPerTick = Engine::framesPerTick(sClip->sampleBuffer()->sampleRate());
 			f_cnt_t sampleStart = bufferFramesPerTick * _start;
 			pattern_track = PatternTrack::findPatternTrack(_clip_num);
-			sClip->setSampleStartFrame(sampleStart);
+			sClip->setStartFrame(sampleStart);
+			sClip->setEndFrame(sClip->sampleBuffer()->frames());
 			sClip->setIsPlaying(true);
 			setPlaying(true);
 		}
@@ -112,18 +113,18 @@ bool SampleTrack::play( const TimePos & _start, const f_cnt_t _frames,
 			{
 				if( sClip->isPlaying() == false && _start >= (sClip->startPosition() + sClip->startTimeOffset()) )
 				{
-					auto bufferFramesPerTick = Engine::framesPerTick(sClip->sample().buffer().sampleRate());
+					auto bufferFramesPerTick = Engine::framesPerTick(sClip->sampleBuffer()->sampleRate());
 					f_cnt_t sampleStart = bufferFramesPerTick * ( _start - sClip->startPosition() - sClip->startTimeOffset() );
 					f_cnt_t clipFrameLength = bufferFramesPerTick * ( sClip->endPosition() - sClip->startPosition() - sClip->startTimeOffset() );
-					f_cnt_t sampleBufferLength = sClip->sample().buffer().frames();
+					f_cnt_t sampleBufferLength = sClip->sampleBuffer()->frames();
 					//if the Clip smaller than the sample length we play only until Clip end
 					//else we play the sample to the end but nothing more
 					f_cnt_t samplePlayLength = clipFrameLength > sampleBufferLength ? sampleBufferLength : clipFrameLength;
 					//we only play within the sampleBuffer limits
 					if( sampleStart < sampleBufferLength )
 					{
-						sClip->setSampleStartFrame( sampleStart );
-						sClip->setSamplePlayLength( samplePlayLength );
+						sClip->setStartFrame(sampleStart);
+						sClip->setEndFrame(samplePlayLength);
 						clips.push_back( sClip );
 						sClip->setIsPlaying( true );
 						nowPlaying = true;

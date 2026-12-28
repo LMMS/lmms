@@ -34,19 +34,23 @@
 namespace lmms
 {
 
-SamplePlayHandle::SamplePlayHandle(Sample* sample)
+SamplePlayHandle::SamplePlayHandle(std::shared_ptr<const SampleBuffer> buffer)
 	: PlayHandle(Type::SamplePlayHandle)
-	, m_sample{sample}
+	, m_player{std::move(buffer), AudioResampler::Mode::Linear}
+	, m_parameters{SampleBufferPlayer::Parameters{.startFrame = 0, .endFrame = m_player.buffer()->frames()}}
 	, m_audioBusHandle{std::make_unique<AudioBusHandle>("SamplePlayHandle", false)}
 {
 	setAudioBusHandle(m_audioBusHandle.get());
 }
 
 SamplePlayHandle::SamplePlayHandle(SampleClip* clip)
-	: SamplePlayHandle(&clip->sample())
+	: PlayHandle(Type::SamplePlayHandle)
+	, m_player{clip->shareSampleBuffer(), AudioResampler::Mode::Linear}
+	, m_parameters(SampleBufferPlayer::Parameters{
+		  .startFrame = clip->startFrame(), .endFrame = clip->endFrame(), .reversed = clip->isReversed()})
+	, m_track{clip->getTrack()}
 {
-	m_track = clip->getTrack();
-	setAudioBusHandle(((SampleTrack *)clip->getTrack())->audioBusHandle());
+	setAudioBusHandle(static_cast<SampleTrack*>(m_track)->audioBusHandle());
 }
 
 void SamplePlayHandle::play( SampleFrame* buffer )
@@ -78,7 +82,7 @@ void SamplePlayHandle::play( SampleFrame* buffer )
 				m_volumeModel->value() / DefaultVolume } };*/
 		// SamplePlayHandle always plays the sample at its original pitch;
 		// it is used only for previews, SampleTracks and the metronome.
-		if (!m_sample->play(workingBuffer, &m_state, frames))
+		if (!m_player.play(workingBuffer, frames, m_parameters))
 		{
 			zeroSampleFrames(workingBuffer, frames);
 		}
@@ -108,8 +112,8 @@ bool SamplePlayHandle::isFromTrack( const Track * _track ) const
 
 f_cnt_t SamplePlayHandle::totalFrames() const
 {
-	return (m_sample->endFrame() - m_sample->startFrame())
-		* (static_cast<float>(Engine::audioEngine()->outputSampleRate()) / m_sample->buffer().sampleRate());
+	return (m_parameters.endFrame - m_parameters.startFrame)
+		* (static_cast<float>(Engine::audioEngine()->outputSampleRate()) / m_player.buffer()->sampleRate());
 }
 
 } // namespace lmms

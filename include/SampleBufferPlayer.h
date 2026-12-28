@@ -101,6 +101,12 @@ public:
 	 */
 	bool play(SampleFrame* dst, f_cnt_t frames, const Parameters& parameters);
 
+	//! @brief Gets the buffer associated with this player.
+	const SampleBuffer* buffer() const { return m_buffer.get(); }
+
+	//! @brief Creates another shared reference to the buffer.
+	std::shared_ptr<const SampleBuffer> shareSampleBuffer() { return m_buffer; }
+
 	//! @brief Gets the frame index.
 	f_cnt_t frameIndex() const { return m_frameIndex; }
 

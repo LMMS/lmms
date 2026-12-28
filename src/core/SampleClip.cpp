@@ -33,15 +33,14 @@
 #include "SampleClipView.h"
 #include "SampleTrack.h"
 #include "Song.h"
+#include "lmms_math.h"
 
 namespace lmms
 {
 
-SampleClip::SampleClip(Track* _track, Sample sample, bool isPlaying):
-	Clip(_track),
-	m_sample(std::move(sample)),
-	m_isPlaying(false),
-	m_startFrameOffset(0)
+SampleClip::SampleClip(Track* track)
+	: Clip(track)
+	, m_sampleBuffer(SampleBuffer::emptyBuffer())
 {
 	saveJournallingState( false );
 	setSampleFile( "" );
@@ -66,20 +65,19 @@ SampleClip::SampleClip(Track* _track, Sample sample, bool isPlaying):
 	//care about Clip position
 	connect( this, SIGNAL(positionChanged()), this, SLOT(updateTrackClips()));
 
-	updateTrackClips();
-}
+	connect(this, &SampleClip::lengthChanged, this, &SampleClip::updateTrackClips);
+	connect(this, &SampleClip::wasReversed, this, &SampleClip::updateTrackClips);
 
-SampleClip::SampleClip(Track* track)
-	: SampleClip(track, Sample(), false)
-{
+	updateTrackClips();
 }
 
 SampleClip::SampleClip(const SampleClip& orig) :
 	Clip(orig),
-	m_sample(orig.m_sample),
+	m_sampleBuffer(orig.m_sampleBuffer),
 	m_sampleThumbnailCache(orig.m_sampleThumbnailCache),
+	m_startFrameOffset(orig.m_startFrameOffset),
 	m_isPlaying(orig.m_isPlaying),
-	m_startFrameOffset(orig.m_startFrameOffset)
+	m_isReversed(orig.m_isReversed)
 {
 	saveJournallingState( false );
 	setSampleFile( "" );
@@ -106,6 +104,9 @@ SampleClip::SampleClip(const SampleClip& orig) :
 			this, SLOT(playbackPositionChanged()), Qt::DirectConnection );
 	//care about Clip position
 	connect( this, SIGNAL(positionChanged()), this, SLOT(updateTrackClips()));
+
+	connect(this, &SampleClip::lengthChanged, this, &SampleClip::updateTrackClips);
+	connect(this, &SampleClip::wasReversed, this, &SampleClip::updateTrackClips);
 
 	updateTrackClips();
 }
@@ -134,18 +135,23 @@ void SampleClip::changeLength( const TimePos & _length )
 
 QString SampleClip::sampleFile() const
 {
-	return PathUtil::pathToQString(m_sample.buffer().path());
+	return PathUtil::pathToQString(m_sampleBuffer->path());
 }
 
 bool SampleClip::hasSampleFileLoaded(const QString & filename) const
 {
-	return m_sample.buffer().path() == PathUtil::stringToPath(filename);
+	return m_sampleBuffer->path() == PathUtil::stringToPath(filename);
 }
 
 void SampleClip::setSampleBuffer(SampleBuffer buffer)
 {
-	m_sample = Sample{std::make_shared<const SampleBuffer>(std::move(buffer))};
-	m_sampleThumbnailCache = std::make_shared<const SampleThumbnailCache>(m_sample.buffer());
+	{
+		const auto guard = Engine::audioEngine()->requestChangesGuard();
+		m_sampleBuffer = std::make_shared<SampleBuffer>(std::move(buffer));
+	}
+
+	m_sampleThumbnailCache = std::make_shared<SampleThumbnailCache>(*m_sampleBuffer);
+
 	updateLength();
 	emit sampleChanged();
 	Engine::getSong()->setModified();
@@ -186,11 +192,15 @@ void SampleClip::setSampleFile(const QString& sf)
 		// Keep the trim of a manually resized clip
 		if (getAutoResize()) { setStartTimeOffset(0); }
 
-		m_sample = Sample{std::move(buffer)};
-		m_sampleThumbnailCache = std::move(thumbnailCache);
-		updateLength();
+		{
+			const auto guard = Engine::audioEngine()->requestChangesGuard();
+			m_sampleBuffer = std::move(buffer);
+		}
 
-		fileChanged(PathUtil::pathToQString(m_sample.buffer().path()));
+		m_sampleThumbnailCache = std::move(thumbnailCache);
+
+		updateLength();
+		fileChanged(PathUtil::pathToQString(m_sampleBuffer->path()));
 	}
 
 	emit sampleChanged();
@@ -228,25 +238,6 @@ void SampleClip::updateTrackClips()
 	}
 }
 
-
-
-
-bool SampleClip::isPlaying() const
-{
-	return m_isPlaying;
-}
-
-
-
-
-void SampleClip::setIsPlaying(bool isPlaying)
-{
-	m_isPlaying = isPlaying;
-}
-
-
-
-
 void SampleClip::updateLength()
 {
 	// If the clip has already been manually resized, don't automatically resize it.
@@ -281,27 +272,8 @@ void SampleClip::setStartTimeOffset(const TimePos& startTimeOffset)
 
 TimePos SampleClip::sampleLength() const
 {
-	return static_cast<int>(m_sample.buffer().frames() / Engine::framesPerTick(m_sample.buffer().sampleRate()));
+	return safeDivide(m_sampleBuffer->frames(), Engine::framesPerTick(m_sampleBuffer->sampleRate()));
 }
-
-
-
-
-void SampleClip::setSampleStartFrame(f_cnt_t startFrame)
-{
-	m_sample.setStartFrame(startFrame);
-}
-
-
-
-
-void SampleClip::setSamplePlayLength(f_cnt_t length)
-{
-	m_sample.setEndFrame(length);
-}
-
-
-
 
 void SampleClip::saveSettings( QDomDocument & _doc, QDomElement & _this )
 {
@@ -321,15 +293,15 @@ void SampleClip::saveSettings( QDomDocument & _doc, QDomElement & _this )
 	if( sampleFile() == "" )
 	{
 		QString s;
-		_this.setAttribute("data", m_sample.toBase64());
+		_this.setAttribute("data", m_sampleBuffer->toBase64());
 	}
 
-	_this.setAttribute("sample_rate", m_sample.buffer().sampleRate());
+	_this.setAttribute("sample_rate", m_sampleBuffer->sampleRate());
 	if (const auto& c = color())
 	{
 		_this.setAttribute("color", c->name());
 	}
-	if (m_sample.reversed())
+	if (m_isReversed)
 	{
 		_this.setAttribute("reversed", "true");
 	}
@@ -400,8 +372,7 @@ void SampleClip::loadSettings( const QDomElement & _this )
 
 	if(_this.hasAttribute("reversed"))
 	{
-		m_sample.setReversed(true);
-		emit wasReversed(); // tell SampleClipView to update the view
+		setIsReversed(true);
 	}
 
 	if (_this.hasAttribute("name"))
@@ -433,7 +404,13 @@ void SampleClip::setName(const QString& name)
 	m_nameSet = true;
 }
 
+void SampleClip::setIsReversed(bool isReversed)
+{
+	if (m_isReversed == isReversed) { return; }
 
+	m_isReversed = isReversed;
+	emit wasReversed();
+}
 
 void SampleClip::fileChanged(const QString& fileName)
 {
