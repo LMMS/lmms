@@ -55,14 +55,14 @@ void AudioFileProcessorWaveView::updateSampleRange()
 	}
 }
 
-void AudioFileProcessorWaveView::setTo(int to)
+void AudioFileProcessorWaveView::setTo(f_cnt_t to)
 {
-	m_to = std::min(to, static_cast<int>(m_model->sampleBuffer()->frames()));
+	m_to = std::min(to, m_model->sampleBuffer()->frames());
 }
 
-void AudioFileProcessorWaveView::setFrom(int from)
+void AudioFileProcessorWaveView::setFrom(f_cnt_t from)
 {
-	m_from = std::max(from, 0);
+	m_from = std::max(from, f_cnt_t{0});
 }
 
 int AudioFileProcessorWaveView::range() const
@@ -416,7 +416,7 @@ void AudioFileProcessorWaveView::slideSamplePointByPx(Point point, int px)
 	);
 }
 
-void AudioFileProcessorWaveView::slideSamplePointByFrames(Point point, long frameOffset, bool slideTo)
+void AudioFileProcessorWaveView::slideSamplePointByFrames(Point point, f_off_t frameOffset, bool slideTo)
 {
 	knob * a_knob = m_startKnob;
 	switch(point)
@@ -451,7 +451,7 @@ void AudioFileProcessorWaveView::slideSamplePointByFrames(Point point, long fram
 
 
 
-void AudioFileProcessorWaveView::slideSampleByFrames(long frameOffset)
+void AudioFileProcessorWaveView::slideSampleByFrames(f_off_t frameOffset)
 {
 	if (m_model->sampleBuffer()->frames() <= 1)
 	{
@@ -479,7 +479,7 @@ void AudioFileProcessorWaveView::reverse()
 {
 	slideSampleByFrames(m_model->sampleBuffer()->frames() - m_model->endFrame() - m_model->startFrame());
 
-	const int fromTmp = m_from;
+	const f_cnt_t fromTmp = m_from;
 
 	setFrom(m_model->sampleBuffer()->frames() - m_to);
 	setTo(m_model->sampleBuffer()->frames() - fromTmp);

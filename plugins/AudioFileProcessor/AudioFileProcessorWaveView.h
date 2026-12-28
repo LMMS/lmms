@@ -148,14 +148,14 @@ public:
 
 	void updateSampleRange();
 private:
-	void setTo(int to);
-	void setFrom(int from);
+	void setTo(f_cnt_t to);
+	void setFrom(f_cnt_t from);
 	int range() const;
 	void zoom(const bool out = false);
 	void slide(int px);
 	void slideSamplePointByPx(Point point, int px);
-	void slideSamplePointByFrames(Point point, long frameOffset, bool slideTo = false);
-	void slideSampleByFrames(long frameOffset);
+	void slideSamplePointByFrames(Point point, f_off_t frameOffset, bool slideTo = false);
+	void slideSampleByFrames(f_off_t frameOffset);
 
 	void slideSamplePointToFrames(Point point, f_cnt_t frames)
 	{
