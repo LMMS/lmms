@@ -467,7 +467,7 @@ f_cnt_t AudioFileProcessor::endFrame() const
 
 f_cnt_t AudioFileProcessor::loopFrame() const
 {
-	return static_cast<f_cnt_t>(m_loopModel.value() * m_sampleBuffer->frames());
+	return static_cast<f_cnt_t>(m_loopPointModel.value() * m_sampleBuffer->frames());
 }
 
 extern "C"

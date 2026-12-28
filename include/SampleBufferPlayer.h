@@ -49,7 +49,7 @@ public:
 	{
 		Off,	 //!< Disable looping.
 		On,		 //!< Enable looping.
-		PingPong //!< Loop back and fourth.
+		PingPong //!< Loop back and forth.
 	};
 
 	//! @brief Specifies the playback configuration for the voice.

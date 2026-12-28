@@ -296,7 +296,7 @@ void TripleOscillator::loadSettings( const QDomElement & _this )
 			if (QFileInfo(PathUtil::toAbsolute(userWaveFile)).exists())
 			{
 				const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(userWaveFile));
-				if (auto buffer = SampleCache::instance().fetchBuffer(PathUtil::stringToPath(userWaveFile)))
+				if (auto buffer = SampleCache::instance().fetchBuffer(path))
 				{
 					m_osc[i]->m_sampleBuffer = std::make_shared<const SampleBuffer>(std::move(*buffer));
 					m_osc[i]->m_userAntiAliasWaveTable = Oscillator::generateAntiAliasUserWaveTable(m_osc[i]->m_sampleBuffer.get());
