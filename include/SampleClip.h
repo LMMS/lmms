@@ -82,8 +82,8 @@ public:
 
 	void setStartFrame(f_cnt_t frame) { m_startFrame = frame; }
 	void setEndFrame(f_cnt_t frame) { m_endFrame = frame; }
-	void setIsPlaying(bool isPlaying) { m_isPlaying = isPlaying; }
-	void setIsReversed(bool isReversed);
+	void setPlaying(bool isPlaying) { m_isPlaying = isPlaying; }
+	void setReversed(bool isReversed);
 
 	void setSampleBuffer(SampleBuffer buffer);
 

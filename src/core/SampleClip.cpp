@@ -372,7 +372,7 @@ void SampleClip::loadSettings( const QDomElement & _this )
 
 	if(_this.hasAttribute("reversed"))
 	{
-		setIsReversed(true);
+		setReversed(true);
 	}
 
 	if (_this.hasAttribute("name"))
@@ -404,7 +404,7 @@ void SampleClip::setName(const QString& name)
 	m_nameSet = true;
 }
 
-void SampleClip::setIsReversed(bool isReversed)
+void SampleClip::setReversed(bool isReversed)
 {
 	if (m_isReversed == isReversed) { return; }
 

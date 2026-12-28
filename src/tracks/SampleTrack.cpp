@@ -97,7 +97,7 @@ bool SampleTrack::play( const TimePos & _start, const f_cnt_t _frames,
 			pattern_track = PatternTrack::findPatternTrack(_clip_num);
 			sClip->setStartFrame(sampleStart);
 			sClip->setEndFrame(sClip->sampleBuffer()->frames());
-			sClip->setIsPlaying(true);
+			sClip->setPlaying(true);
 			setPlaying(true);
 		}
 	}
@@ -126,14 +126,14 @@ bool SampleTrack::play( const TimePos & _start, const f_cnt_t _frames,
 						sClip->setStartFrame(sampleStart);
 						sClip->setEndFrame(samplePlayLength);
 						clips.push_back( sClip );
-						sClip->setIsPlaying( true );
+						sClip->setPlaying( true );
 						nowPlaying = true;
 					}
 				}
 			}
 			else
 			{
-				sClip->setIsPlaying( false );
+				sClip->setPlaying( false );
 			}
 			nowPlaying = nowPlaying || sClip->isPlaying();
 		}
@@ -242,7 +242,7 @@ void SampleTrack::setPlayingClips( bool isPlaying )
 	{
 		Clip * clip = getClip( i );
 		auto sClip = dynamic_cast<SampleClip*>(clip);
-		sClip->setIsPlaying( isPlaying );
+		sClip->setPlaying( isPlaying );
 	}
 }
 
