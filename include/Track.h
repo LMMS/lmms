@@ -141,8 +141,6 @@ public:
 	void saveSettings( QDomDocument & doc, QDomElement & element ) override;
 	void loadSettings( const QDomElement & element ) override;
 
-	// -- for usage by Clip only ---------------
-	
 	//! @brief Add another Clip into this track
 	//! @param clip The Clip to attach to this track.
 	Clip* addClip(Clip* clip);
@@ -150,7 +148,6 @@ public:
 	//! @brief Remove a given Clip from this track
 	//! @param clip The Clip to remove from this track.
 	void removeClip(Clip* clip);
-	// -------------------------------------------------------
 
 	//! @brief Remove all Clips from this track
 	void deleteClips();
