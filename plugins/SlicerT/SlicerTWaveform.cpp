@@ -114,17 +114,12 @@ void SlicerTWaveform::resizeEvent(QResizeEvent* event)
 void SlicerTWaveform::drawSeekerWaveform()
 {
 	m_seekerWaveform.fill(s_emptyColor);
-	if (m_slicerTParent->m_originalSample.buffer().frames() <= 1) { return; }
+	if (m_slicerTParent->m_sampleBuffer->frames() <= 1) { return; }
 	QPainter brush(&m_seekerWaveform);
 	brush.setPen(s_waveformColor);
 
-	const auto& sample = m_slicerTParent->m_originalSample;
 	const auto param = SampleThumbnailRenderer::VisualizationParameters{
 		.cache = m_slicerTParent->m_sampleThumbnailCache.get(),
-		.sampleStart = safeDivide(sample.startFrame(), sample.buffer().frames()),
-		.sampleEnd = safeDivide(sample.endFrame(), sample.buffer().frames()),
-		.amplification = sample.amplification(),
-		.reversed = sample.reversed()
 	};
 
 	SampleThumbnailRenderer::visualize(brush, param);
@@ -138,7 +133,7 @@ void SlicerTWaveform::drawSeekerWaveform()
 void SlicerTWaveform::drawSeeker()
 {
 	m_seeker.fill(s_waveformSeekerBgColor);
-	if (m_slicerTParent->m_originalSample.buffer().frames() <= 1) { return; }
+	if (m_slicerTParent->m_sampleBuffer->frames() <= 1) { return; }
 	QPainter brush(&m_seeker);
 	brush.drawPixmap(0, 0, m_seekerWaveform);
 
@@ -173,23 +168,21 @@ void SlicerTWaveform::drawSeeker()
 void SlicerTWaveform::drawEditorWaveform()
 {
 	m_editorWaveform.fill(s_emptyColor);
-	if (m_slicerTParent->m_originalSample.buffer().frames() <= 1) { return; }
+	if (m_slicerTParent->m_sampleBuffer->frames() <= 1) { return; }
 
 	QPainter brush(&m_editorWaveform);
-	size_t startFrame = m_seekerStart * m_slicerTParent->m_originalSample.buffer().frames();
-	size_t endFrame = m_seekerEnd * m_slicerTParent->m_originalSample.buffer().frames();
+	size_t startFrame = m_seekerStart * m_slicerTParent->m_sampleBuffer->frames();
+	size_t endFrame = m_seekerEnd * m_slicerTParent->m_sampleBuffer->frames();
 
 	brush.setPen(s_waveformColor);
 	long zoomOffset = (m_editorHeight - m_zoomLevel * m_editorHeight) / 2;
 
-	const auto& sample = m_slicerTParent->m_originalSample;
+	const auto& sampleBuffer = m_slicerTParent->m_sampleBuffer;
 	const auto param = SampleThumbnailRenderer::VisualizationParameters{
 		.cache = m_slicerTParent->m_sampleThumbnailCache.get(),
 		.rect = QRect(0, zoomOffset, m_editorWidth, static_cast<long>(m_zoomLevel * m_editorHeight)),
-		.sampleStart = safeDivide(startFrame, sample.buffer().frames()),
-		.sampleEnd = safeDivide(endFrame, sample.buffer().frames()),
-		.amplification = sample.amplification(),
-		.reversed = sample.reversed(),
+		.sampleStart = safeDivide(startFrame, sampleBuffer->frames()),
+		.sampleEnd = safeDivide(endFrame, sampleBuffer->frames()),
 	};
 
 	SampleThumbnailRenderer::visualize(brush, param);
@@ -206,7 +199,7 @@ void SlicerTWaveform::drawEditor()
 	QPainter brush(&m_sliceEditor);
 
 	// No sample loaded
-	if (m_slicerTParent->m_originalSample.buffer().frames() <= 1)
+	if (m_slicerTParent->m_sampleBuffer->frames() <= 1)
 	{
 		brush.setPen(s_playHighlightColor);
 		brush.setFont(QFont(brush.font().family(), 9.0f, -1, false));
@@ -367,7 +360,7 @@ void SlicerTWaveform::mousePressEvent(QMouseEvent* me)
 		drawEditorWaveform();
 		break;
 	case Qt::MouseButton::LeftButton:
-		if (m_slicerTParent->m_originalSample.buffer().frames() <= 1) { static_cast<SlicerTView*>(parent())->openFiles(); }
+		if (m_slicerTParent->m_sampleBuffer->frames() <= 1) { static_cast<SlicerTView*>(parent())->openFiles(); }
 		// update seeker middle for correct movement
 		m_seekerMiddle = static_cast<float>(pos.x() - s_seekerHorMargin) / m_seekerWidth;
 		break;

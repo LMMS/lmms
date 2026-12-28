@@ -84,7 +84,8 @@ public:
 	};
 
 	//! @brief Creates a voice from the given @a buffer.
-	SampleBufferPlayer(std::shared_ptr<const SampleBuffer> buffer, AudioResampler::Mode interpolationMode);
+	SampleBufferPlayer(
+		std::shared_ptr<const SampleBuffer> buffer, AudioResampler::Mode interpolationMode, f_cnt_t frameIndex = 0);
 
 	/**
 	 * @brief Renders audio from the buffer into the destination.

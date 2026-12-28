@@ -31,6 +31,7 @@
 #include "Engine.h"
 #include "InstrumentTrack.h"
 #include "PathUtil.h"
+#include "SampleBufferPlayer.h"
 #include "SampleCache.h"
 #include "SlicerTView.h"
 #include "Song.h"
@@ -63,7 +64,6 @@ SlicerT::SlicerT(InstrumentTrack* instrumentTrack)
 	, m_originalBPM(1, 1, 999, this, tr("Original bpm"))
 	, m_sliceSnap(this, tr("Slice snap"))
 	, m_enableSync(false, this, tr("BPM sync"))
-	, m_originalSample()
 	, m_parentTrack(instrumentTrack)
 {
 	m_sliceSnap.addItem("Off");
@@ -78,7 +78,7 @@ SlicerT::SlicerT(InstrumentTrack* instrumentTrack)
 
 void SlicerT::playNote(NotePlayHandle* handle, SampleFrame* workingBuffer)
 {
-	if (m_originalSample.buffer().frames() <= 1) { return; }
+	if (m_sampleBuffer->frames() <= 1) { return; }
 
 	int noteIndex = handle->key() - m_parentTrack->baseNote();
 	const f_cnt_t frames = handle->framesLeftForCurrentPeriod();
@@ -108,15 +108,22 @@ void SlicerT::playNote(NotePlayHandle* handle, SampleFrame* workingBuffer)
 		return;
 	}
 
-	const auto startFrame = static_cast<int>(sliceStart * m_originalSample.buffer().frames());
-	if (!handle->m_pluginData) { handle->m_pluginData = new Sample::PlaybackState(AudioResampler::Mode::Linear, startFrame); }
+	const auto startFrame = static_cast<int>(sliceStart * m_sampleBuffer->frames());
+	if (!handle->m_pluginData)
+	{
+		handle->m_pluginData = new SampleBufferPlayer(m_sampleBuffer, AudioResampler::Mode::Linear, startFrame);
+	}
 
-	auto playbackState = static_cast<Sample::PlaybackState*>(handle->m_pluginData);
-	const auto endFrame = sliceEnd * m_originalSample.buffer().frames();
-	const auto framesLeft = endFrame - playbackState->frameIndex();
+	auto player = static_cast<SampleBufferPlayer*>(handle->m_pluginData);
+	const auto endFrame = sliceEnd * m_sampleBuffer->frames();
+	const auto framesLeft = endFrame - player->frameIndex();
 
 	if (framesLeft > 0
-		&& m_originalSample.play(workingBuffer + offset, playbackState, frames, Sample::Loop::Off, speedRatio))
+		&& player->play(workingBuffer + offset, frames,
+			SampleBufferPlayer::Parameters{.startFrame = static_cast<f_cnt_t>(startFrame),
+				.endFrame = static_cast<f_cnt_t>(endFrame),
+				.loopMode = SampleBufferPlayer::Parameters::LoopMode::Off,
+				.ratio = speedRatio}))
 	{
 		// exponential fade out, applyRelease() not used since it extends the note length
 		int fadeOutFrames = m_fadeOutFrames.value() / 1000.0f * Engine::audioEngine()->outputSampleRate();
@@ -130,7 +137,7 @@ void SlicerT::playNote(NotePlayHandle* handle, SampleFrame* workingBuffer)
 			workingBuffer[i + offset][1] *= fadeValue;
 		}
 
-		const auto currentNote = static_cast<float>(playbackState->frameIndex()) / m_originalSample.buffer().frames();
+		const auto currentNote = static_cast<float>(player->frameIndex()) / m_sampleBuffer->frames();
 		emit isPlaying(currentNote, sliceStart, sliceEnd);
 	}
 	else { emit isPlaying(-1, 0, 0); }
@@ -138,7 +145,7 @@ void SlicerT::playNote(NotePlayHandle* handle, SampleFrame* workingBuffer)
 
 void SlicerT::deleteNotePluginData(NotePlayHandle* handle)
 {
-	delete static_cast<Sample::PlaybackState*>(handle->m_pluginData);
+	delete static_cast<SampleBufferPlayer*>(handle->m_pluginData);
 	emit isPlaying(-1, 0, 0);
 }
 
@@ -147,24 +154,23 @@ void SlicerT::deleteNotePluginData(NotePlayHandle* handle)
 // http://www.iro.umontreal.ca/~pift6080/H09/documents/papers/bello_onset_tutorial.pdf
 void SlicerT::findSlices()
 {
-	if (m_originalSample.buffer().frames() <= 1) { return; }
+	if (m_sampleBuffer->frames() <= 1) { return; }
 	m_slicePoints = {};
 
 	const int windowSize = 512;
 	const float minBeatLength = 0.05f; // in seconds, ~ 1/4 length at 220 bpm
 
-	int sampleRate = m_originalSample.buffer().sampleRate();
+	int sampleRate = m_sampleBuffer->sampleRate();
 	int minDist = sampleRate * minBeatLength;
 
 	float maxMag = -1;
 
-	const auto& buffer = m_originalSample.buffer();
-	std::vector<float> singleChannel(buffer.frames(), 0);
+	std::vector<float> singleChannel(m_sampleBuffer->frames(), 0);
 
 	for (auto i = f_cnt_t{0}; i < singleChannel.size(); i++)
 	{
-		const auto frame = buffer.frame(i);
-		singleChannel[i] = std::accumulate(frame.begin(), frame.end(), 0.f) / buffer.channels();
+		const auto frame = m_sampleBuffer->frame(i);
+		singleChannel[i] = std::accumulate(frame.begin(), frame.end(), 0.f) / m_sampleBuffer->channels();
 		maxMag = std::max(maxMag, singleChannel[i]);
 	}
 
@@ -222,7 +228,7 @@ void SlicerT::findSlices()
 		spectralFlux = 1E-10f; // again for no divison by zero
 	}
 
-	m_slicePoints.push_back(m_originalSample.buffer().frames());
+	m_slicePoints.push_back(m_sampleBuffer->frames());
 
 	for (float& sliceValue : m_slicePoints)
 	{
@@ -232,7 +238,7 @@ void SlicerT::findSlices()
 	}
 
 	float beatsPerMin = m_originalBPM.value() / 60.0f;
-	float samplesPerBeat = m_originalSample.buffer().sampleRate() / beatsPerMin * 4.0f;
+	float samplesPerBeat = m_sampleBuffer->sampleRate() / beatsPerMin * 4.0f;
 	int noteSnap = m_sliceSnap.value();
 	int sliceLock = samplesPerBeat / std::exp2(noteSnap + 1);
 	if (noteSnap == 0) { sliceLock = 1; }
@@ -246,7 +252,7 @@ void SlicerT::findSlices()
 
 	for (float& sliceIndex : m_slicePoints)
 	{
-		sliceIndex /= m_originalSample.buffer().frames();
+		sliceIndex /= m_sampleBuffer->frames();
 	}
 
 	m_slicePoints[0] = 0;
@@ -259,10 +265,10 @@ void SlicerT::findSlices()
 // and lies in the 100 - 200 bpm range
 void SlicerT::findBPM()
 {
-	if (m_originalSample.buffer().frames() <= 1) { return; }
+	if (m_sampleBuffer->frames() <= 1) { return; }
 
-	float sampleRate = m_originalSample.buffer().sampleRate();
-	float totalFrames = m_originalSample.buffer().frames();
+	float sampleRate = m_sampleBuffer->sampleRate();
+	float totalFrames = m_sampleBuffer->frames();
 	float sampleLength = totalFrames / sampleRate;
 
 	float bpmEstimate = 240.0f / sampleLength;
@@ -286,7 +292,7 @@ std::vector<Note> SlicerT::getMidi()
 	std::vector<Note> outputNotes;
 
 	float speedRatio = static_cast<float>(m_originalBPM.value()) / Engine::getSong()->getTempo();
-	float outFrames = m_originalSample.buffer().frames() * speedRatio;
+	float outFrames = m_sampleBuffer->frames() * speedRatio;
 
 	float framesPerTick = Engine::framesPerTick();
 	float totalTicks = outFrames / framesPerTick;
@@ -321,7 +327,11 @@ void SlicerT::updateFile(QString file)
 	auto thumbnailCache = SampleCache::instance().fetchThumbnailCache(path);
 	if (!thumbnailCache) { return; }
 
-	m_originalSample = Sample{std::move(buffer)};
+	{
+		const auto guard = Engine::audioEngine()->requestChangesGuard();
+		m_sampleBuffer = std::move(buffer);
+	}
+
 	m_sampleThumbnailCache = std::move(thumbnailCache);
 
 	findBPM();
@@ -343,11 +353,11 @@ void SlicerT::updateSlices()
 void SlicerT::saveSettings(QDomDocument& document, QDomElement& element)
 {
 	element.setAttribute("version", "1");
-	element.setAttribute("src", PathUtil::pathToQString(m_originalSample.buffer().path()));
+	element.setAttribute("src", PathUtil::pathToQString(m_sampleBuffer->path()));
 
-	if (m_originalSample.buffer().path().empty())
+	if (m_sampleBuffer->path().empty())
 	{
-		element.setAttribute("sampledata", m_originalSample.toBase64());
+		element.setAttribute("sampledata", m_sampleBuffer->toBase64());
 	}
 
 	element.setAttribute("totalSlices", static_cast<int>(m_slicePoints.size()));
@@ -375,7 +385,11 @@ void SlicerT::loadSettings(const QDomElement& element)
 
 			if (buffer && sampleThumbnailCache)
 			{
-				m_originalSample = Sample{std::move(buffer)};
+				{
+					const auto guard = Engine::audioEngine()->requestChangesGuard();
+					m_sampleBuffer = std::move(buffer);
+				}
+
 				m_sampleThumbnailCache = std::move(sampleThumbnailCache);
 			}
 			else
@@ -393,8 +407,12 @@ void SlicerT::loadSettings(const QDomElement& element)
 	{
 		if (auto buffer = SampleBuffer::fromBase64(sampleData))
 		{
-			m_originalSample = Sample{std::make_shared<const SampleBuffer>(std::move(*buffer))};
-			m_sampleThumbnailCache = std::make_shared<const SampleThumbnailCache>(m_originalSample.buffer());
+			{
+				const auto guard = Engine::audioEngine()->requestChangesGuard();
+				m_sampleBuffer = std::make_shared<SampleBuffer>(std::move(*buffer));
+			}
+
+			m_sampleThumbnailCache = std::make_shared<SampleThumbnailCache>(*m_sampleBuffer);
 		}
 		else
 		{

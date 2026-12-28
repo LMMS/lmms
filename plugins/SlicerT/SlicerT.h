@@ -30,7 +30,7 @@
 #include "Instrument.h"
 #include "Note.h"
 #include "PathUtil.h"
-#include "Sample.h"
+#include "SampleBuffer.h"
 #include "SlicerTView.h"
 
 namespace lmms {
@@ -61,7 +61,7 @@ public:
 	void findSlices();
 	void findBPM();
 
-	QString getSampleName() { return PathUtil::pathToQString(m_originalSample.buffer().path()); }
+	QString getSampleName() { return PathUtil::pathToQString(m_sampleBuffer->path()); }
 
 	QString nodeName() const override;
 	gui::PluginView* instantiateView(QWidget* parent) override;
@@ -75,7 +75,7 @@ private:
 	ComboBoxModel m_sliceSnap;
 	BoolModel m_enableSync;
 
-	Sample m_originalSample;
+	std::shared_ptr<const SampleBuffer> m_sampleBuffer = SampleBuffer::emptyBuffer();
 	std::shared_ptr<const SampleThumbnailCache> m_sampleThumbnailCache;
 
 	std::vector<float> m_slicePoints;

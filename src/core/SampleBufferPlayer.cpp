@@ -28,10 +28,11 @@
 
 namespace lmms {
 
-SampleBufferPlayer::SampleBufferPlayer(std::shared_ptr<const SampleBuffer> buffer, AudioResampler::Mode interpolationMode)
+SampleBufferPlayer::SampleBufferPlayer(std::shared_ptr<const SampleBuffer> buffer, AudioResampler::Mode interpolationMode, f_cnt_t frameIndex)
 	: m_buffer{std::move(buffer)}
 	, m_stagingBuffer(DEFAULT_BUFFER_SIZE)
 	, m_resampler(interpolationMode, DEFAULT_CHANNELS)
+	, m_frameIndex(frameIndex)
 {
 }
 
