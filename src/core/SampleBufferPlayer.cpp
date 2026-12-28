@@ -83,8 +83,8 @@ f_cnt_t SampleBufferPlayer::render(SampleFrame* dst, f_cnt_t frames, const Param
 	// Assume that the loop markers are in [startFrame, endFrame]
 	if (parameters.loopMode != LoopMode::Off)
 	{
-		assert(parameters.loopStartFrame >= parameters.startFrame && parameters.loopEndFrame <= parameters.endFrame);
-		assert(parameters.loopStartFrame >= parameters.startFrame && parameters.loopEndFrame <= parameters.endFrame);
+		assert(parameters.loopStartFrame >= parameters.startFrame && parameters.loopStartFrame <= parameters.endFrame);
+		assert(parameters.loopEndFrame >= parameters.startFrame && parameters.loopEndFrame <= parameters.endFrame);
 	}
 
 	// If no frames are between [loopStartFrame, loopEndFrame), then looping is disabled
