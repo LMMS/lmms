@@ -2,6 +2,10 @@
   - CC (by-sa)
   - https://lmms.io/lsp/index.php?action=show&file=819
 
+* cryref - siltwash.mmpz
+  - Creative Commons CC0 1.0 Universal
+  - https://github.com/LMMS/lmms/pull/[tbd]
+
 * EsoXLB-CPU.mmpz
   - Artistic 2.0
   - https://lmms.io/lsp/index.php?action=show&file=723
