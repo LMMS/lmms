@@ -46,7 +46,7 @@ namespace lmms {
  * count and sample rate are to be provided separately.
  *
  * This class should not be used directly when there is a need to play the buffer back.
- * For this purpose, see @ref SampleBufferVoice, which uses this class internally but adds additional playback
+ * For this purpose, see @ref SampleBufferPlayer, which uses this class internally but adds additional playback
  * functionality.
  */
 class LMMS_EXPORT SampleBuffer
