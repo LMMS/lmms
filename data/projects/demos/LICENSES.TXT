@@ -4,7 +4,7 @@
 
 * cryref - siltwash.mmpz
   - Creative Commons CC0 1.0 Universal
-  - https://github.com/LMMS/lmms/pull/[tbd]
+  - https://github.com/LMMS/lmms/pull/8768
 
 * EsoXLB-CPU.mmpz
   - Artistic 2.0
