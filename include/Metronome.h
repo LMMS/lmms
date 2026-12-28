@@ -26,7 +26,6 @@
 #define LMMS_METRONOME_H
 
 #include <memory>
-#include <mutex>
 
 #include "LmmsTypes.h"
 #include "lmms_export.h"
@@ -38,7 +37,7 @@ class SampleBuffer;
 class LMMS_EXPORT Metronome
 {
 public:
-	static void init();
+	Metronome();
 
 	bool active() const { return m_active; }
 	void setActive(bool active) { m_active = active; }
@@ -48,7 +47,6 @@ public:
 private:
 	inline static std::shared_ptr<const SampleBuffer> s_strong;
 	inline static std::shared_ptr<const SampleBuffer> s_weak;
-	inline static std::once_flag s_initFlag;
 	bool m_active = false;
 };
 } // namespace lmms
