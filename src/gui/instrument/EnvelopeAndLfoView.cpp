@@ -37,6 +37,7 @@
 #include "Knob.h"
 #include "LedCheckBox.h"
 #include "DataFile.h"
+#include "PathUtil.h"
 #include "PixmapButton.h"
 #include "SampleCache.h"
 #include "StringPairDrag.h"

@@ -26,6 +26,7 @@
 
 #include "AudioEngine.h"
 #include "Engine.h"
+#include "PathUtil.h"
 #include "SamplePlayHandle.h"
 
 namespace lmms {
@@ -52,8 +53,12 @@ void Metronome::init()
 	// We have to lazily initialize the buffers because QString cannot be used before the QApplication is created
 	// The metronome sounds should always load successfully, otherwise somthing is wrong with the installation
 	// We opt to throw an exception instead of handling the error in this case
-	s_strong = std::make_shared<SampleBuffer>(SampleBuffer::fromFile("misc/metronome02.ogg").value());
-	s_weak = std::make_shared<SampleBuffer>(SampleBuffer::fromFile("misc/metronome01.ogg").value());
+
+	const auto strongBeatPath = PathUtil::stringToPath(PathUtil::toAbsolute(QString{"misc/metronome02.ogg"}));
+	s_strong = std::make_shared<SampleBuffer>(SampleBuffer::fromFile(strongBeatPath).value());
+
+	const auto weakBeatPath = PathUtil::stringToPath(PathUtil::toAbsolute(QString{"misc/metronome01.ogg"}));
+	s_weak = std::make_shared<SampleBuffer>(SampleBuffer::fromFile(weakBeatPath).value());
 }
 
 } // namespace lmms

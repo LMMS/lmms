@@ -57,13 +57,11 @@ auto SampleBuffer::emptyBuffer() -> std::shared_ptr<const SampleBuffer>
 	return s_buffer;
 }
 
-auto SampleBuffer::fromFile(const QString& path) -> std::optional<SampleBuffer>
+auto SampleBuffer::fromFile(const std::filesystem::path& path) -> std::optional<SampleBuffer>
 {
-	const auto absolutePath = PathUtil::stringToPath(PathUtil::toAbsolute(path));
-
-	if (auto decoder = AudioFileDecoder::open(absolutePath))
+	if (auto decoder = AudioFileDecoder::open(path))
 	{
-		auto buffer = SampleBuffer{decoder->frames(), decoder->channels(), decoder->sampleRate(), absolutePath};
+		auto buffer = SampleBuffer{decoder->frames(), decoder->channels(), decoder->sampleRate(), path};
 		decoder->read(buffer.view());
 		return buffer;
 	}

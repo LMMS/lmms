@@ -120,7 +120,7 @@ public:
 	 * @param path
 	 * @returns The buffer on success, and nullptr on failure
 	 */
-	static auto fromFile(const QString& path) -> std::optional<SampleBuffer>;
+	static auto fromFile(const std::filesystem::path& path) -> std::optional<SampleBuffer>;
 
 	/**
 	 * @brief Creates a buffer from a Base64 string containing encoded floating-point audio date.

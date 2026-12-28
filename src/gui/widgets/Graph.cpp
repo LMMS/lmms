@@ -29,6 +29,7 @@
 #include "Graph.h"
 #include "DeprecationHelper.h"
 #include "FileDialog.h"
+#include "PathUtil.h"
 #include "SampleCache.h"
 #include "StringPairDrag.h"
 #include "Oscillator.h"
