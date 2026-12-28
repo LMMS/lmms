@@ -247,7 +247,7 @@ void EnvelopeAndLfoView::dropEvent( QDropEvent * _de )
 		const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(value));
 		if (auto buffer = SampleCache::instance().fetchBuffer(path))
 		{
-			m_params->m_userWave = std::make_shared<const SampleBuffer>(std::move(*buffer));
+			m_params->m_userWave = std::move(buffer);
 			m_userLfoBtn->model()->setValue(true);
 			m_params->m_lfoWaveModel.setValue(static_cast<int>(EnvelopeAndLfoParameters::LfoShape::UserDefinedWave));
 			update();
@@ -270,7 +270,7 @@ void EnvelopeAndLfoView::dropEvent( QDropEvent * _de )
 		const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(file));
 		if (auto buffer = SampleCache::instance().fetchBuffer(path))
 		{
-			m_params->m_userWave = std::make_shared<const SampleBuffer>(std::move(*buffer));
+			m_params->m_userWave = std::move(buffer);
 			m_userLfoBtn->model()->setValue(true);
 			m_params->m_lfoWaveModel.setValue(static_cast<int>(EnvelopeAndLfoParameters::LfoShape::UserDefinedWave));
 			update();

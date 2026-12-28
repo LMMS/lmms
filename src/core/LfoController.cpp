@@ -247,7 +247,7 @@ void LfoController::loadSettings( const QDomElement & _this )
 			const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(userWaveFile));
 			if (auto buffer = SampleCache::instance().fetchBuffer(path))
 			{
-				m_userDefSampleBuffer = std::make_shared<const SampleBuffer>(std::move(*buffer));
+				m_userDefSampleBuffer = std::move(buffer);
 			}
 			else
 			{

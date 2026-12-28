@@ -392,7 +392,7 @@ void EnvelopeAndLfoParameters::loadSettings( const QDomElement & _this )
 			const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(userWaveFile));
 			if (auto buffer = SampleCache::instance().fetchBuffer(path))
 			{
-				m_userWave = std::make_shared<const SampleBuffer>(std::move(*buffer));
+				m_userWave = std::move(buffer);
 			}
 			else
 			{
