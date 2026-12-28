@@ -353,7 +353,7 @@ void EnvelopeAndLfoParameters::saveSettings( QDomDocument & _doc,
 	m_lfoAmountModel.saveSettings( _doc, _parent, "lamt" );
 	m_x100Model.saveSettings( _doc, _parent, "x100" );
 	m_controlEnvAmountModel.saveSettings( _doc, _parent, "ctlenvamt" );
-	_parent.setAttribute("userwavefile", PathUtil::pathToQString(m_userWave->path()));
+	_parent.setAttribute("userwavefile", PathUtil::toShortestRelative(PathUtil::pathToQString(m_userWave->path())));
 }
 
 
@@ -389,7 +389,8 @@ void EnvelopeAndLfoParameters::loadSettings( const QDomElement & _this )
 	{
 		if (QFileInfo(PathUtil::toAbsolute(userWaveFile)).exists())
 		{
-			if (auto buffer = SampleCache::instance().fetchBuffer(PathUtil::stringToPath(userWaveFile)))
+			const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(userWaveFile));
+			if (auto buffer = SampleCache::instance().fetchBuffer(path))
 			{
 				m_userWave = std::make_shared<const SampleBuffer>(std::move(*buffer));
 			}

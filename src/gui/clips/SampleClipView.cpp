@@ -122,11 +122,9 @@ void SampleClipView::updateSample()
 
 	// set tooltip to filename so that user can see what sample this
 	// sample-clip contains
-	setToolTip(
-		!m_clip->sampleBuffer()->path().empty()
-			? PathUtil::pathToQString(m_clip->sampleBuffer()->path())
-			: tr("Double-click to open sample")
-	);
+	setToolTip(!m_clip->sampleBuffer()->path().empty()
+			? PathUtil::toShortestRelative(PathUtil::pathToQString(m_clip->sampleBuffer()->path()))
+			: tr("Double-click to open sample"));
 }
 
 

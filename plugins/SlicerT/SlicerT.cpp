@@ -317,7 +317,7 @@ std::vector<Note> SlicerT::getMidi()
 
 void SlicerT::updateFile(QString file)
 {
-	const auto path = PathUtil::stringToPath(file);
+	const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(file));
 
 	// TODO: Return an error value back to the caller (via std::expected or our own polyfill)
 	auto buffer = SampleCache::instance().fetchBuffer(path);
@@ -353,7 +353,7 @@ void SlicerT::updateSlices()
 void SlicerT::saveSettings(QDomDocument& document, QDomElement& element)
 {
 	element.setAttribute("version", "1");
-	element.setAttribute("src", PathUtil::pathToQString(m_sampleBuffer->path()));
+	element.setAttribute("src", PathUtil::toShortestRelative(PathUtil::pathToQString(m_sampleBuffer->path())));
 
 	if (m_sampleBuffer->path().empty())
 	{
@@ -376,7 +376,7 @@ void SlicerT::loadSettings(const QDomElement& element)
 {
 	if (auto srcFile = element.attribute("src"); !srcFile.isEmpty())
 	{
-		const auto path = PathUtil::stringToPath(srcFile);
+		const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(srcFile));
 
 		if (std::filesystem::exists(path))
 		{

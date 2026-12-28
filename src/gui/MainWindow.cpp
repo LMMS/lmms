@@ -1468,7 +1468,8 @@ void MainWindow::onExportProjectMidi()
 		QString export_filename = efd.selectedFiles()[0];
 		if (!export_filename.endsWith(suffix)) export_filename += suffix;
 
-		Engine::getSong()->exportProjectMidi(PathUtil::stringToPath(export_filename));
+		const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(export_filename));
+		Engine::getSong()->exportProjectMidi(path);
 	}
 }
 

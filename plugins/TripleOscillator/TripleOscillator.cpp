@@ -141,7 +141,8 @@ void OscillatorObject::oscUserDefWaveDblClick()
 	auto af = gui::FileDialog::openWaveformFile();
 	if (af.isEmpty()) { return; }
 
-	if (auto buffer = SampleCache::instance().fetchBuffer(PathUtil::stringToPath(af)))
+	const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(af));
+	if (auto buffer = SampleCache::instance().fetchBuffer(path))
 	{
 		m_sampleBuffer = std::move(buffer);
 		m_userAntiAliasWaveTable = Oscillator::generateAntiAliasUserWaveTable(m_sampleBuffer.get());
@@ -260,7 +261,9 @@ void TripleOscillator::saveSettings( QDomDocument & _doc, QDomElement & _this )
 					"modalgo" + QString::number( i+1 ) );
 		m_osc[i]->m_useWaveTableModel.saveSettings( _doc, _this,
 					"useWaveTable" + QString::number (i+1 ) );
-		_this.setAttribute("userwavefile" + is, PathUtil::pathToQString(m_osc[i]->m_sampleBuffer->path()));
+
+		_this.setAttribute("userwavefile" + is,
+			PathUtil::toShortestRelative(PathUtil::pathToQString(m_osc[i]->m_sampleBuffer->path())));
 	}
 }
 
@@ -292,6 +295,7 @@ void TripleOscillator::loadSettings( const QDomElement & _this )
 		{
 			if (QFileInfo(PathUtil::toAbsolute(userWaveFile)).exists())
 			{
+				const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(userWaveFile));
 				if (auto buffer = SampleCache::instance().fetchBuffer(PathUtil::stringToPath(userWaveFile)))
 				{
 					m_osc[i]->m_sampleBuffer = std::make_shared<const SampleBuffer>(std::move(*buffer));

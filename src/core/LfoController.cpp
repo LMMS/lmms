@@ -224,7 +224,7 @@ void LfoController::saveSettings( QDomDocument & _doc, QDomElement & _this )
 	m_phaseModel.saveSettings( _doc, _this, "phase" );
 	m_waveModel.saveSettings( _doc, _this, "wave" );
 	m_multiplierModel.saveSettings( _doc, _this, "multiplier" );
-	_this.setAttribute("userwavefile", PathUtil::pathToQString(m_userDefSampleBuffer->path()));
+	_this.setAttribute("userwavefile", PathUtil::toShortestRelative(PathUtil::pathToQString(m_userDefSampleBuffer->path())));
 }
 
 
@@ -244,7 +244,8 @@ void LfoController::loadSettings( const QDomElement & _this )
 	{
 		if (QFileInfo(PathUtil::toAbsolute(userWaveFile)).exists())
 		{
-			if (auto buffer = SampleCache::instance().fetchBuffer(PathUtil::stringToPath(userWaveFile)))
+			const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(userWaveFile));
+			if (auto buffer = SampleCache::instance().fetchBuffer(path))
 			{
 				m_userDefSampleBuffer = std::make_shared<const SampleBuffer>(std::move(*buffer));
 			}

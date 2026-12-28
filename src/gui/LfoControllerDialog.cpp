@@ -214,7 +214,8 @@ void LfoControllerDialog::askUserDefWave()
 	const auto fileName = FileDialog::openWaveformFile();
 	if (fileName.isEmpty()) { return; }
 
-	if (auto buffer = SampleCache::instance().fetchBuffer(PathUtil::stringToPath(fileName)))
+	const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(fileName));
+	if (auto buffer = SampleCache::instance().fetchBuffer(path))
 	{
 		const auto lfoModel = dynamic_cast<LfoController*>(model());
 		lfoModel->m_userDefSampleBuffer = std::make_shared<const SampleBuffer>(std::move(*buffer));

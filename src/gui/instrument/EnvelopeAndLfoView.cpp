@@ -243,7 +243,8 @@ void EnvelopeAndLfoView::dropEvent( QDropEvent * _de )
 	QString value = StringPairDrag::decodeValue( _de );
 	if( type == "samplefile" )
 	{
-		if (auto buffer = SampleCache::instance().fetchBuffer(PathUtil::stringToPath(value)))
+		const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(value));
+		if (auto buffer = SampleCache::instance().fetchBuffer(path))
 		{
 			m_params->m_userWave = std::make_shared<const SampleBuffer>(std::move(*buffer));
 			m_userLfoBtn->model()->setValue(true);
@@ -265,7 +266,8 @@ void EnvelopeAndLfoView::dropEvent( QDropEvent * _de )
 					firstChildElement().firstChildElement().
 					firstChildElement().attribute("src");
 
-		if (auto buffer = SampleCache::instance().fetchBuffer(PathUtil::stringToPath(file)))
+		const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(file));
+		if (auto buffer = SampleCache::instance().fetchBuffer(path))
 		{
 			m_params->m_userWave = std::make_shared<const SampleBuffer>(std::move(*buffer));
 			m_userLfoBtn->model()->setValue(true);

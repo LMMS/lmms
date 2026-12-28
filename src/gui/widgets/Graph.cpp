@@ -590,7 +590,8 @@ QString graphModel::setWaveToUser()
 	QString fileName = gui::FileDialog::openWaveformFile();
 	if (fileName.isEmpty()) { return ""; }
 
-	if (auto buffer = SampleCache::instance().fetchBuffer(PathUtil::stringToPath(fileName)))
+	const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(fileName));
+	if (auto buffer = SampleCache::instance().fetchBuffer(path))
 	{
 		for (int i = 0; i < length(); i++)
 		{

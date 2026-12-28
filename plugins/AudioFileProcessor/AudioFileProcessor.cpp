@@ -205,7 +205,7 @@ void AudioFileProcessor::deleteNotePluginData( NotePlayHandle * _n )
 
 void AudioFileProcessor::saveSettings(QDomDocument& doc, QDomElement& elem)
 {
-	elem.setAttribute("src", PathUtil::pathToQString(m_sampleBuffer->path()));
+	elem.setAttribute("src", PathUtil::toShortestRelative(PathUtil::pathToQString(m_sampleBuffer->path())));
 
 	if (m_sampleBuffer->path().empty())
 	{
@@ -331,7 +331,7 @@ gui::PluginView* AudioFileProcessor::instantiateView( QWidget * _parent )
 
 void AudioFileProcessor::setAudioFile(const QString& _audio_file, bool _rename)
 {
-	const auto path = PathUtil::stringToPath(_audio_file);
+	const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(_audio_file));
 
 	// TODO: Return an error value back to the caller (via std::expected or our own polyfill)
 	auto buffer = SampleCache::instance().fetchBuffer(path);

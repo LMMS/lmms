@@ -135,12 +135,12 @@ void SampleClip::changeLength( const TimePos & _length )
 
 QString SampleClip::sampleFile() const
 {
-	return PathUtil::pathToQString(m_sampleBuffer->path());
+	return PathUtil::toShortestRelative(PathUtil::pathToQString(m_sampleBuffer->path()));
 }
 
 bool SampleClip::hasSampleFileLoaded(const QString & filename) const
 {
-	return m_sampleBuffer->path() == PathUtil::stringToPath(filename);
+	return m_sampleBuffer->path() == PathUtil::stringToPath(PathUtil::toAbsolute(filename));
 }
 
 void SampleClip::setSampleBuffer(SampleBuffer buffer)
@@ -179,7 +179,7 @@ void SampleClip::setSampleFile(const QString& sf)
 	}
 	else
 	{
-		const auto path = PathUtil::stringToPath(sf);
+		const auto path = PathUtil::stringToPath(PathUtil::toAbsolute(sf));
 
 		// TODO: Return an error value back to the caller (via std::expected or our own polyfill)
 		auto buffer = SampleCache::instance().fetchBuffer(path);
