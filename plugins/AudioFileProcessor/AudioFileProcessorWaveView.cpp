@@ -361,8 +361,8 @@ void AudioFileProcessorWaveView::updateGraph()
 
 void AudioFileProcessorWaveView::zoom(const bool out)
 {
-	const auto start = static_cast<int>(m_model->startFrame());
-	const auto end = static_cast<int>(m_model->endFrame());
+	const auto start = m_model->startFrame();
+	const auto end = m_model->endFrame();
 	const auto frames = m_model->sampleBuffer()->frames();
 
 	const auto dFrom = start - m_from;
@@ -375,7 +375,7 @@ void AudioFileProcessorWaveView::zoom(const bool out)
 	const auto boundedFrom = std::clamp(m_from + stepFrom, 0.0, static_cast<double>(start));
 	const auto boundedTo = std::clamp(m_to + stepTo, static_cast<double>(end), static_cast<double>(frames));
 
-	const auto compRatio = std::min(dFrom, dTo) / static_cast<double>(std::max(1, std::max(dFrom, dTo)));
+	const auto compRatio = std::min(dFrom, dTo) / static_cast<double>(std::max(f_cnt_t{1}, std::max(dFrom, dTo)));
 	const auto toStep = stepFrom * (boundedTo == m_to ? 1 : compRatio);
 	const auto newFrom = (out && dFrom < dTo) || (!out && dTo < dFrom)
 		? boundedFrom
