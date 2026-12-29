@@ -88,15 +88,16 @@ LfoController::~LfoController()
 void LfoController::updateValueBuffer()
 {
 	m_phaseOffset = m_phaseModel.value() / 360.0;
-	float phase = m_currentPhase + m_phaseOffset;
-	float phasePrev = 0.0f;
+	// switching those to double fixed the LFO drift. See issue #7312
+	double phase = m_currentPhase + m_phaseOffset;
+	double phasePrev = 0.0;
 
 	// roll phase up until we're in sync with period counter
 	m_bufferLastUpdated++;
 	if( m_bufferLastUpdated < s_periods )
 	{
 		int diff = s_periods - m_bufferLastUpdated;
-		phase += static_cast<float>( Engine::audioEngine()->framesPerPeriod() * diff ) / m_duration;
+		phase += static_cast<double>( Engine::audioEngine()->framesPerPeriod() ) * diff / m_duration;
 		m_bufferLastUpdated += diff;
 	}
 
