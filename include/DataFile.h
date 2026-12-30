@@ -166,8 +166,6 @@ private:
 	//! Older versions of LMMS stored the name in the track type rather
 	//! than the track itself. This upgrade routine hoists those name
 	//! attributes.
-	//!
-	//! @note Must be run after @ref DataFile::upgrade_bbTcoRename()
 	void upgrade_hoistTrackName();
 
 	// List of all upgrade methods
