@@ -863,29 +863,12 @@ void Sf2Instrument::renderFrames( f_cnt_t frames, SampleFrame* buf )
 		return;
 	}
 
-	// TODO: These kind of playback pipelines/graphs are repeated within other parts of the codebase that work with
-	// audio samples. We should find a way to unify this but the right abstraction is not so clear yet.
-	while (frames > 0)
-	{
-		if (m_bufferView.empty())
-		{
-			fluid_synth_write_float(m_synth, m_buffer.size(), m_buffer.data(), 0, 2, m_buffer.data(), 1, 2);
-			m_bufferView = m_buffer;
-		}
-
-		const auto [inputFramesUsed, outputFramesGenerated]
-			= m_resampler.process({&m_bufferView.data()[0][0], 2, m_bufferView.size()}, {&buf[0][0], 2, frames});
-
-		if (inputFramesUsed == 0 && outputFramesGenerated == 0)
-		{
-			std::fill_n(buf, frames, SampleFrame{});
-			break;
-		}
-
-		m_bufferView = m_bufferView.subspan(inputFramesUsed);
-		buf += outputFramesGenerated;
-		frames -= outputFramesGenerated;
-	}
+	m_resampler.process(
+		[&](auto output) {
+			fluid_synth_write_float(m_synth, output.frames(), output.data(), 0, 2, output.data(), 1, 2);
+			return output.frames();
+		},
+		m_resamplerBuffer, InterleavedBufferView{buf, frames});
 }
 
 
