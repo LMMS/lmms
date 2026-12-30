@@ -25,6 +25,7 @@
 #ifndef LMMS_PROJECT_JOURNAL_H
 #define LMMS_PROJECT_JOURNAL_H
 
+#include <chrono>
 #include <QHash>
 #include <QStack>
 #include <set>
@@ -108,13 +109,21 @@ private:
 
 	struct CheckPoint
 	{
-		CheckPoint( jo_id_t initID = 0, const DataFile& initData = DataFile( DataFile::Type::JournalData ) ) :
-			joID( initID ),
-			data( initData )
-		{
-		}
+		CheckPoint()
+			: joID(0)
+			, data(DataFile(DataFile::Type::JournalData))
+			, time()
+		{}
+
+		CheckPoint(jo_id_t initID, const DataFile& initData, std::chrono::steady_clock::time_point initTime)
+			: joID(initID)
+			, data(initData)
+			, time(initTime)
+		{}
+
 		jo_id_t joID;
 		DataFile data;
+		std::chrono::steady_clock::time_point time;
 	} ;
 	using CheckPointStack = QStack<CheckPoint>;
 

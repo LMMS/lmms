@@ -39,6 +39,9 @@ namespace lmms
 //! and newly created IDs (have the bit set)
 static const int EO_ID_MSB = 1 << 23;
 
+//! If two checkpoints were created this close in time, undo both together
+static constexpr auto GROUP_UNDO_TIME = std::chrono::milliseconds(200);
+
 const int ProjectJournal::MAX_UNDO_STATES = 100; // TODO: make this configurable in settings
 
 ProjectJournal::ProjectJournal() :
@@ -54,16 +57,24 @@ ProjectJournal::ProjectJournal() :
 
 void ProjectJournal::undo()
 {
+	using TimePoint = std::chrono::steady_clock::time_point;
+	TimePoint last;
+
 	while( !m_undoCheckPoints.isEmpty() )
 	{
+		// Break if the next point is far enough away in time
+		if (last != TimePoint{} && abs(last - m_undoCheckPoints.back().time) > GROUP_UNDO_TIME) { break; }
+
 		CheckPoint c = m_undoCheckPoints.pop();
 		JournallingObject *jo = m_joIDs[c.joID];
+
+		last = c.time;
 
 		if( jo )
 		{
 			DataFile curState( DataFile::Type::JournalData );
 			jo->saveState( curState, curState.content() );
-			m_redoCheckPoints.push( CheckPoint( c.joID, curState ) );
+			m_redoCheckPoints.push(CheckPoint(c.joID, curState, c.time));
 
 			bool prev = isJournalling();
 			setJournalling( false );
@@ -76,7 +87,6 @@ void ProjectJournal::undo()
 			{
 				AutomationClip::resolveAllIDs();
 			}
-			break;
 		}
 	}
 }
@@ -85,23 +95,30 @@ void ProjectJournal::undo()
 
 void ProjectJournal::redo()
 {
+	using TimePoint = std::chrono::steady_clock::time_point;
+	TimePoint last;
+
 	while( !m_redoCheckPoints.isEmpty() )
 	{
+		// Break if the next point is far enough away in time
+		if (last != TimePoint{} && abs(last - m_redoCheckPoints.back().time) > GROUP_UNDO_TIME) { break; }
+
 		CheckPoint c = m_redoCheckPoints.pop();
 		JournallingObject *jo = m_joIDs[c.joID];
+
+		last = c.time;
 
 		if( jo )
 		{
 			DataFile curState( DataFile::Type::JournalData );
 			jo->saveState( curState, curState.content() );
-			m_undoCheckPoints.push( CheckPoint( c.joID, curState ) );
+			m_undoCheckPoints.push(CheckPoint(c.joID, curState, c.time));
 
 			bool prev = isJournalling();
 			setJournalling( false );
 			jo->restoreState( c.data.content().firstChildElement() );
 			setJournalling( prev );
 			Engine::getSong()->setModified();
-			break;
 		}
 	}
 }
@@ -127,7 +144,7 @@ void ProjectJournal::addJournalCheckPoint( JournallingObject *jo )
 		DataFile dataFile( DataFile::Type::JournalData );
 		jo->saveState( dataFile, dataFile.content() );
 
-		m_undoCheckPoints.push( CheckPoint( jo->id(), dataFile ) );
+		m_undoCheckPoints.push(CheckPoint(jo->id(), dataFile, std::chrono::steady_clock::now()));
 		if( m_undoCheckPoints.size() > MAX_UNDO_STATES )
 		{
 			m_undoCheckPoints.remove( 0, m_undoCheckPoints.size() - MAX_UNDO_STATES );
