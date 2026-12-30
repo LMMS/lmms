@@ -108,7 +108,7 @@ public slots:
 
 private:
 	AudioResampler m_resampler;
-	AudioResampler::StagingBuffer m_resamplerBuffer;
+	AudioResampler::StagingBuffer m_resamplerBuffer{2};
 
 	fluid_settings_t* m_settings;
 	fluid_synth_t* m_synth;

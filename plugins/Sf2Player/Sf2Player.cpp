@@ -858,11 +858,6 @@ void Sf2Instrument::renderFrames( f_cnt_t frames, SampleFrame* buf )
 
 	fluid_synth_get_gain(m_synth); // This flushes voice updates as a side effect
 
-	if (m_internalSampleRate == Engine::audioEngine()->outputSampleRate()) {
-		fluid_synth_write_float(m_synth, frames, buf, 0, 2, buf, 1, 2);
-		return;
-	}
-
 	m_resampler.process(
 		[&](auto output) {
 			fluid_synth_write_float(m_synth, output.frames(), output.data(), 0, 2, output.data(), 1, 2);
