@@ -55,10 +55,13 @@ public:
 	void setSampleRate(sample_rate_t sampleRate);
 
 private:
+	// FIXME(rubiefawn): This should be a std::vector<SampleFrame>,
+	// which would obviate m_maxLength (use m_buffer.size() instead).
+	// Not possible as of 2026-12-30 due to evil linker errors
 	std::unique_ptr<SampleFrame[]> m_buffer;
-	int m_maxLength;
+	f_cnt_t m_maxLength;
+	f_cnt_t m_writeIndex = 0;
 	float m_length;
-	int m_writeIndex = 0;
 	float m_feedback = 0.f;
 	float m_maxTime;
 };

@@ -38,23 +38,20 @@ StereoDelay::StereoDelay(int maxTime, sample_rate_t sampleRate)
 }
 
 
-void StereoDelay::tick( SampleFrame& frame )
+void StereoDelay::tick(SampleFrame& frame)
 {
-	m_writeIndex = ( m_writeIndex + 1 ) % ( int )m_maxLength;
-	int readIndex = m_writeIndex - static_cast<int>(m_length);
-	if (readIndex < 0 ) { readIndex += m_maxLength; }
-	float lOut = m_buffer[ readIndex ][ 0 ];
-	float rOut = m_buffer[ readIndex ] [1 ];
-	m_buffer[ m_writeIndex ][ 0 ] = frame[ 0 ] + ( lOut * m_feedback );
-	m_buffer[ m_writeIndex ][ 1 ] = frame[ 1 ] + ( rOut * m_feedback );
-	frame[ 0 ] = lOut;
-	frame[ 1 ] = rOut;
+	++m_writeIndex %= m_maxLength;
+	const auto l = static_cast<f_cnt_t>(m_length);
+	const auto readIndex = m_writeIndex - l + (l > m_writeIndex ? m_maxLength : 0);
+	const auto out = m_buffer[readIndex];
+	m_buffer[m_writeIndex] = frame + out * m_feedback;
+	frame = out;
 }
 
 
 void StereoDelay::setSampleRate(sample_rate_t sampleRate)
 {
-	m_maxLength = static_cast<sample_rate_t>(sampleRate * m_maxTime);
+	m_maxLength = static_cast<f_cnt_t>(sampleRate * m_maxTime);
 	m_buffer = std::make_unique<SampleFrame[]>(m_maxLength);
 }
 

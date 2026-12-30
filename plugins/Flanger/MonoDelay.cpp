@@ -36,20 +36,20 @@ MonoDelay::MonoDelay(int maxTime , sample_rate_t sampleRate)
 }
 
 
-void MonoDelay::tick( sample_t* sample )
+void MonoDelay::tick(sample_t& sample)
 {
-	m_writeIndex = ( m_writeIndex + 1 ) % ( int )m_maxLength;
-	int readIndex = m_writeIndex - static_cast<int>(m_length);
-	if (readIndex < 0 ) { readIndex += m_maxLength; }
-	float out = m_buffer[ readIndex ];
-	m_buffer[ m_writeIndex ] = *sample + ( out * m_feedback );
-	*sample = out;
+	++m_writeIndex %= m_maxLength;
+	const auto l = static_cast<f_cnt_t>(m_length);
+	const auto readIndex = m_writeIndex - l + (l > m_writeIndex ? m_maxLength : 0);
+	const auto out = m_buffer[readIndex];
+	m_buffer[m_writeIndex] = sample + out * m_feedback;
+	sample = out;
 }
 
 
 void MonoDelay::setSampleRate(sample_rate_t sampleRate)
 {
-	m_maxLength = static_cast<sample_rate_t>(sampleRate * m_maxTime);
+	m_maxLength = static_cast<f_cnt_t>(sampleRate * m_maxTime);
 	m_buffer = std::make_unique<sample_t[]>(m_maxLength);
 }
 
