@@ -264,6 +264,18 @@ private slots:
 		QVERIFY(path.is_absolute());
 	}
 
+	void Deserialize_AlreadyDeserializedPassthroughTest()
+	{
+		const auto rel = std::string{"factorysample:drums/kick01.ogg"};
+
+		auto abs1 = PathUtil::deserialize(rel).value().path;
+		const auto expected = PathUtil::baseLocation(PathUtil::Base::FactorySample).value() + "drums/kick01.ogg";
+		QCOMPARE(QString::fromStdString(abs1), QString::fromStdString(expected));
+
+		auto abs2 = PathUtil::deserialize(abs1).value().path;
+		QCOMPARE(QString::fromStdString(abs2), QString::fromStdString(abs1));
+	}
+
 #ifdef _WIN32
 	void Deserialize_WindowsNativeDirectorySeparatorsTest()
 	{
