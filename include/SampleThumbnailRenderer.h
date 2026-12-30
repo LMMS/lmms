@@ -44,12 +44,12 @@ namespace lmms::gui {
 class LMMS_EXPORT SampleThumbnailRenderer
 {
 public:
-	struct VisualizeParameters
+	struct VisualizationParameters
 	{
-		//!< The sample thumbnail cache to use.
-		const SampleThumbnailCache* cache;
+		//!< The thumbnail cache to use.
+		const SampleThumbnailCache* cache = nullptr;
 
-		//!< A rectangle that covers the entire range of samples from [@a sampleStart, @a sampleEnd)
+		//!< A rectangle that covers the range of samples from [@a sampleStart, @a sampleEnd)
 		//!< @a rect must share the same coordinate system as that of the painter in which it is drawn with.
 		QRectF rect;
 
@@ -66,8 +66,8 @@ public:
 		bool reversed = false;
 	};
 
-	//! Visualize sample thumbnails with the given @a parameters and @a painter object.
-	static void visualize(VisualizeParameters parameters, QPainter& painter);
+	//! Visualize sample thumbnails with the given @a painter and visualization @a parameters.
+	static void visualize(QPainter& painter, VisualizationParameters parameters);
 };
 
 } // namespace lmms::gui

@@ -59,7 +59,13 @@ class TrackContainerView;
 const int MINIMAL_TRACK_HEIGHT = 32;
 const int DEFAULT_TRACK_HEIGHT = 32;
 
-char const *const FILENAME_FILTER = "[\\0000-\x1f\"*/:<>?\\\\|\x7f]";
+//! @brief Regex of characters to strip from track names to make them
+//! safe for use as a file name
+//!
+//! Matches any characters from among `<>:"/\|?*`, which may appear in a
+//! track's name but are either illegal or have special meaning when in
+//! a file name.
+inline constexpr const char *FILENAME_FILTER = "[<>:\"/\\\\|?*]";
 
 
 //! Base-class for all tracks

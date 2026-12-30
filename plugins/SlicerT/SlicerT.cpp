@@ -358,9 +358,13 @@ void SlicerT::loadSettings(const QDomElement& element)
 		const auto path = PathUtil::deserializeToPath(srcFile.toStdString()).value_or(std::filesystem::path{});
 		if (std::error_code ec; std::filesystem::exists(path, ec))
 		{
-			if (auto buffer = SampleCache::instance().fetchBuffer(path))
+			auto buffer = SampleCache::instance().fetchBuffer(path);
+			auto sampleThumbnailCache = SampleCache::instance().fetchThumbnailCache(path);
+
+			if (buffer && sampleThumbnailCache)
 			{
 				m_originalSample = Sample{std::move(buffer)};
+				m_sampleThumbnailCache = std::move(sampleThumbnailCache);
 			}
 			else
 			{

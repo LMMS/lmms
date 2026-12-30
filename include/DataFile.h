@@ -160,6 +160,16 @@ private:
 	void findProblematicLadspaPlugins();
 	void upgrade_noHiddenAutomationTracks();
 
+	//! @brief Hoists name attributes from `<*track>`s to their parent
+	//!`<track>`
+	//!
+	//! Older versions of LMMS stored the name in the track type rather
+	//! than the track itself. This upgrade routine hoists those name
+	//! attributes.
+	//!
+	//! @note Must be run after @ref DataFile::upgrade_bbTcoRename()
+	void upgrade_hoistTrackName();
+
 	// List of all upgrade methods
 	static const std::vector<UpgradeMethod> UPGRADE_METHODS;
 	// List of ProjectVersions for the legacyFileVersion method
