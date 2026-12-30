@@ -60,8 +60,7 @@ public:
 
 	private:
 		AudioResampler m_resampler;
-		std::array<SampleFrame, DEFAULT_BUFFER_SIZE> m_buffer;
-		std::span<SampleFrame> m_bufferView;
+		AudioResampler::StagingBuffer m_resamplerBuffer{2};
 		int m_frameIndex = 0;
 		bool m_backwards = false;
 		friend class Sample;
