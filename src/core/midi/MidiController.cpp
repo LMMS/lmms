@@ -55,7 +55,7 @@ void MidiController::updateValueBuffer()
 	}
 	else
 	{
-		m_valueBuffer.fill( m_lastValue );
+		std::ranges::fill(m_valueBuffer, m_lastValue);
 	}
 	m_bufferLastUpdated = s_periods;
 }

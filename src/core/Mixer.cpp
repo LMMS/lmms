@@ -643,8 +643,8 @@ void Mixer::masterMix( SampleFrame* _buf )
 	{
 		for( int f = 0; f < fpp; f++ )
 		{
-			buffer[f][0] *= volBuf->values()[f];
-			buffer[f][1] *= volBuf->values()[f];
+			buffer[f][0] *= volBuf->data()[f];
+			buffer[f][1] *= volBuf->data()[f];
 		}
 	}
 

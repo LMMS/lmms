@@ -118,7 +118,7 @@ float Controller::value( int offset )
 	{
 		updateValueBuffer();
 	}
-	return m_valueBuffer.values()[ offset ];
+	return m_valueBuffer.data()[offset];
 }
 	
 
@@ -134,7 +134,7 @@ ValueBuffer * Controller::valueBuffer()
 
 void Controller::updateValueBuffer()
 {
-	m_valueBuffer.fill(0.5f);
+	std::ranges::fill(m_valueBuffer, 0.5f);
 	m_bufferLastUpdated = s_periods;
 }
 

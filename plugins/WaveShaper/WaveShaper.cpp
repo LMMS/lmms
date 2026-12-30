@@ -83,8 +83,8 @@ Effect::ProcessStatus WaveShaperEffect::processImpl(SampleFrame* buf, const f_cn
 	int inputInc = inputBuffer ? 1 : 0;
 	int outputInc = outputBufer ? 1 : 0;
 
-	const float *inputPtr = inputBuffer ? &( inputBuffer->values()[ 0 ] ) : &input;
-	const float *outputPtr = outputBufer ? &( outputBufer->values()[ 0 ] ) : &output;
+	const float* inputPtr = inputBuffer ? &(inputBuffer->data()[0]) : &input;
+	const float* outputPtr = outputBufer ? &(outputBufer->data()[0]) : &output;
 
 	for (f_cnt_t f = 0; f < frames; ++f)
 	{

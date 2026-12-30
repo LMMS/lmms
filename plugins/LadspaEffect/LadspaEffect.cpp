@@ -156,7 +156,7 @@ Effect::ProcessStatus LadspaEffect::processImpl(SampleFrame* buf, const f_cnt_t 
 					ValueBuffer * vb = pp->control->valueBuffer();
 					if( vb )
 					{
-						memcpy(pp->buffer, vb->values(), frames * sizeof(float));
+						memcpy(pp->buffer, vb->data(), frames * sizeof(float));
 					}
 					else
 					{

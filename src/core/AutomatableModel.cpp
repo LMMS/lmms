@@ -471,7 +471,7 @@ void AutomatableModel::linkToModel(AutomatableModel* other)
 	if (valueBuffer() && other->valueBuffer())
 	{
 		std::copy_n(other->valueBuffer()->data(),
-			valueBuffer()->length(),
+			valueBuffer()->size(),
 			valueBuffer()->data());
 	}
 	// copy data from other to this
@@ -560,18 +560,18 @@ ValueBuffer * AutomatableModel::valueBuffer()
 		auto vb = m_controllerConnection->valueBuffer();
 		if( vb )
 		{
-			float * values = vb->values();
-			float * nvalues = m_valueBuffer.values();
+			float * values = vb->data();
+			float * nvalues = m_valueBuffer.data();
 			switch( m_scaleType )
 			{
 			case ScaleType::Linear:
-				for( int i = 0; i < m_valueBuffer.length(); i++ )
+				for( int i = 0; i < m_valueBuffer.size(); i++ )
 				{
 					nvalues[i] = minValue<float>() + ( range() * values[i] );
 				}
 				break;
 			case ScaleType::Logarithmic:
-				for( int i = 0; i < m_valueBuffer.length(); i++ )
+				for( int i = 0; i < m_valueBuffer.size(); i++ )
 				{
 					nvalues[i] = logToLinearScale( values[i] );
 				}
@@ -596,9 +596,9 @@ ValueBuffer * AutomatableModel::valueBuffer()
 						next->controllerConnection()->getController()->isSampleExact())
 				{
 					auto vb = next->valueBuffer();
-					float* values = vb->values();
-					float* nvalues = m_valueBuffer.values();
-					for (int i = 0; i < vb->length(); i++)
+					float* values = vb->data();
+					float* nvalues = m_valueBuffer.data();
+					for (int i = 0; i < vb->size(); i++)
 					{
 						nvalues[i] = fittedValue(values[i]);
 					}

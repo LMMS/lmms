@@ -100,10 +100,10 @@ Effect::ProcessStatus DelayEffect::processImpl(SampleFrame* buf, const f_cnt_t f
 	int amplitudeInc = lfoAmountBuffer ? 1 : 0;
 	int lfoTimeInc = lfoTimeBuffer ? 1 : 0;
 	int feedbackInc = feedbackBuffer ? 1 : 0;
-	float *lengthPtr = lengthBuffer ? &( lengthBuffer->values()[ 0 ] ) : &length;
-	float *amplitudePtr = lfoAmountBuffer ? &( lfoAmountBuffer->values()[ 0 ] ) : &amplitude;
-	float *lfoTimePtr = lfoTimeBuffer ? &( lfoTimeBuffer->values()[ 0 ] ) : &lfoTime;
-	float *feedbackPtr = feedbackBuffer ? &( feedbackBuffer->values()[ 0 ] ) : &feedback;
+	float* lengthPtr = lengthBuffer ? &(lengthBuffer->data()[0]) : &length;
+	float* amplitudePtr = lfoAmountBuffer ? &(lfoAmountBuffer->data()[0]) : &amplitude;
+	float* lfoTimePtr = lfoTimeBuffer ? &(lfoTimeBuffer->data()[0]) : &lfoTime;
+	float* feedbackPtr = feedbackBuffer ? &(feedbackBuffer->data()[0]) : &feedback;
 
 	if( m_delayControls.m_outGainModel.isValueChanged() )
 	{

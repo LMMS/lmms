@@ -40,14 +40,7 @@ public:
 	ValueBuffer() = default;
 	ValueBuffer(int length);
 
-	void fill(float value);
-
 	float value(int offset ) const;
-
-	const float * values() const;
-	float * values();
-	
-	int length() const;
 
 	void interpolate(float start, float end);
 };
