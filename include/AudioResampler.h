@@ -162,8 +162,7 @@ public:
 	 */
 	template <typename InputCallback>
 		requires(std::is_invocable_r_v<f_cnt_t, InputCallback, InterleavedBufferView<float>>)
-	[[nodiscard]] auto process(InputCallback input, StagingBuffer& stagingBuffer, InterleavedBufferView<float> output)
-		-> f_cnt_t
+	auto process(InputCallback input, StagingBuffer& stagingBuffer, InterleavedBufferView<float> output) -> f_cnt_t
 	{
 		assert(output.channels() == m_channels && "invalid channel count");
 		assert(stagingBuffer.channels() == m_channels && "invalid channel count");
