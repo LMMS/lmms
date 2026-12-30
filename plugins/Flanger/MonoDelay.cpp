@@ -39,8 +39,8 @@ MonoDelay::MonoDelay(int maxTime , sample_rate_t sampleRate)
 void MonoDelay::tick(sample_t& sample)
 {
 	++m_writeIndex %= m_maxLength;
-	const auto l = static_cast<f_cnt_t>(m_length);
-	const auto readIndex = m_writeIndex - l + (l > m_writeIndex ? m_maxLength : 0);
+	const auto len = static_cast<f_cnt_t>(m_length);
+	const auto readIndex = m_writeIndex - len + (len > m_writeIndex ? m_maxLength : 0);
 	const auto out = m_buffer[readIndex];
 	m_buffer[m_writeIndex] = sample + out * m_feedback;
 	sample = out;
