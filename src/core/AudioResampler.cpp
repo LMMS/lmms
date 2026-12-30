@@ -27,6 +27,10 @@
 #include <samplerate.h>
 #include <stdexcept>
 
+#ifdef LMMS_DEBUG
+#include <iostream>
+#endif
+
 namespace lmms {
 
 namespace {
@@ -62,10 +66,8 @@ AudioResampler::AudioResampler(Mode mode, ch_cnt_t channels)
 
 auto AudioResampler::process(InterleavedBufferView<const float> input, InterleavedBufferView<float> output) -> Result
 {
-	if (input.channels() != m_channels || output.channels() != m_channels)
-	{
-		throw std::invalid_argument{"Invalid channel count"};
-	}
+	assert(input.channels() == m_channels && "invalid channel count");
+	assert(output.channels() == m_channels && "invalid channel count");
 
 	auto data = SRC_DATA{};
 
@@ -80,7 +82,10 @@ auto AudioResampler::process(InterleavedBufferView<const float> input, Interleav
 
 	if ((m_error = src_process(static_cast<SRC_STATE*>(m_state.get()), &data)))
 	{
-		throw std::runtime_error{src_strerror(m_error)};
+#ifdef LMMS_DEBUG
+		std::cerr << "[AudioResampler::process]: " << src_strerror(m_error) << '\n';
+#endif
+		return {0, 0};
 	}
 
 	return {static_cast<f_cnt_t>(data.input_frames_used), static_cast<f_cnt_t>(data.output_frames_gen)};
@@ -90,7 +95,9 @@ void AudioResampler::reset()
 {
 	if ((m_error = src_reset(static_cast<SRC_STATE*>(m_state.get()))))
 	{
-		throw std::runtime_error{src_strerror(m_error)};
+#ifdef LMMS_DEBUG
+		std::cerr << "[AudioResampler::reset]: " << src_strerror(m_error) << '\n';
+#endif
 	}
 }
 
