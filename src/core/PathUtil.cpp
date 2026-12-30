@@ -27,6 +27,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <algorithm>
 #include <cassert>
 #include <filesystem>
 #include <stdexcept>
@@ -34,7 +35,6 @@
 #include "ConfigManager.h"
 #include "Engine.h"
 #include "lmmsconfig.h" // IWYU pragma: keep
-#include "IoHelper.h" // IWYU pragma: keep
 #include "Song.h"
 
 namespace lmms::PathUtil
@@ -56,39 +56,96 @@ namespace lmms::PathUtil
 			Base::UserGIG,
 			Base::DefaultGIG,
 			Base::LocalDir,
+//			Base::Data,
+//			Base::Plugins,
+//			Base::Artwork,
+//			Base::Resources,
 			Base::Internal
 		};
 
-		//! Adds a prefix to a old non-prefixed relative path
-		void oldRelativeUpgrade(std::string& input)
+		//! Heuristically determines the base of an old non-prefixed relative path, returning the assumed base
+		auto oldRelativeBase(std::string& path) -> Base
 		{
-			if (input.empty()) { return; }
+			if (path.empty()) { return Base::Absolute; }
+//			if (path.find(':') != std::string_view::npos) { return; }
 
-			// Start by assuming that the file is a user sample
-			auto assumedBase = Base::UserSample;
+			// First check if the path is already absolute
+			// NOTE: Paths starting with a colon (:) are always considered absolute,
+			//       as they denote a QResource. (See QFileInfo::isAbsolute())
+#if 1
+			if (QFileInfo(QString::fromStdString(path)).isAbsolute())
+#else
+			if (path.starts_with(':') || stringToPath(path).is_absolute())
+#endif
+			{
+				return Base::Absolute;
+			}
 
-			// Check if it's a factory sample
+			auto assumedBase = Base::Absolute;
+
+			// Check if it could be a user sample
+			if (auto userSampleDir = baseLocation(Base::UserSample))
+			{
+				const auto potentialPath = stringToPath(*userSampleDir + path);
+				if (std::error_code ec; std::filesystem::exists(potentialPath, ec))
+				{
+					assumedBase = Base::UserSample;
+				}
+			}
+
+			// Check if it could be a factory sample
 			if (auto factorySampleDir = baseLocation(Base::FactorySample))
 			{
-				const auto potentialPath = stringToPath(*factorySampleDir + input);
+				const auto potentialPath = stringToPath(*factorySampleDir + path);
 				if (std::error_code ec; std::filesystem::exists(potentialPath, ec))
 				{
 					assumedBase = Base::FactorySample;
 				}
 			}
 
-			// Check if it's a VST
+			// Check if it could be a VST
 			if (auto userVstDir = baseLocation(Base::UserVST))
 			{
-				const auto potentialPath = stringToPath(*userVstDir + input);
+				const auto potentialPath = stringToPath(*userVstDir + path);
 				if (std::error_code ec; std::filesystem::exists(potentialPath, ec))
 				{
 					assumedBase = Base::UserVST;
 				}
 			}
 
-			// Assume we've found the correct base location and prepend it
-			input.insert(0, basePrefix(assumedBase));
+			return assumedBase;
+		}
+
+		auto deserialize(Base base, std::string_view noPrefix) -> std::optional<PathData>
+		{
+			// Handle old relative paths which have no prefix, upgrading them to a prefixed relative path,
+			// and also handle paths that are already absolute
+			Base determinedBase = base;
+			if (base == Base::Absolute)
+			{
+				auto inputStr = pathToString(stringToPath(noPrefix).lexically_normal()); // make normal
+				determinedBase = oldRelativeBase(inputStr);
+				if (determinedBase == Base::Absolute)
+				{
+					// Path is assumed to already be absolute
+					// TODO: Resolve ':'-prefixed QResource paths here? (See QFileInfo::isAbsolute())
+					return PathData{determinedBase, std::move(inputStr)};
+				}
+
+				// Combine base location + old relative path
+				auto path = baseLocation(determinedBase).value();
+				path.append(inputStr);
+				return PathData{determinedBase, std::move(path)};
+			}
+
+			// Try to convert relative path to absolute path
+			auto path = baseLocation(base);
+			if (!path) { return std::nullopt; }
+
+			path->append(noPrefix);
+
+			// return with normalized path
+			return PathData{determinedBase, pathToString(stringToPath(*std::move(path)).lexically_normal())};
 		}
 
 		//! Return the directory associated with a given base as a std::filesystem::path.
@@ -106,33 +163,6 @@ namespace lmms::PathUtil
 			}
 
 			return std::nullopt;
-		}
-
-		//! Enforce forward slashes for cross-platform compatibility due to limitations
-		//! of QDir::fromNativeSeparators, see #8107.
-		auto serializePath(const QString& input) -> QString
-		{
-			if (input.isEmpty()) { return input; }
-
-			return QString(input).replace("\\", "/");
-		}
-
-		//! Enforce forward slashes for cross-platform compatibility due to limitations
-		//! of QDir::fromNativeSeparators, see #8107.
-		void serializePath(std::string& input)
-		{
-			if (input.empty()) { return; }
-
-			constexpr auto needle = std::string_view{"\\"};
-			constexpr auto replacement = std::string_view{"/"};
-
-			auto start = std::size_t{0};
-			auto pos = input.find(needle, start);
-			for (; pos != std::string::npos; pos = input.find(needle, start))
-			{
-				input.replace(pos, needle.size(), replacement);
-				start += pos + needle.size();
-			}
 		}
 	} // namespace
 
@@ -183,7 +213,7 @@ namespace lmms::PathUtil
 				break;
 			}
 			case Base::Internal:
-				return std::nullopt;
+				return std::string{};
 			default:
 				return std::string{};
 		}
@@ -209,6 +239,10 @@ namespace lmms::PathUtil
 			case Base::UserGIG          : return "usergig:";
 			case Base::DefaultGIG       : return "defaultgig:";
 			case Base::LocalDir         : return "local:";
+//			case Base::Data             : return "data:";
+//			case Base::Plugins          : return "plugins:";
+//			case Base::Artwork          : return "artwork:";
+//			case Base::Resources        : return "resources:";
 			case Base::Internal         : return "internal:";
 			default                     : throw std::invalid_argument{"PathUtil::basePrefix: Invalid base"};
 		}
@@ -223,7 +257,7 @@ namespace lmms::PathUtil
 		}
 
 		auto prefix = basePrefix(base);
-		return path.rfind(prefix, 0) == 0;
+		return path.starts_with(prefix);
 	}
 
 	auto parsePath(std::string_view path) -> std::pair<Base, std::string_view>
@@ -237,7 +271,7 @@ namespace lmms::PathUtil
 		for (auto base : relativeBases)
 		{
 			auto prefix = basePrefix(base);
-			if (path.rfind(prefix, 0) == 0)
+			if (path.starts_with(prefix))
 			{
 				path.remove_prefix(prefix.length());
 				return {base, path};
@@ -256,104 +290,106 @@ namespace lmms::PathUtil
 			if (input.isEmpty()) { return input; }
 
 			auto inputStr = input.toStdString();
-			serializePath(inputStr);
-			
 			return input.mid(basePrefix(parsePath(inputStr).first).length());
 		};
 
-		QString serialized = serializePath(path);
-		return stripPrefix(QFileInfo(serialized).completeBaseName());
+		return stripPrefix(QFileInfo(path).completeBaseName());
 	}
 
-	auto cleanName(std::string_view path) -> std::string
+	auto cleanName(const std::filesystem::path& path) -> QString
 	{
-		if (path.empty()) { return std::string{}; }
+		if (path.empty()) { return QString{}; }
 
-		auto serializedPath = std::string{path};
-		serializePath(serializedPath);
-		auto stem = pathToString(stringToPath(serializedPath).stem());
+		auto stem = pathToQString(path.stem());
 
 		// If the path has no base name and is all extension (for example, "/path/.ext"),
 		// the stem will be the entire filename and start with "." or "..".
-		if (!stem.empty() && stem[0] == '.') { return std::string{}; }
+		if (!stem.isEmpty() && stem.startsWith('.')) { return QString{}; }
 
 		return stem;
 	}
 
+	auto cleanName(std::string_view path) -> QString
+	{
+		return cleanName(stringToPath(path));
+	}
+
 	auto toAbsolute(const QString& input, bool* error /* = nullptr*/) -> QString
 	{
-		if (const auto result = toAbsolute(input.toStdString()))
+		if (const auto result = deserialize(input.toStdString()))
 		{
 			if (error) { *error = false; }
-			return QString::fromStdString(*result);
+			return QString::fromStdString(result->path);
 		}
 
 		if (error) { *error = true; }
 		return QString{};
 	}
 
-	auto toAbsolute(std::string_view input) -> std::optional<std::string>
+	auto deserialize(std::string_view input) -> std::optional<PathData>
 	{
 		// 1) Check if empty
-		if (input.empty()) { return std::string{}; }
+		if (input.empty()) { return std::nullopt; }
 
-		// 2) Check if it's an internal path since they can never be made absolute
-		if (hasBase(input, Base::Internal)) { return std::nullopt; }
-
-		// 3) Return absolute path if it is already absolute
-		auto inputStr = std::string{input};
-		if (stringToPath(input).is_absolute())
+		// 2) Check if it's an internal path
+		auto [base, noPrefix] = parsePath(input);
+		if (base == Base::Internal)
 		{
-			return inputStr;
+			// return the internal path unchanged, just without the "internal:" prefix
+			return PathData{base, std::string{noPrefix}};
 		}
 
-		// 4) Handle old relative paths which have no prefix
-		if (input.find(':') == std::string_view::npos)
-		{
-			// Upgrade to prefixed relative path
-			oldRelativeUpgrade(inputStr);
-		}
-
-		// 5) Get the base prefix
-		auto [base, noPrefix] = parsePath(inputStr);
-		if (base == Base::Absolute)
-		{
-			// Unknown base prefix - cannot convert to absolute path
-			return std::nullopt;
-		}
-
-		// 6) Try to convert relative path to absolute path
-		if (auto loc = baseLocation(base))
-		{
-			// Append relative path to create absolute path
-			loc->append(noPrefix.data(), noPrefix.size());
-
-			if (stringToPath(*loc).is_absolute())
-			{
-				// Successful conversion
-				return *loc;
-			}
-		}
-
-		// Failed to convert to absolute path
-		return std::nullopt;
+		// 3) Perform the remaining deserialization work
+		return deserialize(base, noPrefix);
 	}
 
-	auto toShortestRelative(const QString& input, bool allowLocal /* = false*/) -> QString
+	auto deserializeToPath(std::string_view input) -> std::optional<std::filesystem::path>
 	{
-		return QString::fromStdString(toShortestRelative(input.toStdString(), allowLocal));
+		// 1) Check if empty (empty paths cannot be opened by file APIs)
+		if (input.empty()) { return std::nullopt; }
+
+		// 2) Check if it's an internal path (internal paths cannot be opened by file APIs)
+		auto [base, noPrefix] = parsePath(input);
+		if (base == Base::Internal) { return std::nullopt; }
+
+		// 3) Perform the remaining deserialization work
+		auto deserialized = deserialize(base, noPrefix);
+		if (!deserialized) { return std::nullopt; }
+
+		// 4) Convert to std::filesystem::path
+		auto deserializedPath = stringToPath(std::move(deserialized->path));
+		if (!deserializedPath.is_absolute()) { return std::nullopt; }
+
+		// 5) Normalize the path (lexical normalization since the path may not exist and that's ok)
+		return deserializedPath.lexically_normal();
 	}
 
-	auto toShortestRelative(std::string_view input, bool allowLocal /* = false*/) -> std::string
+	auto deserializeToPath(const QString& input) -> std::optional<std::filesystem::path>
 	{
-		auto inputStr = std::string{input};
+		return deserializeToPath(input.toStdString());
+	}
+
+	auto serialize(const QString& input, bool allowLocal /* = false*/) -> QString
+	{
+		return serialize(std::string_view{input.toStdString()}, allowLocal);
+	}
+
+	auto serialize(const std::filesystem::path& input, bool allowLocal /* = false*/) -> QString
+	{
+		return serialize(std::string_view{pathToString(input)}, allowLocal);
+	}
+
+	auto serialize(std::string_view input, bool allowLocal /* = false*/) -> QString
+	{
+		auto inputStr = QString::fromUtf8(input.data(), input.size());
 		if (input.empty()) { return inputStr; }
 
 		// Check if it's an internal path since they can never be modified
-		if (hasBase(input, Base::Internal)) { return inputStr; }
+		auto [originalBase, noPrefix] = parsePath(input);
+		if (originalBase == Base::Internal) { return inputStr; }
 
-		auto absolutePath = toAbsolute(input);
-		if (!absolutePath)
+		auto absolute = deserialize(originalBase, noPrefix);
+		if (!absolute)
 		{
 			// There's no hope of finding a shortest relative path
 			// if the absolute path cannot be found.
@@ -361,7 +397,16 @@ namespace lmms::PathUtil
 			return inputStr;
 		}
 
-		auto makeRelativeTo = [](std::string_view absolutePath, Base base) -> std::optional<std::string> {
+		auto absolutePath = stringToPath(std::move(absolute->path));
+		if (std::error_code ec; !absolutePath.is_absolute() || !std::filesystem::exists(absolutePath, ec))
+		{
+			// There's no hope of finding a shortest relative path
+			// if the path doesn't exist or isn't absolute.
+			// TODO: Return std::nullopt?
+			return inputStr;
+		}
+
+		auto makeRelativeTo = [](const std::filesystem::path& absolutePath, Base base) -> std::optional<std::filesystem::path> {
 			assert(base != Base::Absolute);
 
 			// No path can be made internal if it isn't already
@@ -371,22 +416,27 @@ namespace lmms::PathUtil
 			if (!bd) { return std::nullopt; }
 
 			std::error_code ec;
-			const auto relativePath = std::filesystem::relative(absolutePath, *bd, ec).generic_u8string();
+			const auto relativePath = std::filesystem::relative(absolutePath, *bd, ec);
 			if (ec) { return std::nullopt; }
 
 			// Check if the path starts with ".." which would indicate `absolutePath`
 			// is not contained within the base directory
-			if (relativePath.rfind(u8"..", 0) != std::u8string::npos)
+#if defined(LMMS_BUILD_WIN32)
+			if (relativePath.native().starts_with(L".."))
+#else
+			if (relativePath.native().starts_with(".."))
+#endif
 			{
 				return std::nullopt;
 			}
 
 			// The relative path resolved properly
-			return toStdString(relativePath);
+			assert(relativePath.is_relative());
+			return relativePath;
 		};
 
 		auto shortestBase = Base::Absolute;
-		std::optional<std::string> shortestPath;
+		std::optional<std::filesystem::path> shortestPath;
 
 		for (auto base : relativeBases)
 		{
@@ -394,25 +444,39 @@ namespace lmms::PathUtil
 			// are not allowed for that resource
 			if (base == Base::LocalDir && !allowLocal) { continue; }
 
-			if (auto relativePath = makeRelativeTo(*absolutePath, base))
+			if (auto relativePath = makeRelativeTo(absolutePath, base))
 			{
 				if (!shortestPath)
 				{
 					shortestBase = base;
-					shortestPath = *relativePath;
+					shortestPath = *std::move(relativePath);
 				}
-				else if (relativePath->length() < shortestPath->length())
+				else if (relativePath->native().length() < shortestPath->native().length())
 				{
 					shortestBase = base;
-					shortestPath = *relativePath;
+					shortestPath = *std::move(relativePath);
 				}
 			}
 		}
 
-		// TODO: Return std::nullopt if a shortest relative path was not found?
-		return shortestPath.has_value()
-			? std::string{basePrefix(shortestBase)} + *shortestPath
-			: *absolutePath;
+		if (!shortestPath)
+		{
+			// TODO: Return std::nullopt if a shortest relative path was not found?
+			return pathToQString(absolutePath);
+		}
+
+		const auto prefix = basePrefix(shortestBase);
+		return QString::fromUtf8(prefix.data(), prefix.size()) + pathToQString(*shortestPath);
+	}
+
+	auto toShortestRelative(const QString& input, bool allowLocal /* = false*/) -> QString
+	{
+		return serialize(input, allowLocal);
+	}
+
+	auto toShortestRelative(std::string_view input, bool allowLocal /* = false*/) -> QString
+	{
+		return serialize(input, allowLocal);
 	}
 
 	auto toStdString(std::u8string_view input) -> std::string
@@ -432,21 +496,39 @@ namespace lmms::PathUtil
 	auto stringToPath(std::string_view path) -> std::filesystem::path
 	{
 #if defined(LMMS_BUILD_WIN32)
-		return toWString(path).get();
+		return std::u8string_view {
+			reinterpret_cast<const char8_t*>(path.data()),
+			path.size()
+		};
 #else
 		// Assume UTF-8 is the narrow encoding on non-Windows
 		return path;
 #endif
 	}
 
-	auto stringToPath(const QString& path) -> std::filesystem::path
+	auto stringToPath(std::string&& path) -> std::filesystem::path
 	{
 #if defined(LMMS_BUILD_WIN32)
-		// Cast QString's UTF-16 encoded unsigned short* to wchar_t*
-		return reinterpret_cast<const wchar_t*>(toAbsolute(path).utf16());
+		return std::u8string_view {
+			reinterpret_cast<const char8_t*>(path.data()),
+			path.size()
+		};
 #else
-		// Convert to UTF-8, which we assume is the narrow encoding on non-Windows
-		return toAbsolute(path).toStdString();
+		// Assume UTF-8 is the narrow encoding on non-Windows
+		return std::move(path);
+#endif
+	}
+
+	auto stringToPath(const QString& path) -> std::filesystem::path
+	{
+#if (QT_VERSION >= QT_VERSION_CHECK(6, 7, 0))
+		return static_cast<std::u16string_view>(path);
+#else
+		// Cast QString's UTF-16 encoded QChar* to char16_t*
+		return std::u16string_view {
+			reinterpret_cast<const char16_t*>(path.unicode()),
+			static_cast<std::size_t>(path.size())
+		};
 #endif
 	}
 

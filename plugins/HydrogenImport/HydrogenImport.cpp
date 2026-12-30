@@ -9,6 +9,7 @@
 #include "InstrumentTrack.h"
 #include "Note.h"
 #include "MidiClip.h"
+#include "PathUtil.h"
 #include "PatternStore.h"
 #include "Track.h"
 
@@ -224,7 +225,7 @@ bool HydrogenImport::readSong()
 						drum_track[sId]->volumeModel()->setValue( fVolume * 100 );
 						drum_track[sId]->panningModel()->setValue( ( fPan_R - fPan_L ) * 100 );
 						ins = drum_track[sId]->loadInstrument( "audiofileprocessor" );
-						ins->loadFile( sFilename );
+						ins->loadFile(PathUtil::stringToPath(sFilename));
 					}
 					nLayer++;
 					layerNode = ( QDomNode ) layerNode.nextSiblingElement( "layer" );

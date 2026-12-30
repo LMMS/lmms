@@ -129,7 +129,7 @@ protected:
 	*/
 	void saveSettings(QDomDocument &doc, QDomElement &that);
 	void loadSettings(const QDomElement &that);
-	void loadFile(const QString &file);
+	void loadFile(const std::filesystem::path& file);
 
 	/*
 		more functions that must be called from virtuals

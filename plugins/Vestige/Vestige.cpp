@@ -193,13 +193,10 @@ VestigeInstrument::~VestigeInstrument()
 
 void VestigeInstrument::loadSettings( const QDomElement & _this )
 {
-	QString plugin = _this.attribute( "plugin" );
-	if( plugin.isEmpty() )
-	{
-		return;
-	}
+	auto plugin = PathUtil::deserializeToPath(_this.attribute("plugin"));
+	if (!plugin) { return; }
 
-	loadFile( plugin );
+	loadFile(*plugin);
 	m_pluginMutex.lock();
 	if( m_plugin != nullptr )
 	{
@@ -276,7 +273,7 @@ void VestigeInstrument::reloadPlugin()
 
 void VestigeInstrument::saveSettings( QDomDocument & _doc, QDomElement & _this )
 {
-	_this.setAttribute( "plugin", PathUtil::toShortestRelative(m_pluginDLL) );
+	_this.setAttribute("plugin", PathUtil::serialize(m_pluginDLL));
 	m_pluginMutex.lock();
 	if( m_plugin != nullptr )
 	{
@@ -331,7 +328,7 @@ QString VestigeInstrument::nodeName( void ) const
 
 
 
-void VestigeInstrument::loadFile( const QString & _file )
+void VestigeInstrument::loadFile(const std::filesystem::path& file)
 {
 	m_pluginMutex.lock();
 	const bool set_ch_name = ( m_plugin != nullptr &&
@@ -342,15 +339,17 @@ void VestigeInstrument::loadFile( const QString & _file )
 	m_pluginMutex.unlock();
 
 	// if the same is loaded don't load again (for preview)
-	if (instrumentTrack() != nullptr && instrumentTrack()->isPreviewMode() &&
-			m_pluginDLL == PathUtil::toShortestRelative( _file ))
+	if (std::error_code ec; instrumentTrack() != nullptr && instrumentTrack()->isPreviewMode()
+		&& std::filesystem::equivalent(m_pluginDLL, file, ec))
+	{
 		return;
+	}
 
 	if ( m_plugin != nullptr )
 	{
 		closePlugin();
 	}
-	m_pluginDLL = PathUtil::toShortestRelative( _file );
+	m_pluginDLL = file;
 	gui::TextFloat * tf = nullptr;
 	if( gui::getGUI() != nullptr )
 	{
@@ -367,7 +366,8 @@ void VestigeInstrument::loadFile( const QString & _file )
 		m_pluginMutex.unlock();
 		closePlugin();
 		delete tf;
-		collectErrorForUI( VstPlugin::tr( "The VST plugin %1 could not be loaded." ).arg( m_pluginDLL ) );
+		collectErrorForUI(VstPlugin::tr("The VST plugin %1 could not be loaded.")
+			.arg(PathUtil::serialize(m_pluginDLL)));
 		m_pluginDLL = "";
 		return;
 	}
@@ -666,7 +666,7 @@ void VestigeInstrumentView::openPlugin()
 
 	if( m_vi->m_pluginDLL != "" )
 	{
-		QString f = PathUtil::toAbsolute( m_vi->m_pluginDLL );
+		QString f = PathUtil::pathToQString(m_vi->m_pluginDLL);
 		ofd.setDirectory( QFileInfo( f ).absolutePath() );
 		ofd.selectFile( QFileInfo( f ).fileName() );
 	}
@@ -688,7 +688,7 @@ void VestigeInstrumentView::openPlugin()
 			m_vi->p_subWindow = nullptr;
 		}
 
-		m_vi->loadFile( ofd.selectedFiles()[0] );
+		m_vi->loadFile(PathUtil::stringToPath(ofd.selectedFiles()[0]));
 		Engine::audioEngine()->doneChangeInModel();
 		if( m_vi->m_plugin && m_vi->m_plugin->pluginWidget() )
 		{
@@ -840,7 +840,7 @@ void VestigeInstrumentView::dragEnterEvent( QDragEnterEvent * _dee )
 void VestigeInstrumentView::dropEvent( QDropEvent * _de )
 {
 	QString type = StringPairDrag::decodeKey( _de );
-	QString value = StringPairDrag::decodeValue( _de );
+	auto value = StringPairDrag::decodeValueAsPath(_de);
 	if( type == "vstplugin" )
 	{
 		m_vi->loadFile( value );
@@ -1145,7 +1145,7 @@ void ManageVestigeInstrumentView::dragEnterEvent( QDragEnterEvent * _dee )
 void ManageVestigeInstrumentView::dropEvent( QDropEvent * _de )
 {
 	QString type = StringPairDrag::decodeKey( _de );
-	QString value = StringPairDrag::decodeValue( _de );
+	auto value = StringPairDrag::decodeValueAsPath(_de);
 	if( type == "vstplugin" )
 	{
 		m_vi->loadFile( value );

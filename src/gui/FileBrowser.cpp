@@ -702,7 +702,7 @@ void FileBrowserTreeWidget::openInSlicerT(FileItem* item, bool songEditor)
 	auto* track = dynamic_cast<InstrumentTrack*>(Track::create(Track::Type::Instrument, tc));
 
 	track->loadInstrument("slicert");
-	track->instrument()->loadFile(item->fullName());
+	track->instrument()->loadFile(PathUtil::stringToPath(item->fullName()));
 }
 
 QList<QAction*> FileBrowserTreeWidget::getContextActions(FileItem* file, bool songEditor)
@@ -966,7 +966,7 @@ void FileBrowserTreeWidget::handleFile(FileItem * f, InstrumentTrack * it)
 					getPluginFactory()->pluginSupportingExtension(e);
 				i = it->loadInstrument(piakn.info.name(), &piakn.key);
 			}
-			i->loadFile( f->fullName() );
+			i->loadFile(PathUtil::stringToPath(f->fullName()));
 			break;
 		}
 

@@ -53,7 +53,7 @@ public:
 	void saveSettings(QDomDocument& doc, QDomElement& elem) override;
 	void loadSettings(const QDomElement& elem) override;
 
-	void loadFile( const QString & _file ) override;
+	void loadFile(const std::filesystem::path& file) override;
 
 	QString nodeName() const override;
 
@@ -78,9 +78,7 @@ public:
 	BoolModel & stutterModel() { return m_stutterModel; }
 	ComboBoxModel & interpolationModel() { return m_interpolationModel; }
 
-
-public slots:
-	void setAudioFile(const QString& _audio_file, bool _rename = true);
+	void setAudioFile(const std::filesystem::path& path, bool rename = true);
 
 private slots:
 	void reverseModelChanged();

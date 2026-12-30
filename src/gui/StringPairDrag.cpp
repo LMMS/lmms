@@ -117,4 +117,12 @@ QString StringPairDrag::decodeValue( QDropEvent * _de )
 }
 
 
+
+
+std::filesystem::path StringPairDrag::decodeValueAsPath(const QDropEvent* de)
+{
+	return Clipboard::decodeValueAsPath(de->mimeData());
+}
+
+
 } // namespace lmms::gui

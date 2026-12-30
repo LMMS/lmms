@@ -165,14 +165,15 @@ void SampleClip::setSampleFile(const QString& sf)
 	}
 	else
 	{
-		const auto path = PathUtil::stringToPath(sf);
+		const auto path = PathUtil::deserializeToPath(sf.toStdString());
+		if (!path) { return; }
 
 		// TODO: Return an error value back to the caller (via std::expected or our own polyfill)
-		auto buffer = SampleCache::instance().fetchBuffer(path);
+		auto buffer = SampleCache::instance().fetchBuffer(*path);
 		if (!buffer) { return; }
 
 		// TODO: Return an error value back to the caller (via std::expected or our own polyfill)
-		auto thumbnailCache = SampleCache::instance().fetchThumbnailCache(path);
+		auto thumbnailCache = SampleCache::instance().fetchThumbnailCache(*path);
 		if (!thumbnailCache) { return; }
 
 		// Remove any prior offset in the clip

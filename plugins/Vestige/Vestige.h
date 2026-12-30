@@ -68,7 +68,7 @@ public:
 
 	virtual QString nodeName() const;
 
-	virtual void loadFile( const QString & _file );
+	virtual void loadFile(const std::filesystem::path& file);
 
 	virtual bool handleMidiEvent( const MidiEvent& event, const TimePos& time, f_cnt_t offset = 0 );
 
@@ -86,7 +86,7 @@ private:
 	VstPlugin * m_plugin;
 	QMutex m_pluginMutex;
 
-	QString m_pluginDLL;
+	std::filesystem::path m_pluginDLL;
 	gui::SubWindow* m_subWindow;
 	QScrollArea * m_scrollArea;
 	FloatModel ** knobFModel;

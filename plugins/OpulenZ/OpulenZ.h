@@ -70,7 +70,7 @@ public:
 	void loadSettings( const QDomElement & _this ) override;
 	void loadPatch(const unsigned char inst[14]);
 	void tuneEqual(int center, float Hz);
-	void loadFile( const QString& file ) override;
+	void loadFile(const std::filesystem::path& file) override;
 
 	IntModel m_patchModel;
 

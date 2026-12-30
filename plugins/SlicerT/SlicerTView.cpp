@@ -35,6 +35,7 @@
 #include "InstrumentView.h"
 #include "Knob.h"
 #include "LcdSpinBox.h"
+#include "PathUtil.h"
 #include "PixmapButton.h"
 #include "SlicerT.h"
 #include "SlicerTWaveform.h"
@@ -158,9 +159,9 @@ void SlicerTView::exportMidi()
 
 void SlicerTView::openFiles()
 {
-	const auto audioFile = FileDialog::openAudioFile();
-	if (audioFile.isEmpty()) { return; }
-	m_slicerTParent->updateFile(audioFile);
+	const auto audioFile = PathUtil::stringToPath(FileDialog::openAudioFile());
+	if (audioFile.empty()) { return; }
+	m_slicerTParent->loadFile(audioFile);
 }
 
 // all the drag stuff is copied from AudioFileProcessor
@@ -189,13 +190,14 @@ void SlicerTView::dropEvent(QDropEvent* de)
 	if (type == "samplefile")
 	{
 		// set m_wf wave file
-		m_slicerTParent->updateFile(value);
+		m_slicerTParent->loadFile(PathUtil::stringToPath(value));
 		return;
 	}
 	else if (type == QString("clip_%1").arg(static_cast<int>(Track::Type::Sample)))
 	{
 		DataFile dataFile(value.toUtf8());
-		m_slicerTParent->updateFile(dataFile.content().firstChild().toElement().attribute("src"));
+		auto path = PathUtil::stringToPath(dataFile.content().firstChild().toElement().attribute("src"));
+		m_slicerTParent->loadFile(path);
 		de->accept();
 		return;
 	}

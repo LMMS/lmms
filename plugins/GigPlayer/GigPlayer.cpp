@@ -127,7 +127,7 @@ void GigInstrument::saveSettings( QDomDocument & _doc, QDomElement & _this )
 
 void GigInstrument::loadSettings( const QDomElement & _this )
 {
-	openFile( _this.attribute( "src" ), false );
+	openFile(PathUtil::stringToPath(_this.attribute("src")), false);
 	m_patchNum.loadSettings( _this, "patch" );
 	m_bankNum.loadSettings( _this, "bank" );
 
@@ -139,11 +139,11 @@ void GigInstrument::loadSettings( const QDomElement & _this )
 
 
 
-void GigInstrument::loadFile( const QString & _file )
+void GigInstrument::loadFile(const std::filesystem::path& file)
 {
-	if( !_file.isEmpty() && QFileInfo( _file ).exists() )
+	if (!file.empty() && std::filesystem::exists(file))
 	{
-		openFile( _file, false );
+		openFile(file, false);
 		updatePatch();
 		updateSampleRate();
 	}
@@ -211,7 +211,7 @@ void GigInstrument::freeInstance()
 
 
 
-void GigInstrument::openFile( const QString & _gigFile, bool updateTrackName )
+void GigInstrument::openFile(const std::filesystem::path& gigFile, bool updateTrackName)
 {
 	emit fileLoading();
 
@@ -223,8 +223,8 @@ void GigInstrument::openFile( const QString & _gigFile, bool updateTrackName )
 
 		try
 		{
-			m_instance = new GigInstance( PathUtil::toAbsolute( _gigFile ) );
-			m_filename = PathUtil::toShortestRelative( _gigFile );
+			m_instance = new GigInstance(PathUtil::pathToQString(gigFile));
+			m_filename = PathUtil::serialize(gigFile);
 		}
 		catch( ... )
 		{
@@ -237,7 +237,7 @@ void GigInstrument::openFile( const QString & _gigFile, bool updateTrackName )
 
 	if( updateTrackName == true )
 	{
-		instrumentTrack()->setName(PathUtil::cleanName( _gigFile ) );
+		instrumentTrack()->setName(PathUtil::cleanName(gigFile));
 		updatePatch();
 	}
 }
@@ -1061,7 +1061,7 @@ void GigInstrumentView::showFileDialog()
 
 		if( f != "" )
 		{
-			k->openFile( f );
+			k->openFile(PathUtil::stringToPath(f));
 			Engine::getSong()->setModified();
 		}
 	}

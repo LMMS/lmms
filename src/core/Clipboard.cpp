@@ -27,6 +27,7 @@
 #include <QMimeData>
 
 #include "Clipboard.h"
+#include "PathUtil.h"
 
 
 namespace lmms::Clipboard
@@ -92,5 +93,8 @@ namespace lmms::Clipboard
 		return( QString::fromUtf8( mimeData->data( mimeType( MimeType::StringPair ) ) ).section( ':', 1, -1 ) );
 	}
 
-
+	std::filesystem::path decodeValueAsPath(const QMimeData* mimeData)
+	{
+		return PathUtil::stringToPath(decodeValue(mimeData));
+	}
 } // namespace lmms::Clipboard

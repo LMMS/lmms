@@ -32,6 +32,7 @@
 #include <QStringList>
 #include <QObject>
 
+#include <filesystem>
 #include <vector>
 #include "lmms_export.h"
 
@@ -143,7 +144,7 @@ public:
 	}
 
 #ifdef LMMS_HAVE_FLUIDSYNTH
-	const QString & sf2File() const
+	const std::filesystem::path& sf2File() const
 	{
 		return m_sf2File;
 	}
@@ -258,7 +259,7 @@ public:
 	void setVSTDir(const QString & vstDir);
 	void setLADSPADir(const QString & ladspaDir);
 	void setSF2Dir(const QString & sf2Dir);
-	void setSF2File(const QString & sf2File);
+	void setSF2File(std::filesystem::path sf2File);
 	void setSTKDir(const QString & stkDir);
 	void setGIGDir(const QString & gigDir);
 	void setThemeDir(const QString & themeDir);
@@ -292,7 +293,7 @@ private:
 	QString m_ladspaDir;
 	QString m_sf2Dir;
 #ifdef LMMS_HAVE_FLUIDSYNTH
-	QString m_sf2File;
+	std::filesystem::path m_sf2File;
 #endif
 #ifdef LMMS_HAVE_STK
 	QString m_stkDir;

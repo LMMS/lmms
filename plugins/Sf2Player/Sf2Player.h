@@ -77,7 +77,7 @@ public:
 	void saveSettings( QDomDocument & _doc, QDomElement & _parent ) override;
 	void loadSettings( const QDomElement & _this ) override;
 
-	void loadFile( const QString & _file ) override;
+	void loadFile(const std::filesystem::path& file) override;
 
 	auto midiPatch() const -> std::optional<MidiPatch> override;
 	AutomatableModel* childModel(std::string_view modelName) override;
@@ -91,9 +91,9 @@ public:
 
 	void setParameter( const QString & _param, const QString & _value );
 
+	void openFile(const std::filesystem::path& sf2File, bool updateTrackName = true);
 
 public slots:
-	void openFile( const QString & _sf2File, bool updateTrackName = true );
 	void updatePatch();
 	void reloadSynth();
 	

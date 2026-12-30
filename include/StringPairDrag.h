@@ -30,6 +30,7 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QMimeData>
+#include <filesystem>
 
 #include "lmms_export.h"
 
@@ -50,7 +51,8 @@ public:
 						const QString & _allowed_keys );
 	static QString decodeKey( QDropEvent * _de );
 	static QString decodeValue( QDropEvent * _de );
-} ;
+	static std::filesystem::path decodeValueAsPath(const QDropEvent* de);
+};
 
 
 } // namespace lmms::gui

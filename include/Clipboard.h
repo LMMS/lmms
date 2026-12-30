@@ -27,6 +27,7 @@
 
 #include <QDomElement>
 #include <QMap>
+#include <filesystem>
 
 #include "lmms_export.h"
 
@@ -53,6 +54,7 @@ namespace lmms::Clipboard
 	void copyStringPair( const QString & key, const QString & value );
 	QString decodeKey( const QMimeData * mimeData );
 	QString decodeValue( const QMimeData * mimeData );
+	std::filesystem::path decodeValueAsPath(const QMimeData* mimeData);
 
 	inline const char * mimeType( MimeType type )
 	{

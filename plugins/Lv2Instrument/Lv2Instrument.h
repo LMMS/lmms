@@ -68,7 +68,7 @@ public:
 	*/
 	void saveSettings(QDomDocument &doc, QDomElement &that) override;
 	void loadSettings(const QDomElement &that) override;
-	void loadFile(const QString &file) override;
+	void loadFile(const std::filesystem::path& file) override;
 
 	/*
 		realtime funcs

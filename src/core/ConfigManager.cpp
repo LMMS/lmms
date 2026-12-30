@@ -269,10 +269,10 @@ void ConfigManager::setSF2Dir(const QString & sf2Dir)
 
 
 
-void ConfigManager::setSF2File(const QString & sf2File)
+void ConfigManager::setSF2File(std::filesystem::path sf2File)
 {
 #ifdef LMMS_HAVE_FLUIDSYNTH
-	m_sf2File = sf2File;
+	m_sf2File = std::move(sf2File.make_preferred());
 #endif
 }
 
@@ -532,7 +532,7 @@ void ConfigManager::loadConfigFile(const QString & configFile)
 			setSTKDir(value("paths", "stkdir"));
 		#endif
 		#ifdef LMMS_HAVE_FLUIDSYNTH
-			setSF2File(value("paths", "defaultsf2"));
+			setSF2File(PathUtil::stringToPath(value("paths", "defaultsf2")));
 		#endif
 			setBackgroundPicFile(value("paths", "backgroundtheme"));
 		}
@@ -627,7 +627,7 @@ void ConfigManager::saveConfigFile()
 	setValue("paths", "stkdir", m_stkDir);
 #endif
 #ifdef LMMS_HAVE_FLUIDSYNTH
-	setValue("paths", "defaultsf2", m_sf2File);
+	setValue("paths", "defaultsf2", PathUtil::pathToQString(m_sf2File));
 #endif
 	setValue("paths", "backgroundtheme", m_backgroundPicFile);
 
