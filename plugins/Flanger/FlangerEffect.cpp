@@ -113,14 +113,15 @@ Effect::ProcessStatus FlangerEffect::processImpl(SampleFrame* buf, const f_cnt_t
 		m_lfo->tick(&leftLfo, &rightLfo);
 		m_lDelay->setLength( ( float )length + amplitude * (leftLfo+1.0)  );
 		m_rDelay->setLength( ( float )length + amplitude * (rightLfo+1.0)  );
-		if(invertFeedback)
+		if (invertFeedback)
 		{
-			m_lDelay->tick( &buf[f][1] );
-			m_rDelay->tick(&buf[f][0] );
-		} else
+			m_lDelay->tick(buf[f][1]);
+			m_rDelay->tick(buf[f][0]);
+		}
+		else
 		{
-			m_lDelay->tick( &buf[f][0] );
-			m_rDelay->tick( &buf[f][1] );
+			m_lDelay->tick(buf[f][0]);
+			m_rDelay->tick(buf[f][1]);
 		}
 
 		buf[f][0] = ( d * dryS[0] ) + ( w * buf[f][0] );

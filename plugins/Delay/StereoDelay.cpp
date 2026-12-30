@@ -30,64 +30,29 @@ namespace lmms
 {
 
 
-StereoDelay::StereoDelay( int maxTime, int sampleRate )
+StereoDelay::StereoDelay(int maxTime, sample_rate_t sampleRate)
+	: m_maxTime{static_cast<float>(maxTime)}
 {
-	m_buffer = 0;
-	m_maxTime = static_cast<float>(maxTime);
-	m_maxLength = maxTime * sampleRate;
-	m_length = static_cast<float>(m_maxLength);
-
-	m_writeIndex = 0;
-	m_feedback = 0.0f;
-	setSampleRate( sampleRate );
+	setSampleRate(sampleRate);
+	m_length = static_cast<float>(m_maxLength); // m_maxLength set by setSampleRate()
 }
 
 
-
-
-StereoDelay::~StereoDelay()
+void StereoDelay::tick(SampleFrame& frame)
 {
-	if( m_buffer )
-	{
-		delete[] m_buffer;
-	}
+	++m_writeIndex %= m_maxLength;
+	const auto len = static_cast<f_cnt_t>(m_length);
+	const auto readIndex = m_writeIndex - len + (len > m_writeIndex ? m_maxLength : 0);
+	const auto out = m_buffer[readIndex];
+	m_buffer[m_writeIndex] = frame + out * m_feedback;
+	frame = out;
 }
 
 
-
-
-void StereoDelay::tick( SampleFrame& frame )
+void StereoDelay::setSampleRate(sample_rate_t sampleRate)
 {
-	m_writeIndex = ( m_writeIndex + 1 ) % ( int )m_maxLength;
-	int readIndex = m_writeIndex - static_cast<int>(m_length);
-	if (readIndex < 0 ) { readIndex += m_maxLength; }
-	float lOut = m_buffer[ readIndex ][ 0 ];
-	float rOut = m_buffer[ readIndex ] [1 ];
-	m_buffer[ m_writeIndex ][ 0 ] = frame[ 0 ] + ( lOut * m_feedback );
-	m_buffer[ m_writeIndex ][ 1 ] = frame[ 1 ] + ( rOut * m_feedback );
-	frame[ 0 ] = lOut;
-	frame[ 1 ] = rOut;
-}
-
-
-
-
-
-
-void StereoDelay::setSampleRate( int sampleRate )
-{
-	if( m_buffer )
-	{
-		delete[] m_buffer;
-	}
-
-	int bufferSize = ( int )( sampleRate * m_maxTime );
-	m_buffer = new SampleFrame[bufferSize];
-	for( int i = 0 ; i < bufferSize ; i++)
-	{
-		m_buffer[i][0] = 0.0;
-		m_buffer[i][1] = 0.0;
-	}
+	m_maxLength = static_cast<f_cnt_t>(sampleRate * m_maxTime);
+	m_buffer = std::make_unique<SampleFrame[]>(m_maxLength);
 }
 
 

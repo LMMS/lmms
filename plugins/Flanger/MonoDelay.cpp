@@ -23,53 +23,34 @@
  */
 
 #include "MonoDelay.h"
-#include "string.h"
 
 namespace lmms
 {
 
 
-MonoDelay::MonoDelay( int maxTime , int sampleRate )
+MonoDelay::MonoDelay(int maxTime , sample_rate_t sampleRate)
+	: m_maxTime{static_cast<float>(maxTime)}
 {
-	m_buffer = nullptr;
-	m_maxTime = static_cast<float>(maxTime);
-	m_maxLength = maxTime * sampleRate;
-	m_length = static_cast<float>(m_maxLength);
-
-	m_writeIndex = 0;
-	m_feedback = 0.0f;
-	setSampleRate( sampleRate );
+	setSampleRate(sampleRate);
+	m_length = static_cast<float>(m_maxLength); // m_maxLength set by setSampleRate()
 }
 
 
-
-
-MonoDelay::~MonoDelay()
+void MonoDelay::tick(sample_t& sample)
 {
-	delete[] m_buffer;
+	++m_writeIndex %= m_maxLength;
+	const auto len = static_cast<f_cnt_t>(m_length);
+	const auto readIndex = m_writeIndex - len + (len > m_writeIndex ? m_maxLength : 0);
+	const auto out = m_buffer[readIndex];
+	m_buffer[m_writeIndex] = sample + out * m_feedback;
+	sample = out;
 }
 
 
-
-void MonoDelay::tick( sample_t* sample )
+void MonoDelay::setSampleRate(sample_rate_t sampleRate)
 {
-	m_writeIndex = ( m_writeIndex + 1 ) % ( int )m_maxLength;
-	int readIndex = m_writeIndex - static_cast<int>(m_length);
-	if (readIndex < 0 ) { readIndex += m_maxLength; }
-	float out = m_buffer[ readIndex ];
-	m_buffer[ m_writeIndex ] = *sample + ( out * m_feedback );
-	*sample = out;
-}
-
-
-
-
-void MonoDelay::setSampleRate( int sampleRate )
-{
-	delete[] m_buffer;
-
-	m_buffer = new sample_t[( int )( sampleRate * m_maxTime ) ];
-	memset( m_buffer, 0, sizeof(float) * ( int )( sampleRate * m_maxTime ) );
+	m_maxLength = static_cast<f_cnt_t>(sampleRate * m_maxTime);
+	m_buffer = std::make_unique<sample_t[]>(m_maxLength);
 }
 
 
