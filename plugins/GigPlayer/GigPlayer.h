@@ -172,10 +172,8 @@ public:
 
 	// Used to convert sample rates
 	AudioResampler m_resampler;
-	std::array<SampleFrame, DEFAULT_BUFFER_SIZE> m_sourceBuffer;
+	AudioResampler::StagingBuffer m_resamplerBuffer{2, DEFAULT_BUFFER_SIZE};
 	std::array<SampleFrame, DEFAULT_BUFFER_SIZE> m_mixBuffer;
-	std::span<SampleFrame> m_sourceBufferView;
-	std::span<SampleFrame> m_mixBufferView;
 
 	// Used changing the pitch of the note if desired
 	float sampleFreq;

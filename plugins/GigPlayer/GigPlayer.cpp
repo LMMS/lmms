@@ -444,46 +444,25 @@ void GigInstrument::play( SampleFrame* _working_buffer )
 
 			sample.m_resampler.setRatio(freq_factor);
 
-			// TODO: These kind of playback pipelines/graphs are repeated within other parts of the codebase that work
-			// with audio samples. We should find a way to unify this but the right abstraction is not so clear yet.
-			auto framesMixed = f_cnt_t{0};
-			while (framesMixed < frames)
-			{
-				if (sample.m_sourceBufferView.empty())
-				{
-					loadSample(sample, sample.m_sourceBuffer.data(), sample.m_sourceBuffer.size());
+			const auto outputFramesGenerated = sample.m_resampler.process(
+				[&](auto output) {
+					loadSample(sample, reinterpret_cast<SampleFrame*>(output.data()), output.frames());
 
-					for (auto& frame : sample.m_sourceBuffer)
+					for (auto i = 0; i < output.frames(); ++i)
 					{
-						frame *= copy.value();
+						output[i][0] *= copy.value();
+						output[i][1] *= copy.value();
 					}
 
-					sample.pos += sample.m_sourceBuffer.size();
-					sample.adsr.inc(sample.m_sourceBuffer.size());
-					sample.m_sourceBufferView = sample.m_sourceBuffer;
-				}
+					sample.pos += output.frames();
+					sample.adsr.inc(output.frames());
+					return output.frames();
+				},
+				sample.m_resamplerBuffer, InterleavedBufferView{sample.m_mixBuffer.data(), sample.m_mixBuffer.size()});
 
-				if (sample.m_mixBufferView.empty()) { sample.m_mixBufferView = sample.m_mixBuffer; }
-
-				const auto [inputFramesUsed, outputFramesGenerated] = sample.m_resampler.process(
-					{&sample.m_sourceBufferView.data()[0][0], 2, sample.m_sourceBufferView.size()},
-					{&sample.m_mixBufferView.data()[0][0], 2, sample.m_mixBufferView.size()});
-
-				if (inputFramesUsed == 0 && outputFramesGenerated == 0)
-				{
-					std::fill_n(&_working_buffer[framesMixed], frames - framesMixed, SampleFrame{});
-					break;
-				}
-
-				const auto framesToMix = std::min(outputFramesGenerated, frames - framesMixed);
-				for (auto i = f_cnt_t{0}; i < framesToMix; ++i)
-				{
-					_working_buffer[framesMixed + i] += sample.m_mixBufferView[i];
-				}
-
-				sample.m_sourceBufferView = sample.m_sourceBufferView.subspan(inputFramesUsed);
-				sample.m_mixBufferView = sample.m_mixBufferView.subspan(framesToMix);
-				framesMixed += framesToMix;
+			for (auto i = f_cnt_t{0}; i < outputFramesGenerated; ++i)
+			{
+				_working_buffer[i] += sample.m_mixBuffer[i];
 			}
 		}
 	}
