@@ -185,6 +185,9 @@ jobs:
       fail-fast: false
       matrix:
         arch: [ x86_64, arm64 ]
+        exclude:
+          # Disable x86_64 builds due to missing dependencies
+          - arch: x86_64
         include:
           - arch: x86_64
             os: macos-15-intel
