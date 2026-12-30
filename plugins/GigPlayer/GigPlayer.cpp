@@ -444,7 +444,7 @@ void GigInstrument::play( SampleFrame* _working_buffer )
 
 			sample.m_resampler.setRatio(freq_factor);
 
-			const auto outputFramesGenerated = sample.m_resampler.process(
+			const auto outputFramesGenerated = sample.m_resampler.processStream(
 				[&](auto output) {
 					loadSample(sample, reinterpret_cast<SampleFrame*>(output.data()), output.frames());
 

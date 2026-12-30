@@ -106,7 +106,7 @@ bool Sample::play(SampleFrame* dst, PlaybackState* state, size_t numFrames, Loop
 	const auto freqRatio = frequency() / DefaultBaseFreq;
 	state->m_resampler.setRatio(sampleRateRatio * freqRatio * ratio);
 
-	return state->m_resampler.process(
+	return state->m_resampler.processStream(
 		[&](auto output) { return render(reinterpret_cast<SampleFrame*>(output.data()), output.frames(), state, loop); },
 		state->m_resamplerBuffer, InterleavedBufferView{dst, numFrames}) > 0;
 }

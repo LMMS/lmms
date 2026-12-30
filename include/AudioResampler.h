@@ -27,6 +27,7 @@
 
 #include <memory>
 #include <vector>
+
 #include "AudioBufferView.h"
 #include "AudioEngine.h"
 #include "lmms_export.h"
@@ -124,27 +125,38 @@ public:
 	};
 
 	/**
-	 * @brief Constructs an `AudioResampler` instance.
+	 * @brief Constructs a resampler.
 	 * @param mode The resampling mode to use.
-	 * @param channels Number of audio channels. Defaults to `2` (stereo).
+	 * @param channels Number of audio channels. Defaults to 2 (stereo).
 	 */
 	AudioResampler(Mode mode, ch_cnt_t channels = 2);
 
 	/**
-	 * @brief Process a block of interleaved audio input from `input` and resample it into `output`.
+	 * @brief Resamples a fixed block of input into a fixed block of output.
 	 *
 	 * @param input The interleaved audio input.
 	 * @param output The interleaved audio output.
 	 *
-	 * @throws `std::invalid_argument` if a channel mismatch has been detected.
-	 * @throws `std::runtime_error` if the resampling process has failed.
+	 * @pre input.channels() == channels()
+	 * @pre output.channels() == channels()
 	 *
-	 * @remark This utility class does not cache the input and output buffers, making it stateless. In other words,
-	 * `input` is directly resampled into the `output`.
+	 * @note This function is stateless and directly resamples as much @a input as possible into @a output. Not all the
+	 * input given may be used, so callers are responsible for ensuring proper management of it.
 	 *
 	 * @returns the result of the resampling process. See @ref Result for more details.
 	 */
 	[[nodiscard]] auto process(InterleavedBufferView<const float> input, InterleavedBufferView<float> output) -> Result;
+
+	/**
+	 * @brief Resamples a periodic signal into @a output.
+	 *
+	 * This function resamples @a input into @a output, but treats @a input as being a periodic signal. If more input is
+	 * required during resampling, @a input is reused by wrapping around the buffer.
+	 *
+	 * @param input The input signal.
+	 * @param output The fixed output buffer.
+	 */
+	void processWave(InterleavedBufferView<const float> input, InterleavedBufferView<float> output);
 
 	/**
 	 * @brief Process the audio stream generated from a callback incrementally.
@@ -162,7 +174,8 @@ public:
 	 */
 	template <typename InputCallback>
 		requires(std::is_invocable_r_v<f_cnt_t, InputCallback, InterleavedBufferView<float>>)
-	auto process(InputCallback input, StagingBuffer& stagingBuffer, InterleavedBufferView<float> output) -> f_cnt_t
+	auto processStream(InputCallback input, StagingBuffer& stagingBuffer, InterleavedBufferView<float> output)
+		-> f_cnt_t
 	{
 		assert(output.channels() == m_channels && "invalid channel count");
 		assert(stagingBuffer.channels() == m_channels && "invalid channel count");
@@ -173,11 +186,7 @@ public:
 			if (stagingBuffer.empty())
 			{
 				const auto framesRendered = input(stagingBuffer.buffer());
-
-				if (framesRendered > 0)
-				{
-					stagingBuffer.commit(framesRendered);
-				}
+				if (framesRendered > 0) { stagingBuffer.commit(framesRendered); }
 			}
 
 			const auto result = process(stagingBuffer.view(), output.subspan(outputFramesGenerated));
