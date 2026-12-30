@@ -1044,7 +1044,7 @@ void GigInstrumentView::showFileDialog()
 
 	if( k->m_filename != "" )
 	{
-		QString f = PathUtil::toAbsolute( k->m_filename );
+		QString f = PathUtil::deserialize(k->m_filename).value();
 		ofd.setDirectory( QFileInfo( f ).absolutePath() );
 		ofd.selectFile( QFileInfo( f ).fileName() );
 	}

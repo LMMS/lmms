@@ -314,16 +314,12 @@ namespace lmms::PathUtil
 		return cleanName(stringToPath(path));
 	}
 
-	auto toAbsolute(const QString& input, bool* error /* = nullptr*/) -> QString
+	auto deserialize(const QString& input) -> std::optional<QString>
 	{
-		if (const auto result = deserialize(input.toStdString()))
-		{
-			if (error) { *error = false; }
-			return QString::fromStdString(result->path);
-		}
-
-		if (error) { *error = true; }
-		return QString{};
+		auto result = deserialize(std::string_view{input.toStdString()});
+		return result
+			? QString::fromStdString(result->path)
+			: std::optional<QString>{};
 	}
 
 	auto deserialize(std::string_view input) -> std::optional<PathData>
@@ -477,20 +473,6 @@ namespace lmms::PathUtil
 	auto toShortestRelative(std::string_view input, bool allowLocal /* = false*/) -> QString
 	{
 		return serialize(input, allowLocal);
-	}
-
-	auto toStdString(std::u8string_view input) -> std::string
-	{
-		return !input.empty()
-			? std::string{reinterpret_cast<const char*>(input.data()), input.size()}
-			: std::string{};
-	}
-
-	auto toStdStringView(std::u8string_view input) -> std::string_view
-	{
-		return !input.empty()
-			? std::string_view{reinterpret_cast<const char*>(input.data()), input.size()}
-			: std::string_view{};
 	}
 
 	auto stringToPath(std::string_view path) -> std::filesystem::path

@@ -105,12 +105,11 @@ namespace lmms::PathUtil
 	//! @returns The extensionless base name (stem) of the given path
 	LMMS_EXPORT auto cleanName(std::string_view path) -> QString;
 
-	//! @brief Converts a serialized path to an absolute path usable by file APIs // TODO: Rename or remove
+	//! @brief Converts a serialized path to deserialized path string
 	//!
 	//! @param input A prefixed path, absolute path, or a (legacy) non-prefixed relative path
-	//! @param error For optional error reporting
-	//! @returns An absolute path if successful, else an empty string
-	LMMS_EXPORT auto toAbsolute(const QString& input, bool* error = nullptr) -> QString;
+	//! @returns Deserialized path if successful, else std::nullopt
+	LMMS_EXPORT auto deserialize(const QString& input) -> std::optional<QString>;
 
 	//! @brief Converts a serialized path to deserialized path data (a base + string pair).
 	//!
@@ -156,15 +155,6 @@ namespace lmms::PathUtil
 	//! @returns The shortest relative path if successful. If all bases fail, returns an absolute path.
 	//!          And if the absolute path conversion fails, returns the input unchanged.
 	LMMS_EXPORT auto serialize(std::string_view input, bool allowLocal = false) -> QString;
-
-	LMMS_EXPORT auto toShortestRelative(const QString& input, bool allowLocal = false) -> QString; // TODO: Remove
-	LMMS_EXPORT auto toShortestRelative(std::string_view input, bool allowLocal = false) -> QString; // TODO: Remove
-
-	//! Converts std::u8string_view to std::string TODO: Remove?
-	LMMS_EXPORT auto toStdString(std::u8string_view input) -> std::string;
-
-	//! Converts std::u8string_view to std::string_view TODO: Remove?
-	LMMS_EXPORT auto toStdStringView(std::u8string_view input) -> std::string_view;
 
 	//! Converts a non-prefixed path string to a std::filesystem::path
 	LMMS_EXPORT auto stringToPath(std::string_view path) -> std::filesystem::path;

@@ -282,7 +282,7 @@ void TripleOscillator::loadSettings( const QDomElement & _this )
 
 		if (auto userWaveFile = _this.attribute("userwavefile" + is); !userWaveFile.isEmpty())
 		{
-			if (QFileInfo(PathUtil::toAbsolute(userWaveFile)).exists())
+			if (QFileInfo(PathUtil::deserialize(userWaveFile).value_or(QString{})).exists())
 			{
 				m_osc[i]->m_sampleBuffer = SampleBuffer::fromFile(userWaveFile);
 				m_osc[i]->m_userAntiAliasWaveTable = Oscillator::generateAntiAliasUserWaveTable(m_osc[i]->m_sampleBuffer.get());

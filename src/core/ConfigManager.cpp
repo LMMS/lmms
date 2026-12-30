@@ -602,12 +602,12 @@ void ConfigManager::loadConfigFile(const QString & configFile)
 
 	for (auto& file : m_recentlyOpenedProjects)
 	{
-		file = PathUtil::toAbsolute(file);
+		file = PathUtil::deserialize(file).value_or(QString{});
 	}
 
 	for (auto& file : m_favoriteItems)
 	{
-		file = PathUtil::toAbsolute(file);
+		file = PathUtil::deserialize(file).value_or(QString{});
 	}
 }
 
@@ -652,7 +652,7 @@ void ConfigManager::saveConfigFile()
 	for (const auto& recentlyOpenedProject : m_recentlyOpenedProjects)
 	{
 		QDomElement n = doc.createElement("file");
-		n.setAttribute("path", PathUtil::toShortestRelative(recentlyOpenedProject));
+		n.setAttribute("path", PathUtil::serialize(recentlyOpenedProject));
 		recent_files.appendChild(n);
 	}
 	lmms_config.appendChild(recent_files);
@@ -662,7 +662,7 @@ void ConfigManager::saveConfigFile()
 	for (const auto& favoriteItem : m_favoriteItems)
 	{
 		QDomElement n = doc.createElement("item");
-		n.setAttribute("path", PathUtil::toShortestRelative(favoriteItem));
+		n.setAttribute("path", PathUtil::serialize(favoriteItem));
 		favorite_items.appendChild(n);
 	}
 

@@ -359,7 +359,7 @@ void SampleClip::loadSettings( const QDomElement & _this )
 
 	if (const auto srcFile = _this.attribute("src"); !srcFile.isEmpty())
 	{
-		if (QFileInfo(PathUtil::toAbsolute(srcFile)).exists())
+		if (auto file = PathUtil::deserializeToPath(srcFile); file && std::filesystem::exists(*file))
 		{
 			setSampleFile(srcFile);
 		}
