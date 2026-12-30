@@ -565,13 +565,13 @@ ValueBuffer * AutomatableModel::valueBuffer()
 			switch( m_scaleType )
 			{
 			case ScaleType::Linear:
-				for (int i = 0; i < m_valueBuffer.size(); i++)
+				for (size_t i = 0; i < m_valueBuffer.size(); i++)
 				{
 					nvalues[i] = minValue<float>() + ( range() * values[i] );
 				}
 				break;
 			case ScaleType::Logarithmic:
-				for (int i = 0; i < m_valueBuffer.size(); i++)
+				for (size_t i = 0; i < m_valueBuffer.size(); i++)
 				{
 					nvalues[i] = logToLinearScale( values[i] );
 				}
