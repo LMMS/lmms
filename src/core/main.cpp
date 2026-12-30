@@ -27,8 +27,6 @@
 #include "lmmsversion.h"
 #include "versioninfo.h"
 
-#include "denormals.h"
-
 #include <QDebug>
 #include <QFileInfo>
 #include <QLocale>
@@ -64,6 +62,7 @@
 #include "embed.h"
 #include "Engine.h"
 #include "GuiApplication.h"
+#include "Hardware.h"
 #include "ImportFilter.h"
 #include "MainWindow.h"
 #include "MixHelpers.h"
@@ -99,10 +98,19 @@ void sigfpeHandler(int signum)
 }
 #endif
 
-static inline QString baseName( const QString & file )
+static inline QString baseName(const QString& file)
 {
-	return QFileInfo( file ).absolutePath() + "/" +
-			QFileInfo( file ).completeBaseName();
+	const QFileInfo i{file};
+	if (i.isFile())
+	{
+		return i.absolutePath() + '/' + i.completeBaseName();
+	}
+	else if (i.isDir())
+	{
+		return i.absoluteFilePath();
+	}
+	std::fprintf(stderr, "Path is not a file nor directory: `%s`\n", file.toUtf8().constData());
+	std::abort();
 }
 
 
@@ -190,12 +198,6 @@ void printHelp()
 		"          Default: 160.\n"
 		"  -f, --format <format>         Specify format of render-output where\n"
 		"          Format is either 'wav', 'flac', 'ogg' or 'mp3'.\n"
-		"  -i, --interpolation <method>   Specify interpolation method\n"
-		"          Possible values:\n"
-		"            - linear\n"
-		"            - sincfastest (default)\n"
-		"            - sincmedium\n"
-		"            - sincbest\n"
 		"  -l, --loop                     Render as a loop\n"
 		"  -m, --mode                     Stereo mode used for MP3 export\n"
 		"          Possible values: s, j, m\n"
@@ -292,11 +294,7 @@ int main( int argc, char * * argv )
 		}
 		else if (arg == "--geometry" || arg == "-geometry")
 		{
-			if (arg == "--geometry")
-			{
-				// Delete the first "-" so Qt recognize the option
-				strcpy(argv[i], "-geometry");
-			}
+			if (arg == "--geometry") { argv[i]++; } // Delete the first "-" so Qt recognize the option
 			// option -geometry is filtered by Qt later,
 			// so we need to check its presence now to
 			// determine, if the application should run in
@@ -358,10 +356,10 @@ int main( int argc, char * * argv )
 	// initialize memory managers
 	NotePlayHandleManager::init();
 
-	// intialize RNG
+	// initialize RNG
 	srand( getpid() + time( 0 ) );
 
-	disable_denormals();
+	disableDenormals();
 
 #if !defined(LMMS_BUILD_WIN32) && !defined(LMMS_BUILD_HAIKU)
 	if ( ( getuid() == 0 || geteuid() == 0 ) && !allowRoot )
@@ -370,12 +368,16 @@ int main( int argc, char * * argv )
 		return EXIT_FAILURE;
 	}
 #endif
+
+#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
+	// High-DPI scaling is always enabled in Qt >= 6.0
 	QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+#endif
+
 	QCoreApplication * app = coreOnly ?
 			new QCoreApplication( argc, argv ) :
 					new gui::MainApplication(argc, argv);
 
-	AudioEngine::qualitySettings qs(AudioEngine::qualitySettings::Interpolation::Linear);
 	OutputSettings os(44100, 160, OutputSettings::BitDepth::Depth16Bit, OutputSettings::StereoMode::JointStereo);
 	ProjectRenderer::ExportFileFormat eff = ProjectRenderer::ExportFileFormat::Wave;
 
@@ -487,7 +489,7 @@ int main( int argc, char * * argv )
 
 
 			fileToLoad = QString::fromLocal8Bit( argv[i] );
-			renderOut = fileToLoad;
+			renderOut = baseName(fileToLoad);
 		}
 		else if( arg == "--loop" || arg == "-l" )
 		{
@@ -502,8 +504,7 @@ int main( int argc, char * * argv )
 				return usageError( "No output file specified" );
 			}
 
-
-			renderOut = QString::fromLocal8Bit( argv[i] );
+			renderOut = baseName(QString::fromLocal8Bit(argv[i]));
 		}
 		else if( arg == "--format" || arg == "-f" )
 		{
@@ -615,39 +616,6 @@ int main( int argc, char * * argv )
 		{
 			os.setBitDepth(OutputSettings::BitDepth::Depth32Bit);
 		}
-		else if( arg == "--interpolation" || arg == "-i" )
-		{
-			++i;
-
-			if( i == argc )
-			{
-				return usageError( "No interpolation method specified" );
-			}
-
-
-			const QString ip = QString( argv[i] );
-
-			if( ip == "linear" )
-			{
-		qs.interpolation = AudioEngine::qualitySettings::Interpolation::Linear;
-			}
-			else if( ip == "sincfastest" )
-			{
-		qs.interpolation = AudioEngine::qualitySettings::Interpolation::SincFastest;
-			}
-			else if( ip == "sincmedium" )
-			{
-		qs.interpolation = AudioEngine::qualitySettings::Interpolation::SincMedium;
-			}
-			else if( ip == "sincbest" )
-			{
-		qs.interpolation = AudioEngine::qualitySettings::Interpolation::SincBest;
-			}
-			else
-			{
-				return usageError( QString( "Invalid interpolation method %1" ).arg( argv[i] ) );
-			}
-		}
 		else if( arg == "--import" )
 		{
 			++i;
@@ -711,10 +679,6 @@ int main( int argc, char * * argv )
 
 	ConfigManager::inst()->loadConfigFile(configFile);
 
-	// Hidden settings
-	MixHelpers::setNaNHandler( ConfigManager::inst()->value( "app",
-						"nanhandler", "1" ).toInt() );
-
 	// set language
 	QString pos = ConfigManager::inst()->value( "app", "language" );
 	if( pos.isEmpty() )
@@ -769,14 +733,10 @@ int main( int argc, char * * argv )
 
 		// when rendering multiple tracks, renderOut is a directory
 		// otherwise, it is a file, so we need to append the file extension
-		if ( !renderTracks )
-		{
-			renderOut = baseName( renderOut ) +
-				ProjectRenderer::getFileExtensionFromFormat(eff);
-		}
+		if (!renderTracks) { renderOut += ProjectRenderer::getFileExtensionFromFormat(eff); }
 
 		// create renderer
-		auto r = new RenderManager(qs, os, eff, renderOut);
+		auto r = new RenderManager(os, eff, renderOut);
 		QCoreApplication::instance()->connect( r,
 				SIGNAL(finished()), SLOT(quit()));
 
@@ -895,9 +855,9 @@ int main( int argc, char * * argv )
 			getGUI()->mainWindow()->showMaximized();
 		}
 
-		// Handle macOS-style FileOpen QEvents
+		// Handle macOS-style FileOpen QEvents, unless the user chose to recover
 		QString queuedFile = static_cast<MainApplication *>( app )->queuedFile();
-		if ( !queuedFile.isEmpty() ) {
+		if (!queuedFile.isEmpty() && fileToLoad != recoveryFile) {
 			fileToLoad = queuedFile;
 		}
 

@@ -377,7 +377,7 @@ void CompressorControlDialog::updateDisplay()
 		return;
 	}
 
-	if (!m_controls->m_effect->isEnabled() || !m_controls->m_effect->isRunning())
+	if (!m_controls->m_effect->isProcessingAudio())
 	{
 		m_controls->m_effect->m_displayPeak[0] = COMP_NOISE_FLOOR;
 		m_controls->m_effect->m_displayPeak[1] = COMP_NOISE_FLOOR;
@@ -616,7 +616,7 @@ void CompressorControlDialog::paintEvent(QPaintEvent *event)
 	m_p.setOpacity(0.25);
 	m_p.drawPixmap(0, 0, m_kneePixmap);
 	m_p.setOpacity(1);
-	if (m_controls->m_effect->isEnabled() && m_controls->m_effect->isRunning())
+	if (m_controls->m_effect->isProcessingAudio())
 	{
 		m_p.drawPixmap(0, 0, m_kneePixmap2);
 	}
@@ -645,6 +645,7 @@ void CompressorControlDialog::resizeEvent(QResizeEvent *event)
 
 void CompressorControlDialog::wheelEvent(QWheelEvent * event)
 {
+	if (event->angleDelta().y() == 0) { return; }
 	const float temp = m_dbRange;
 	const float dbRangeNew = m_dbRange - copysignf(COMP_GRID_SPACING, event->angleDelta().y());
 	m_dbRange = round(qBound(COMP_GRID_SPACING, dbRangeNew, COMP_GRID_MAX) / COMP_GRID_SPACING) * COMP_GRID_SPACING;

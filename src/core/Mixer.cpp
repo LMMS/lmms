@@ -22,18 +22,22 @@
  *
  */
 
+#include "Mixer.h"
+
 #include <QDomElement>
 
 #include "AudioEngine.h"
 #include "AudioEngineWorkerThread.h"
 #include "Mixer.h"
-#include "MixHelpers.h"
 #include "Song.h"
 
 #include "InstrumentTrack.h"
+#include "MixHelpers.h"
 #include "PatternStore.h"
 #include "SampleTrack.h"
 #include "TrackContainer.h" // For TrackContainer::TrackList typedef
+
+#include <algorithm>
 
 namespace lmms
 {
@@ -63,7 +67,7 @@ MixerChannel::MixerChannel( int idx, Model * _parent ) :
 	m_stillRunning( false ),
 	m_peakLeft( 0.0f ),
 	m_peakRight( 0.0f ),
-	m_buffer( new SampleFrame[Engine::audioEngine()->framesPerPeriod()] ),
+	m_buffer(Engine::audioEngine()->framesPerPeriod()),
 	m_muteModel( false, _parent ),
 	m_soloModel( false, _parent ),
 	m_volumeModel(1.f, 0.f, 2.f, 0.001f, _parent),
@@ -73,7 +77,7 @@ MixerChannel::MixerChannel( int idx, Model * _parent ) :
 	m_dependenciesMet(0),
 	m_channelIndex(idx)
 {
-	zeroSampleFrames(m_buffer, Engine::audioEngine()->framesPerPeriod());
+	m_buffer.allocateInterleavedBuffer();
 }
 
 
@@ -81,7 +85,6 @@ MixerChannel::MixerChannel( int idx, Model * _parent ) :
 
 MixerChannel::~MixerChannel()
 {
-	delete[] m_buffer;
 }
 
 
@@ -163,7 +166,7 @@ void MixerChannel::unmuteReceiverForSolo()
 
 void MixerChannel::doProcessing()
 {
-	const fpp_t fpp = Engine::audioEngine()->framesPerPeriod();
+	const f_cnt_t fpp = Engine::audioEngine()->framesPerPeriod();
 
 	if( m_muted == false )
 	{
@@ -173,51 +176,48 @@ void MixerChannel::doProcessing()
 			FloatModel * sendModel = senderRoute->amount();
 			if( ! sendModel ) qFatal( "Error: no send model found from %d to %d", senderRoute->senderIndex(), m_channelIndex );
 
-			if( sender->m_hasInput || sender->m_stillRunning )
+			if (sender->m_buffer.hasAnySignal() || sender->m_stillRunning)
 			{
+				auto buffer = m_buffer.interleavedBuffer().asSampleFrames();
+
 				// figure out if we're getting sample-exact input
 				ValueBuffer * sendBuf = sendModel->valueBuffer();
 				ValueBuffer * volBuf = sender->m_volumeModel.valueBuffer();
 
 				// mix it's output with this one's output
-				SampleFrame* ch_buf = sender->m_buffer;
+				auto ch_buf = sender->m_buffer.interleavedBuffer().asSampleFrames();
 
 				// use sample-exact mixing if sample-exact values are available
 				if( ! volBuf && ! sendBuf ) // neither volume nor send has sample-exact data...
 				{
 					const float v = sender->m_volumeModel.value() * sendModel->value();
-					MixHelpers::addSanitizedMultiplied( m_buffer, ch_buf, v, fpp );
+					MixHelpers::addMultiplied(buffer.data(), ch_buf.data(), v, fpp);
 				}
 				else if( volBuf && sendBuf ) // both volume and send have sample-exact data
 				{
-					MixHelpers::addSanitizedMultipliedByBuffers( m_buffer, ch_buf, volBuf, sendBuf, fpp );
+					MixHelpers::addMultipliedByBuffers(buffer.data(), ch_buf.data(), volBuf, sendBuf, fpp);
 				}
 				else if( volBuf ) // volume has sample-exact data but send does not
 				{
 					const float v = sendModel->value();
-					MixHelpers::addSanitizedMultipliedByBuffer( m_buffer, ch_buf, v, volBuf, fpp );
+					MixHelpers::addMultipliedByBuffer(buffer.data(), ch_buf.data(), v, volBuf, fpp);
 				}
 				else // vice versa
 				{
 					const float v = sender->m_volumeModel.value();
-					MixHelpers::addSanitizedMultipliedByBuffer( m_buffer, ch_buf, v, sendBuf, fpp );
+					MixHelpers::addMultipliedByBuffer(buffer.data(), ch_buf.data(), v, sendBuf, fpp);
 				}
-				m_hasInput = true;
+				toPlanar(m_buffer.interleavedBuffer(), m_buffer.groupBuffers(0));
+				m_buffer.mixSilenceFlags(sender->m_buffer);
 			}
 		}
 
 
 		const float v = m_volumeModel.value();
 
-		if( m_hasInput )
-		{
-			// only start fxchain when we have input...
-			m_fxChain.startRunning();
-		}
+		m_stillRunning = m_fxChain.processAudioBuffer(m_buffer);
 
-		m_stillRunning = m_fxChain.processAudioBuffer( m_buffer, fpp, m_hasInput );
-
-		SampleFrame peakSamples = getAbsPeakValues(m_buffer, fpp);
+		const auto peakSamples = SampleFrame{m_buffer.absPeakValue(0), m_buffer.absPeakValue(1)};
 		m_peakLeft = std::max(m_peakLeft, peakSamples[0] * v);
 		m_peakRight = std::max(m_peakRight, peakSamples[1] * v);
 	}
@@ -276,6 +276,7 @@ int Mixer::createChannel()
 		m_mixerChannels[index]->m_muteModel.setValue(true);
 	}
 
+	emit channelCreated(index);
 	return index;
 }
 
@@ -336,50 +337,6 @@ void Mixer::deleteChannel( int index )
 	// channel deletion is performed between mixer rounds
 	Engine::audioEngine()->requestChangeInModel();
 
-	// go through every instrument and adjust for the channel index change
-	TrackContainer::TrackList tracks;
-
-	auto& songTracks = Engine::getSong()->tracks();
-	auto& patternStoreTracks = Engine::patternStore()->tracks();
-	tracks.insert(tracks.end(), songTracks.begin(), songTracks.end());
-	tracks.insert(tracks.end(), patternStoreTracks.begin(), patternStoreTracks.end());
-
-	for( Track* t : tracks )
-	{
-		if( t->type() == Track::Type::Instrument )
-		{
-			auto inst = dynamic_cast<InstrumentTrack*>(t);
-			int val = inst->mixerChannelModel()->value(0);
-			if( val == index )
-			{
-				// we are deleting this track's channel send
-				// send to master
-				inst->mixerChannelModel()->setValue(0);
-			}
-			else if( val > index )
-			{
-				// subtract 1 to make up for the missing channel
-				inst->mixerChannelModel()->setValue(val-1);
-			}
-		}
-		else if( t->type() == Track::Type::Sample )
-		{
-			auto strk = dynamic_cast<SampleTrack*>(t);
-			int val = strk->mixerChannelModel()->value(0);
-			if( val == index )
-			{
-				// we are deleting this track's channel send
-				// send to master
-				strk->mixerChannelModel()->setValue(0);
-			}
-			else if( val > index )
-			{
-				// subtract 1 to make up for the missing channel
-				strk->mixerChannelModel()->setValue(val-1);
-			}
-		}
-	}
-
 	MixerChannel * ch = m_mixerChannels[index];
 
 	// delete all of this channel's sends and receives
@@ -419,6 +376,8 @@ void Mixer::deleteChannel( int index )
 		}
 	}
 
+	emit channelDeleted(index);
+
 	Engine::audioEngine()->doneChangeInModel();
 }
 
@@ -427,10 +386,8 @@ void Mixer::deleteChannel( int index )
 void Mixer::moveChannelLeft( int index )
 {
 	// can't move master or first channel
-	if (index <= 1 || static_cast<std::size_t>(index) >= m_mixerChannels.size())
-	{
-		return;
-	}
+	if (index <= 1 || static_cast<std::size_t>(index) >= m_mixerChannels.size()) { return; }
+
 	// channels to swap
 	int a = index - 1, b = index;
 
@@ -438,49 +395,14 @@ void Mixer::moveChannelLeft( int index )
 	if (m_lastSoloed == a) { m_lastSoloed = b; }
 	else if (m_lastSoloed == b) { m_lastSoloed = a; }
 
-	// go through every instrument and adjust for the channel index change
-	const TrackContainer::TrackList& songTrackList = Engine::getSong()->tracks();
-	const TrackContainer::TrackList& patternTrackList = Engine::patternStore()->tracks();
-
-	for (const auto& trackList : {songTrackList, patternTrackList})
-	{
-		for (const auto& track : trackList)
-		{
-			if (track->type() == Track::Type::Instrument)
-			{
-				auto inst = (InstrumentTrack*)track;
-				int val = inst->mixerChannelModel()->value(0);
-				if( val == a )
-				{
-					inst->mixerChannelModel()->setValue(b);
-				}
-				else if( val == b )
-				{
-					inst->mixerChannelModel()->setValue(a);
-				}
-			}
-			else if (track->type() == Track::Type::Sample)
-			{
-				auto strk = (SampleTrack*)track;
-				int val = strk->mixerChannelModel()->value(0);
-				if( val == a )
-				{
-					strk->mixerChannelModel()->setValue(b);
-				}
-				else if( val == b )
-				{
-					strk->mixerChannelModel()->setValue(a);
-				}
-			}
-		}
-	}
-
 	// Swap positions in array
-	qSwap(m_mixerChannels[index], m_mixerChannels[index - 1]);
+	std::swap(m_mixerChannels[index], m_mixerChannels[index - 1]);
 
 	// Update m_channelIndex of both channels
 	m_mixerChannels[index]->setIndex(index);
 	m_mixerChannels[index - 1]->setIndex(index - 1);
+
+	emit channelsSwapped(index, index - 1);
 }
 
 
@@ -563,8 +485,7 @@ void Mixer::deleteChannelSend( MixerRoute * route )
 
 	auto removeFromMixerRoute = [route](MixerRouteVector& routeVec)
 	{
-		auto it = std::find(routeVec.begin(), routeVec.end(), route);
-		if (it != routeVec.end()) { routeVec.erase(it); }
+		if (auto it = std::ranges::find(routeVec, route); it != routeVec.end()) { routeVec.erase(it); }
 	};
 
 	// remove us from from's sends
@@ -642,14 +563,19 @@ FloatModel * Mixer::channelSendModel( mix_ch_t fromChannel, mix_ch_t toChannel )
 
 
 
-void Mixer::mixToChannel( const SampleFrame* _buf, mix_ch_t _ch )
+void Mixer::mixToChannel(const AudioBuffer& buffer, mix_ch_t dest)
 {
-	if( m_mixerChannels[_ch]->m_muteModel.value() == false )
+	const auto channel = m_mixerChannels[dest];
+	if (!channel->m_muteModel.value())
 	{
-		m_mixerChannels[_ch]->m_lock.lock();
-		MixHelpers::add( m_mixerChannels[_ch]->m_buffer, _buf, Engine::audioEngine()->framesPerPeriod() );
-		m_mixerChannels[_ch]->m_hasInput = true;
-		m_mixerChannels[_ch]->m_lock.unlock();
+		channel->m_lock.lock();
+		MixHelpers::add(channel->m_buffer.groupBuffers(0), buffer.groupBuffers(0));
+
+		// Copy the planar buffer to the temporary interleaved buffer so they stay in sync
+		toInterleaved(channel->m_buffer.groupBuffers(0), channel->m_buffer.interleavedBuffer());
+
+		channel->m_buffer.mixSilenceFlags(buffer);
+		channel->m_lock.unlock();
 	}
 }
 
@@ -658,7 +584,7 @@ void Mixer::mixToChannel( const SampleFrame* _buf, mix_ch_t _ch )
 
 void Mixer::prepareMasterMix()
 {
-	zeroSampleFrames(m_mixerChannels[0]->m_buffer, Engine::audioEngine()->framesPerPeriod());
+	m_mixerChannels[0]->m_buffer.silenceAllChannels();
 }
 
 
@@ -709,6 +635,8 @@ void Mixer::masterMix( SampleFrame* _buf )
 		AudioEngineWorkerThread::startAndWaitForJobs();
 	}
 
+	auto buffer = m_mixerChannels[0]->m_buffer.interleavedBuffer().asSampleFrames();
+
 	// handle sample-exact data in master volume fader
 	ValueBuffer * volBuf = m_mixerChannels[0]->m_volumeModel.valueBuffer();
 
@@ -716,25 +644,23 @@ void Mixer::masterMix( SampleFrame* _buf )
 	{
 		for( int f = 0; f < fpp; f++ )
 		{
-			m_mixerChannels[0]->m_buffer[f][0] *= volBuf->values()[f];
-			m_mixerChannels[0]->m_buffer[f][1] *= volBuf->values()[f];
+			buffer[f][0] *= volBuf->values()[f];
+			buffer[f][1] *= volBuf->values()[f];
 		}
 	}
 
 	const float v = volBuf
 		? 1.0f
 		: m_mixerChannels[0]->m_volumeModel.value();
-	MixHelpers::addSanitizedMultiplied( _buf, m_mixerChannels[0]->m_buffer, v, fpp );
+	MixHelpers::addMultiplied(_buf, buffer.data(), v, fpp);
 
 	// clear all channel buffers and
 	// reset channel process state
 	for( int i = 0; i < numChannels(); ++i)
 	{
-		zeroSampleFrames(m_mixerChannels[i]->m_buffer, Engine::audioEngine()->framesPerPeriod());
+		m_mixerChannels[i]->m_buffer.silenceAllChannels();
 		m_mixerChannels[i]->reset();
 		m_mixerChannels[i]->m_queued = false;
-		// also reset hasInput
-		m_mixerChannels[i]->m_hasInput = false;
 		m_mixerChannels[i]->m_dependenciesMet = 0;
 	}
 }
@@ -801,6 +727,7 @@ void Mixer::saveSettings( QDomDocument & _doc, QDomElement & _this )
 		ch->m_volumeModel.saveSettings( _doc, mixch, "volume" );
 		ch->m_muteModel.saveSettings( _doc, mixch, "muted" );
 		ch->m_soloModel.saveSettings( _doc, mixch, "soloed" );
+		mixch.setAttribute("mutedBeforeSolo", static_cast<int>(ch->m_muteBeforeSolo));
 		mixch.setAttribute("num", static_cast<qulonglong>(i));
 		mixch.setAttribute( "name", ch->m_name );
 		if (const auto& color = ch->color()) { mixch.setAttribute("color", color->name()); }
@@ -849,6 +776,9 @@ void Mixer::loadSettings( const QDomElement & _this )
 		m_mixerChannels[num]->m_volumeModel.loadSettings( mixch, "volume" );
 		m_mixerChannels[num]->m_muteModel.loadSettings( mixch, "muted" );
 		m_mixerChannels[num]->m_soloModel.loadSettings( mixch, "soloed" );
+		// Older projects don't have this attribute. Assume the channel wasn't muted before the solo
+		m_mixerChannels[num]->m_muteBeforeSolo = mixch.attribute("mutedBeforeSolo", "0").toInt();
+		if (m_mixerChannels[num]->m_soloModel.value()) { m_lastSoloed = num; }
 		m_mixerChannels[num]->m_name = mixch.attribute( "name" );
 		if (mixch.hasAttribute("color"))
 		{
@@ -891,42 +821,24 @@ void Mixer::validateChannelName( int index, int oldIndex )
 
 bool Mixer::isChannelInUse(int index)
 {
-	// check if the index mixer channel receives audio from any other channel
-	if (!m_mixerChannels[index]->m_receives.empty())
-	{
-		return true;
-	}
+	assert(index >= 0 && index < m_mixerChannels.size());
 
-	// check if the destination mixer channel on any instrument or sample track is the index mixer channel
-	TrackContainer::TrackList tracks;
-
-	auto& songTracks = Engine::getSong()->tracks();
-	auto& patternStoreTracks = Engine::patternStore()->tracks();
-	tracks.insert(tracks.end(), songTracks.begin(), songTracks.end());
-	tracks.insert(tracks.end(), patternStoreTracks.begin(), patternStoreTracks.end());
-
-	for (const auto t : tracks)
-	{
-		if (t->type() == Track::Type::Instrument)
-		{
-			auto inst = dynamic_cast<InstrumentTrack*>(t);
-			if (inst->mixerChannelModel()->value() == index)
-			{
-				return true;
-			}
-		}
-		else if (t->type() == Track::Type::Sample)
-		{
-			auto strack = dynamic_cast<SampleTrack*>(t);
-			if (strack->mixerChannelModel()->value() == index)
-			{
-				return true;
-			}
-		}
-	}
-
-	return false;
+	if (!m_mixerChannels[index]->m_receives.empty()) { return true; }
+	return std::ranges::any_of(m_channelModels, [&index](auto& model) { return model->value() == index; });
 }
 
+void Mixer::registerChannelModel(MixerChannelLcdModel *model)
+{
+	assert(model);
+
+	m_channelModels.emplace_back(model);
+}
+
+void Mixer::unregisterChannelModel(MixerChannelLcdModel *model)
+{
+	assert(model);
+
+	std::erase(m_channelModels, model);
+}
 
 } // namespace lmms

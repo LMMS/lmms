@@ -26,6 +26,7 @@
 #define LMMS_SAMPLE_TRACK_H
 
 #include "AudioBusHandle.h"
+#include "MixerChannelLcdModel.h"
 #include "Track.h"
 
 
@@ -48,7 +49,7 @@ public:
 	SampleTrack( TrackContainer* tc );
 	~SampleTrack() override;
 
-	bool play( const TimePos & _start, const fpp_t _frames,
+	bool play( const TimePos & _start, const f_cnt_t _frames,
 						const f_cnt_t _frame_base, int _clip_num = -1 ) override;
 	gui::TrackView * createView( gui::TrackContainerView* tcv ) override;
 	Clip* createClip(const TimePos & pos) override;
@@ -94,7 +95,7 @@ public slots:
 private:
 	FloatModel m_volumeModel;
 	FloatModel m_panningModel;
-	IntModel m_mixerChannelModel;
+	MixerChannelLcdModel m_mixerChannelModel;
 	AudioBusHandle m_audioBusHandle;
 	bool m_isPlaying;
 

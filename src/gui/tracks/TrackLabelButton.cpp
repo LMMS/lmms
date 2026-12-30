@@ -27,8 +27,10 @@
 #include "TrackLabelButton.h"
 
 #include <QMouseEvent>
+#include <QSizePolicy>
 
 #include "ConfigManager.h"
+#include "DeprecationHelper.h"
 #include "embed.h"
 #include "Instrument.h"
 #include "InstrumentTrack.h"
@@ -47,23 +49,17 @@ TrackLabelButton::TrackLabelButton( TrackView * _tv, QWidget * _parent ) :
 {
 	setAcceptDrops( true );
 	setFocusPolicy(Qt::NoFocus);
-	setCursor( QCursor( embed::getIconPixmap( "hand" ), 3, 3 ) );
+	setCursor(Qt::PointingHandCursor);
 	setToolButtonStyle( Qt::ToolButtonTextBesideIcon );
 
 	m_renameLineEdit = new TrackRenameLineEdit( this );
 	m_renameLineEdit->hide();
 	
-	if (isInCompactMode())
-	{
-		setFixedSize( 32, 29 );
-	}
-	else
-	{
-		setFixedSize( 160, 29 );
-		connect( m_renameLineEdit, SIGNAL(editingFinished()), this, SLOT(renameFinished()));
-	}
+	setFixedHeight(29);
+	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 	
 	setIconSize( QSize( 24, 24 ) );
+	connect(m_renameLineEdit, &TrackRenameLineEdit::editingFinished, this, &TrackLabelButton::renameFinished);
 	connect( m_trackView->getTrack(), SIGNAL(dataChanged()), this, SLOT(update()));
 	connect( m_trackView->getTrack(), SIGNAL(nameChanged()), this, SLOT(nameChanged()));
 }
@@ -181,7 +177,8 @@ void TrackLabelButton::mouseDoubleClickEvent( QMouseEvent * _me )
 
 void TrackLabelButton::mouseReleaseEvent( QMouseEvent *_me )
 {
-	if( m_buttonRect.contains( _me->globalPos(), true ) && m_renameLineEdit->isHidden() )
+	const auto globalPos = globalPosition(_me);
+	if (m_buttonRect.contains(globalPos, true) && m_renameLineEdit->isHidden())
 	{
 		QToolButton::mousePressEvent( _me );
 	}
@@ -242,7 +239,9 @@ QString TrackLabelButton::elideName( const QString &name )
 
 bool TrackLabelButton::isInCompactMode() const
 {
-	return ConfigManager::inst()->value("ui", "compacttrackbuttons").toInt();
+	const int spacing = 16;
+	const int maxTextWidth = width() - spacing - iconSize().width();
+	return maxTextWidth < 1;
 }
 
 } // namespace lmms::gui
