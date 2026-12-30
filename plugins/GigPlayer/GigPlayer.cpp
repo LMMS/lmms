@@ -448,7 +448,7 @@ void GigInstrument::play( SampleFrame* _working_buffer )
 				[&](auto output) {
 					loadSample(sample, reinterpret_cast<SampleFrame*>(output.data()), output.frames());
 
-					for (auto i = 0; i < output.frames(); ++i)
+					for (auto i = f_cnt_t{0}; i < output.frames(); ++i)
 					{
 						output[i][0] *= copy.value();
 						output[i][1] *= copy.value();
