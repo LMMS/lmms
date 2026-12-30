@@ -215,7 +215,7 @@ PatmanInstrument::LoadError PatmanInstrument::loadPatch(const std::filesystem::p
 	unloadCurrentPatch();
 
 #ifdef _WIN32
-	FILE* fd = _wfopen(filename.c_str(), "rb");
+	FILE* fd = _wfopen(filename.c_str(), L"rb");
 #else
 	FILE* fd = fopen(filename.c_str(), "rb");
 #endif
