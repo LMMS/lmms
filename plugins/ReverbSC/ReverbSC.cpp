@@ -91,18 +91,18 @@ Effect::ProcessStatus ReverbSCEffect::processImpl(SampleFrame* buf, const f_cnt_
 		auto s = std::array{buf[f][0], buf[f][1]};
 
 		const auto inGain = fastPow10f<SPFLOAT>(
-			(inGainBuf ? inGainBuf->data()[f] : m_reverbSCControls.m_inputGainModel.value()) / 20.f);
+			(inGainBuf ? (*inGainBuf)[f] : m_reverbSCControls.m_inputGainModel.value()) / 20.f);
 		const auto outGain = fastPow10f<SPFLOAT>(
-			(outGainBuf ? outGainBuf->data()[f] : m_reverbSCControls.m_outputGainModel.value()) / 20.f);
+			(outGainBuf ? (*outGainBuf)[f] : m_reverbSCControls.m_outputGainModel.value()) / 20.f);
 
 		s[0] *= inGain;
 		s[1] *= inGain;
 		revsc->feedback = (SPFLOAT)(sizeBuf ?
-			sizeBuf->data()[f]
+			(*sizeBuf)[f]
 			: m_reverbSCControls.m_sizeModel.value());
 
 		revsc->lpfreq = (SPFLOAT)(colorBuf ?
-			colorBuf->data()[f]
+			(*colorBuf)[f]
 			: m_reverbSCControls.m_colorModel.value());
 
 

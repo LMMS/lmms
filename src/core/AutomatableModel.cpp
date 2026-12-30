@@ -560,18 +560,18 @@ ValueBuffer * AutomatableModel::valueBuffer()
 		auto vb = m_controllerConnection->valueBuffer();
 		if( vb )
 		{
-			float * values = vb->data();
-			float * nvalues = m_valueBuffer.data();
+			float* values = vb->data();
+			float* nvalues = m_valueBuffer.data();
 			switch( m_scaleType )
 			{
 			case ScaleType::Linear:
-				for( int i = 0; i < m_valueBuffer.size(); i++ )
+				for (int i = 0; i < m_valueBuffer.size(); i++)
 				{
 					nvalues[i] = minValue<float>() + ( range() * values[i] );
 				}
 				break;
 			case ScaleType::Logarithmic:
-				for( int i = 0; i < m_valueBuffer.size(); i++ )
+				for (int i = 0; i < m_valueBuffer.size(); i++)
 				{
 					nvalues[i] = logToLinearScale( values[i] );
 				}
