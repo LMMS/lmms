@@ -386,11 +386,15 @@ public:
 		return framePtr(index);
 	}
 
-	//! @returns a subview at the given frame offset `offset` with a frame count of `frames`
-	constexpr auto subspan(f_cnt_t offset, f_cnt_t frames) const -> InterleavedBufferView<T, channelCount>
+	//! @returns a subview at the given frame offset `offset` with a frame count of `frames` (default is the number of
+	//! frames in the view after the offset is applied)
+	constexpr auto subspan(f_cnt_t offset, f_cnt_t frames = static_cast<f_cnt_t>(-1)) const -> InterleavedBufferView<T, channelCount>
 	{
 		assert(offset <= this->m_frames);
+
+		if (frames == static_cast<f_cnt_t>(-1)) { frames = this->m_frames - offset; }
 		assert(offset + frames <= this->m_frames);
+
 		if constexpr (channelCount == DynamicChannelCount)
 		{
 			return {this->m_data + offset * Base::channels(), Base::channels(), frames};
