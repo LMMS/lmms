@@ -278,7 +278,7 @@ jobs:
           echo "[ccache stats]"
           ccache --show-stats --verbose
         env:
-          CCACHE_MAXSIZE: 500MB
+          CCACHE_MAXSIZE: 500M
       - name: Save Homebrew download cache
         if: ${{ steps.cache-homebrew.outputs.cache-matched-key != env.key }}
         uses: actions/cache/save@v6
@@ -450,7 +450,7 @@ jobs:
           echo "[ccache stats]"
           ccache --show-stats --verbose
         env:
-          CCACHE_MAXSIZE: 500MB
+          CCACHE_MAXSIZE: 500M
   msys2:
     name: windows-arm64
     runs-on: windows-11-arm
@@ -517,4 +517,4 @@ jobs:
           echo "[ccache stats]"
           /clang64/bin/ccache.exe --show-stats --verbose
         env:
-          CCACHE_MAXSIZE: 500MB
+          CCACHE_MAXSIZE: 500M
