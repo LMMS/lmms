@@ -62,7 +62,6 @@ void MixerRoute::updateName()
 
 
 MixerChannel::MixerChannel( int idx, Model * _parent ) :
-	m_fxChain( nullptr ),
 	m_stillRunning( false ),
 	m_peakLeft( 0.0f ),
 	m_peakRight( 0.0f ),
@@ -70,8 +69,6 @@ MixerChannel::MixerChannel( int idx, Model * _parent ) :
 	m_muteModel( false, _parent ),
 	m_soloModel( false, _parent ),
 	m_volumeModel(1.f, 0.f, 2.f, 0.001f, _parent),
-	m_name(),
-	m_lock(),
 	m_queued( false ),
 	m_dependenciesMet(0),
 	m_channelIndex(idx)
