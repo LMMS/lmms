@@ -252,6 +252,7 @@ protected slots:
 
 signals:
 	void currentMidiClipChanged();
+	void editModeRestored(int mode);
 	void ghostClipSet(bool);
 	void semiToneMarkerMenuScaleSetEnabled(bool);
 	void semiToneMarkerMenuChordSetEnabled(bool);
@@ -320,7 +321,6 @@ private:
 	void playChordNotes(int key, int velocity=-1);
 	void pauseChordNotes(int key);
 
-	void setKnifeAction();
 	void cancelKnifeAction();
 
 	void setStrumAction();
