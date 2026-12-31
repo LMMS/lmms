@@ -389,7 +389,7 @@ void MainWindow::finalize()
 					this, SLOT(showSettingsDialog()));
 	connect( edit_menu, SIGNAL(aboutToShow()), this, SLOT(updateUndoRedoButtons()));
 
-	m_viewMenu = new Menu( this );
+	m_viewMenu = new Menu(this);
 	menuBar()->addMenu( m_viewMenu )->setText( tr( "&View" ) );
 	connect( m_viewMenu, SIGNAL(aboutToShow()),
 		 this, SLOT(updateViewMenu()));
@@ -397,7 +397,7 @@ void MainWindow::finalize()
 		SLOT(updateConfig(QAction*)));
 
 
-	m_toolsMenu = new Menu( this );
+	m_toolsMenu = new Menu(this);
 	for( const Plugin::Descriptor* desc : getPluginFactory()->descriptors(Plugin::Tool) )
 	{
 		m_toolsMenu->addAction( desc->logo->pixmap(), desc->displayName );
