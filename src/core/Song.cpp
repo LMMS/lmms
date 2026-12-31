@@ -373,8 +373,12 @@ void Song::removeOldAutomatedValue(AutomatableModel* am)
 
 void Song::unwatchAutomatedModel(AutomatableModel* model)
 {
-	disconnect(model, SIGNAL(destroyed(lmms::jo_id_t)),
-		this, SLOT(automatedModelDestroyed(lmms::jo_id_t)));
+	// Typed form, matching the connect() in processAutomations(): the
+	// string-based SIGNAL()/SLOT() forms compare parameter type
+	// spellings, so they only work if the slot is declared with the
+	// exact same spelling in Song.h.
+	disconnect(model, &AutomatableModel::destroyed,
+		this, &Song::automatedModelDestroyed);
 }
 
 void Song::clearOldAutomatedValues()
@@ -476,9 +480,22 @@ void Song::processAutomations(const TrackList &tracklist, TimePos timeStart, f_c
 	{
 		if (!m_oldAutomatedValues.contains(it.key()))
 		{
-			connect(it.key(), SIGNAL(destroyed(lmms::jo_id_t)),
-				this, SLOT(automatedModelDestroyed(lmms::jo_id_t)),
+			// Typed connect, checked: with the string-based SLOT() form
+			// Qt compares the parameter type spelling against what moc
+			// recorded from Song.h, so declaring the slot with an
+			// unqualified jo_id_t would make this connection fail at
+			// runtime and leave a stale pointer in the cache. The typed
+			// form is verified at compile time; still check the result,
+			// since a watcher that was not connected is exactly the
+			// stale-pointer bug this code exists to prevent.
+			const auto connection = connect(it.key(), &AutomatableModel::destroyed,
+				this, &Song::automatedModelDestroyed,
 				Qt::ConnectionType(Qt::DirectConnection | Qt::UniqueConnection));
+			if (!connection)
+			{
+				qWarning() << "Song: could not connect destruction watcher"
+					<< "for automated model" << it.key()->id();
+			}
 		}
 	}
 

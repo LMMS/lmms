@@ -365,7 +365,7 @@ private slots:
 
 	void updateFramesPerTick();
 
-	void automatedModelDestroyed(jo_id_t id);
+	void automatedModelDestroyed(lmms::jo_id_t id);
 
 
 
