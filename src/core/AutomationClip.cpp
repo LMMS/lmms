@@ -787,6 +787,22 @@ void AutomationClip::saveSettings( QDomDocument & _doc, QDomElement & _this )
 
 void AutomationClip::loadSettings( const QDomElement & _this )
 {
+	loadSettingsImpl( _this, nullptr );
+}
+
+
+
+
+void AutomationClip::loadSettingsForOwner( const QDomElement & _this, AutomatableModel * owner )
+{
+	loadSettingsImpl( _this, owner );
+}
+
+
+
+
+void AutomationClip::loadSettingsImpl( const QDomElement & _this, AutomatableModel * owner )
+{
 	QMutexLocker m(&m_clipMutex);
 
 	// Legacy compatibility: Previously tangents were not stored in
@@ -800,7 +816,9 @@ void AutomationClip::loadSettings( const QDomElement & _this )
 	// that is already connected (undo/redo, paste) must not append the
 	// saved objects to the existing ones, or duplicate links to the same
 	// model accumulate on every restore. resolveAllIDs() reconnects the
-	// objects named by the saved state.
+	// objects named by the saved state. The exception is an owner-bound
+	// clip (see loadSettingsForOwner()): its owner link is implicit, is
+	// not resolvable from the saved state, and is restored below.
 	for (const auto& object : m_objects)
 	{
 		if (object)
@@ -853,12 +871,25 @@ void AutomationClip::loadSettings( const QDomElement & _this )
 				shouldGenerateTangents = true;
 			}
 		}
-		else if( element.tagName() == "object" )
+		else if( element.tagName() == "object" && owner == nullptr )
 		{
 			m_idsToResolve.push_back(element.attribute("id").toInt());
 		}
 	}
 	
+	if (owner != nullptr
+		&& std::find(m_objects.begin(), m_objects.end(), owner) == m_objects.end())
+	{
+		// Link the owner directly instead of via addObject(): addObject()
+		// seeds an initial node when the clip has no automation yet,
+		// which would turn an empty legacy clip into a one-node clip and
+		// defeat the caller's hasAutomation() check.
+		m_objects.push_back(owner);
+		connect( owner, SIGNAL(destroyed(lmms::jo_id_t)),
+			this, SLOT(objectDestroyed(lmms::jo_id_t)),
+			Qt::DirectConnection );
+	}
+
 	if (_this.hasAttribute("color"))
 	{
 		setColor(QColor{_this.attribute("color")});

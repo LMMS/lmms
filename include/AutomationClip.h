@@ -209,6 +209,15 @@ public:
 	void saveSettings( QDomDocument & _doc, QDomElement & _parent ) override;
 	void loadSettings( const QDomElement & _this ) override;
 
+	//! Loads settings for a clip whose connection to @p owner is implicit
+	//! in the saved state rather than expressed by a resolvable object id:
+	//! inline automation (the clip lives inside its owner model and is not
+	//! on any track, so resolveAllIDs() never sees it) and the legacy
+	//! per-model automation format (which may contain only <time> nodes).
+	//! The owner link is restored exactly once and saved object ids are
+	//! not queued for resolution.
+	void loadSettingsForOwner( const QDomElement & _this, AutomatableModel * owner );
+
 	static const QString classNodeName() { return "automationclip"; }
 	QString nodeName() const override { return classNodeName(); }
 
@@ -248,6 +257,7 @@ protected:
 	AutomationClip( const AutomationClip & _clip_to_copy );
 
 private:
+	void loadSettingsImpl( const QDomElement & _this, AutomatableModel * owner );
 	void cleanObjects();
 	void generateTangents();
 	void generateTangents(timeMap::iterator it, int numToGenerate);

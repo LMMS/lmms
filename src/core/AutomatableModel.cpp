@@ -185,7 +185,10 @@ void AutomatableModel::loadSettings( const QDomElement& element, const QString& 
 		if( node.isElement() )
 		{
 			AutomationClip * p = AutomationClip::globalAutomationClip( this );
-			p->loadSettings( node.toElement() );
+			// Legacy format: the nested clip may contain only <time>
+			// nodes and no object ids, so the link to this model is
+			// implicit and must survive the load.
+			p->loadSettingsForOwner( node.toElement(), this );
 			setValue( p->valueAt( 0 ) );
 			// in older projects we sometimes have odd automations
 			// with just one value in - eliminate if necessary

@@ -55,8 +55,10 @@ void InlineAutomation::loadSettings( const QDomElement & _this )
 		node = node.namedItem( nodeName() );
 		if( node.isElement() )
 		{
-			automationClip()->loadSettings(
-							node.toElement() );
+			// The clip is not on any track, so resolveAllIDs() cannot
+			// reconnect it; its link to this model is implicit.
+			automationClip()->loadSettingsForOwner(
+							node.toElement(), this );
 		}
 	}
 }

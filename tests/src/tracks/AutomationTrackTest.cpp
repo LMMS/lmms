@@ -23,6 +23,7 @@
  */
 
 #include <QtTest>
+#include <QDomDocument>
 
 
 #include "AutomationClip.h"
@@ -170,6 +171,34 @@ private slots:
 		QCOMPARE(clip->valueAt(TimePos(1, 0)), 0.25f);
 		QCOMPARE(clip->valueAt(TimePos(2, 0)), 0.5f);
 		QCOMPARE(clip->valueAt(TimePos(4, 0)), 1.0f);
+
+		// Save/load roundtrip: the inline clip is not on any track, so
+		// its link to the owning model must survive loading without
+		// resolveAllIDs() ever running on it.
+		QDomDocument doc;
+		QDomElement parent = doc.createElement("note");
+		doc.appendChild(parent);
+		note->detuning()->saveSettings(doc, parent);
+
+		DetuningHelper restored;
+		restored.loadSettings(parent);
+		QVERIFY(restored.automationClip()->objects().size() == 1);
+		QVERIFY(restored.automationClip()->objects().front() == &restored);
+		QCOMPARE(restored.automationClip()->valueAt(TimePos(2, 0)), 0.5f);
+
+		// Repeated restores of the same saved state must keep exactly
+		// one link to the owner, on both the restored copy and the
+		// original.
+		restored.loadSettings(parent);
+		restored.loadSettings(parent);
+		QVERIFY(restored.automationClip()->objects().size() == 1);
+		QVERIFY(restored.automationClip()->objects().front() == &restored);
+
+		note->detuning()->loadSettings(parent);
+		note->detuning()->loadSettings(parent);
+		QVERIFY(clip->objects().size() == 1);
+		QVERIFY(clip->objects().front() == note->detuning());
+		QCOMPARE(clip->valueAt(TimePos(2, 0)), 0.5f);
 	}
 
 	void testPatternTrack()
@@ -235,6 +264,45 @@ private slots:
 		localClip.putValue(0, 50.0f, false);
 
 		QCOMPARE(song->automatedValuesAt(0)[&model], 50.0f);
+	}
+
+	void testLegacyModelAutomation()
+	{
+		using namespace lmms;
+
+		// Legacy per-model automation: the nested clip contains only
+		// <time> nodes and no <object> ids, so the link to the model
+		// is implicit and must survive loading.
+		FloatModel model;
+
+		QDomDocument doc;
+		QDomElement parent = doc.createElement("model");
+		doc.appendChild(parent);
+		QDomElement automationClip = doc.createElement(AutomationClip::classNodeName());
+		parent.appendChild(automationClip);
+		QDomElement value = doc.createElement("value");
+		value.setAttribute("len", TimePos(4, 0).getTicks());
+		automationClip.appendChild(value);
+		QDomElement time = doc.createElement("time");
+		time.setAttribute("pos", 0);
+		time.setAttribute("value", 0.25);
+		time.setAttribute("outValue", 0.25);
+		value.appendChild(time);
+
+		model.loadSettings(parent, "value");
+		auto clip = AutomationClip::globalAutomationClip(&model);
+		QVERIFY(clip->objects().size() == 1);
+		QVERIFY(clip->objects().front() == &model);
+		QCOMPARE(clip->valueAt(0), 0.25f);
+
+		// Loading the same legacy state again must not drop or
+		// duplicate the implicit link.
+		model.loadSettings(parent, "value");
+		QVERIFY(AutomationClip::globalAutomationClip(&model) == clip);
+		QVERIFY(clip->objects().size() == 1);
+		QVERIFY(clip->objects().front() == &model);
+
+		delete clip;
 	}
 
 };
