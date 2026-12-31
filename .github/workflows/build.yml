@@ -184,12 +184,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [ x86_64, arm64 ]
+        arch: [ arm64 ]
         include:
-          - arch: x86_64
-            os: macos-15-intel
-            xcode: "16.4"
-            macosx_deployment_target: 10.15
           - arch: arm64
             os: macos-15
             xcode: "16.4"
@@ -275,7 +271,7 @@ jobs:
           echo "[ccache stats]"
           ccache --show-stats --verbose
         env:
-          CCACHE_MAXSIZE: 500MB
+          CCACHE_MAXSIZE: 500M
       - name: Save Homebrew download cache
         if: ${{ steps.cache-homebrew.outputs.cache-matched-key != env.key }}
         uses: actions/cache/save@v6
@@ -312,9 +308,9 @@ jobs:
         id: cache-deps
         uses: actions/cache@v6
         with:
-          key: vcpkg-mingw${{ matrix.arch }}-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-mingw-${{ hashFiles('vcpkg.json') }}
           restore-keys: |
-            vcpkg-mingw${{ matrix.arch }}-
+            vcpkg-mingw-
           path: build/vcpkg_installed
       - name: Cache ccache data
         uses: actions/cache@v6
@@ -447,7 +443,7 @@ jobs:
           echo "[ccache stats]"
           ccache --show-stats --verbose
         env:
-          CCACHE_MAXSIZE: 500MB
+          CCACHE_MAXSIZE: 500M
   msys2:
     name: windows-arm64
     runs-on: windows-11-arm
@@ -514,4 +510,4 @@ jobs:
           echo "[ccache stats]"
           /clang64/bin/ccache.exe --show-stats --verbose
         env:
-          CCACHE_MAXSIZE: 500MB
+          CCACHE_MAXSIZE: 500M
