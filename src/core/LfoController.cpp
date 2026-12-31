@@ -88,7 +88,6 @@ LfoController::~LfoController()
 void LfoController::updateValueBuffer()
 {
 	m_phaseOffset = m_phaseModel.value() / 360.0;
-	// switching those to double fixed the LFO drift. See issue #7312
 	double phase = m_currentPhase + m_phaseOffset;
 	double phasePrev = 0.0;
 
