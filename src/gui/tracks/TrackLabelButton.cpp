@@ -96,7 +96,7 @@ void TrackLabelButton::rename()
 		// icon into account.
 		const auto iconWidth = iconSize().width();
 		m_renameLineEdit->move(iconWidth + 1, (height() / 2  - m_renameLineEdit->sizeHint().height() / 2) + 1);
-		m_renameLineEdit->setFixedWidth(width() - (iconWidth + 6));
+		m_renameLineEdit->setFixedWidth(width() - (iconWidth + 6)); // FIXME: Get padding from theme CSS, not hardcoded 6px
 
 		m_renameLineEdit->show();
 	}
@@ -220,28 +220,23 @@ void TrackLabelButton::resizeEvent(QResizeEvent *_re)
 }
 
 
-
-
-QString TrackLabelButton::elideName( const QString &name )
+QString TrackLabelButton::elideName(const QString& name)
 {
-	const int spacing = 16;
-	const int maxTextWidth = width() - spacing - iconSize().width();
-	if( maxTextWidth < 1 )
+	if (isInCompactMode())
 	{
-		setToolTip( m_trackView->getTrack()->displayName() );
-		return QString( " " );
+		setToolTip(m_trackView->getTrack()->displayName());
+		return "";
 	}
-	setToolTip( "" );
-	QFontMetrics metrics( font() );
-	QString elidedName = metrics.elidedText( name, Qt::ElideRight, maxTextWidth );
-	return elidedName;
+	setToolTip("");
+	return name;
 }
+
 
 bool TrackLabelButton::isInCompactMode() const
 {
-	const int spacing = 16;
-	const int maxTextWidth = width() - spacing - iconSize().width();
-	return maxTextWidth < 1;
+	// If the label is nearly or entirely elided, consider the track label to be in "compact mode".
+	static const auto minTextWidth = fontMetrics().horizontalAdvance("OK...");
+	return (width() - iconSize().width() - minTextWidth) < 1;
 }
 
 } // namespace lmms::gui
