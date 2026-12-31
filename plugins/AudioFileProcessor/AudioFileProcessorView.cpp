@@ -33,7 +33,9 @@
 #include "DataFile.h"
 #include "FileDialog.h"
 #include "FontHelper.h"
+#include "PathUtil.h"
 #include "PixmapButton.h"
+#include "SampleBuffer.h"
 #include "Song.h"
 #include "StringPairDrag.h"
 #include "Track.h"
@@ -182,7 +184,7 @@ void AudioFileProcessorView::newWaveView()
 		delete m_waveView;
 		m_waveView = 0;
 	}
-	m_waveView = new AudioFileProcessorWaveView(this, 245, 75, &castModel<AudioFileProcessor>()->sample(),
+	m_waveView = new AudioFileProcessorWaveView(this, castModel<AudioFileProcessor>(), 245, 75,
 		dynamic_cast<AudioFileProcessorWaveView::knob*>(m_startKnob),
 		dynamic_cast<AudioFileProcessorWaveView::knob*>(m_endKnob),
 		dynamic_cast<AudioFileProcessorWaveView::knob*>(m_loopKnob));
@@ -224,7 +226,8 @@ void AudioFileProcessorView::paintEvent(QPaintEvent*)
 
 	QString file_name = "";
 
-	int idx = a->sample().sampleFile().length();
+	const auto path = PathUtil::pathToString(a->sampleBuffer()->path());
+	int idx = path.length();
 
 	p.setFont(adjustedToPixelSize(font(), SMALL_FONT_SIZE));
 
@@ -235,7 +238,7 @@ void AudioFileProcessorView::paintEvent(QPaintEvent*)
 	while(idx > 0 &&
 		fm.size(Qt::TextSingleLine, file_name + "...").width() < 210)
 	{
-		file_name = a->sample().sampleFile()[--idx] + file_name;
+		file_name = path[--idx] + file_name;
 	}
 
 	if (idx > 0)

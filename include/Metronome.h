@@ -25,17 +25,28 @@
 #ifndef LMMS_METRONOME_H
 #define LMMS_METRONOME_H
 
-#include <cstddef>
+#include <memory>
+
+#include "LmmsTypes.h"
+#include "lmms_export.h"
 
 namespace lmms {
-class Metronome
+
+class SampleBuffer;
+
+class LMMS_EXPORT Metronome
 {
 public:
+	Metronome();
+
 	bool active() const { return m_active; }
 	void setActive(bool active) { m_active = active; }
-	void processTick(int currentTick, int ticksPerBar, int beatsPerBar, size_t bufferOffset);
+	void processTick(int currentTick, int ticksPerBar, int beatsPerBar, tick_t bufferOffset);
+	void processBeat(int currentBeat, int numBeats);
 
 private:
+	inline static std::shared_ptr<const SampleBuffer> s_strong;
+	inline static std::shared_ptr<const SampleBuffer> s_weak;
 	bool m_active = false;
 };
 } // namespace lmms

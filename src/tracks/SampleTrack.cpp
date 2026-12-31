@@ -92,11 +92,12 @@ bool SampleTrack::play( const TimePos & _start, const f_cnt_t _frames,
 		clips.push_back(sClip);
 		if (trackContainer() == Engine::patternStore())
 		{
-			auto bufferFramesPerTick = Engine::framesPerTick(sClip->sample().sampleRate());
+			auto bufferFramesPerTick = Engine::framesPerTick(sClip->sampleBuffer()->sampleRate());
 			f_cnt_t sampleStart = bufferFramesPerTick * _start;
 			pattern_track = PatternTrack::findPatternTrack(_clip_num);
-			sClip->setSampleStartFrame(sampleStart);
-			sClip->setIsPlaying(true);
+			sClip->setStartFrame(sampleStart);
+			sClip->setEndFrame(sClip->sampleBuffer()->frames());
+			sClip->setPlaying(true);
 			setPlaying(true);
 		}
 	}
@@ -112,27 +113,27 @@ bool SampleTrack::play( const TimePos & _start, const f_cnt_t _frames,
 			{
 				if( sClip->isPlaying() == false && _start >= (sClip->startPosition() + sClip->startTimeOffset()) )
 				{
-					auto bufferFramesPerTick = Engine::framesPerTick(sClip->sample().sampleRate());
+					auto bufferFramesPerTick = Engine::framesPerTick(sClip->sampleBuffer()->sampleRate());
 					f_cnt_t sampleStart = bufferFramesPerTick * ( _start - sClip->startPosition() - sClip->startTimeOffset() );
 					f_cnt_t clipFrameLength = bufferFramesPerTick * ( sClip->endPosition() - sClip->startPosition() - sClip->startTimeOffset() );
-					f_cnt_t sampleBufferLength = sClip->sample().sampleSize();
+					f_cnt_t sampleBufferLength = sClip->sampleBuffer()->frames();
 					//if the Clip smaller than the sample length we play only until Clip end
 					//else we play the sample to the end but nothing more
 					f_cnt_t samplePlayLength = clipFrameLength > sampleBufferLength ? sampleBufferLength : clipFrameLength;
 					//we only play within the sampleBuffer limits
 					if( sampleStart < sampleBufferLength )
 					{
-						sClip->setSampleStartFrame( sampleStart );
-						sClip->setSamplePlayLength( samplePlayLength );
+						sClip->setStartFrame(sampleStart);
+						sClip->setEndFrame(samplePlayLength);
 						clips.push_back( sClip );
-						sClip->setIsPlaying( true );
+						sClip->setPlaying( true );
 						nowPlaying = true;
 					}
 				}
 			}
 			else
 			{
-				sClip->setIsPlaying( false );
+				sClip->setPlaying( false );
 			}
 			nowPlaying = nowPlaying || sClip->isPlaying();
 		}
@@ -241,7 +242,7 @@ void SampleTrack::setPlayingClips( bool isPlaying )
 	{
 		Clip * clip = getClip( i );
 		auto sClip = dynamic_cast<SampleClip*>(clip);
-		sClip->setIsPlaying( isPlaying );
+		sClip->setPlaying( isPlaying );
 	}
 }
 

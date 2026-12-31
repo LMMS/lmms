@@ -23,8 +23,9 @@
  */
 
 #include "SamplePlayHandle.h"
-#include "AudioEngine.h"
+
 #include "AudioBusHandle.h"
+#include "AudioEngine.h"
 #include "Engine.h"
 #include "PatternTrack.h"
 #include "SampleClip.h"
@@ -33,49 +34,24 @@
 namespace lmms
 {
 
-SamplePlayHandle::SamplePlayHandle(Sample* sample, bool ownAudioBusHandle)
+SamplePlayHandle::SamplePlayHandle(std::shared_ptr<const SampleBuffer> buffer)
 	: PlayHandle(Type::SamplePlayHandle)
-	, m_sample(sample)
-	, m_ownAudioBusHandle(ownAudioBusHandle)
+	, m_player{std::move(buffer), AudioResampler::Mode::Linear}
+	, m_parameters{SampleBufferPlayer::Parameters{.startFrame = 0, .endFrame = m_player.buffer()->frames()}}
+	, m_audioBusHandle{std::make_unique<AudioBusHandle>("SamplePlayHandle", false)}
 {
-	if (ownAudioBusHandle)
-	{
-		setAudioBusHandle(new AudioBusHandle("SamplePlayHandle", false));
-	}
+	setAudioBusHandle(m_audioBusHandle.get());
 }
 
-
-
-
-SamplePlayHandle::SamplePlayHandle( const QString& sampleFile ) :
-	SamplePlayHandle(new Sample(SampleBuffer::fromFile(sampleFile)), true)
+SamplePlayHandle::SamplePlayHandle(SampleClip* clip)
+	: PlayHandle(Type::SamplePlayHandle)
+	, m_player{clip->shareSampleBuffer(), AudioResampler::Mode::Linear}
+	, m_parameters(SampleBufferPlayer::Parameters{
+		  .startFrame = clip->startFrame(), .endFrame = clip->endFrame(), .reversed = clip->isReversed()})
+	, m_track{clip->getTrack()}
 {
+	setAudioBusHandle(static_cast<SampleTrack*>(m_track)->audioBusHandle());
 }
-
-
-
-
-SamplePlayHandle::SamplePlayHandle( SampleClip* clip ) :
-	SamplePlayHandle(&clip->sample(), false)
-{
-	m_track = clip->getTrack();
-	setAudioBusHandle(((SampleTrack *)clip->getTrack())->audioBusHandle());
-}
-
-
-
-
-SamplePlayHandle::~SamplePlayHandle()
-{
-	if(m_ownAudioBusHandle)
-	{
-		delete audioBusHandle();
-		delete m_sample;
-	}
-}
-
-
-
 
 void SamplePlayHandle::play( SampleFrame* buffer )
 {
@@ -106,7 +82,7 @@ void SamplePlayHandle::play( SampleFrame* buffer )
 				m_volumeModel->value() / DefaultVolume } };*/
 		// SamplePlayHandle always plays the sample at its original pitch;
 		// it is used only for previews, SampleTracks and the metronome.
-		if (!m_sample->play(workingBuffer, &m_state, frames))
+		if (!m_player.play(workingBuffer, frames, m_parameters))
 		{
 			zeroSampleFrames(workingBuffer, frames);
 		}
@@ -120,7 +96,7 @@ void SamplePlayHandle::play( SampleFrame* buffer )
 
 bool SamplePlayHandle::isFinished() const
 {
-	return framesDone() >= totalFrames() && m_doneMayReturnTrue == true;
+	return framesDone() >= totalFrames() && m_autoFinish;
 }
 
 
@@ -136,9 +112,8 @@ bool SamplePlayHandle::isFromTrack( const Track * _track ) const
 
 f_cnt_t SamplePlayHandle::totalFrames() const
 {
-	return (m_sample->endFrame() - m_sample->startFrame()) *
-			(static_cast<float>(Engine::audioEngine()->outputSampleRate()) / m_sample->sampleRate());
+	return (m_parameters.endFrame - m_parameters.startFrame)
+		* (static_cast<float>(Engine::audioEngine()->outputSampleRate()) / m_player.buffer()->sampleRate());
 }
-
 
 } // namespace lmms

@@ -28,8 +28,8 @@
 
 #include "Instrument.h"
 #include "InstrumentView.h"
-#include "Sample.h"
 #include "AutomatableModel.h"
+#include "SampleBufferPlayer.h"
 
 namespace lmms
 {
@@ -83,15 +83,22 @@ public slots:
 
 
 private:
-	struct handle_data
+	struct PatchSample
 	{
-		Sample::PlaybackState* state;
-		bool tuned;
-		std::shared_ptr<Sample> sample;
+		std::shared_ptr<const SampleBuffer> buffer;
+		float frequency = 0.f;
+		f_cnt_t loopStart = 0;
+		f_cnt_t loopEnd = 0;
+	};
+
+	struct Voice
+	{
+		SampleBufferPlayer player;
+		std::weak_ptr<PatchSample> sample;
 	};
 
 	QString m_patchFile;
-	QVector<std::shared_ptr<Sample>> m_patchSamples;
+	QVector<std::shared_ptr<PatchSample>> m_patchSamples;
 	BoolModel m_loopedModel;
 	BoolModel m_tunedModel;
 

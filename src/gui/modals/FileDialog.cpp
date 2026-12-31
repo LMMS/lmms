@@ -31,9 +31,9 @@
 #include <QStorageInfo>
 #include <QStringList>
 
+#include "AudioFileDecoder.h"
 #include "ConfigManager.h"
 #include "PathUtil.h"
-#include "SampleDecoder.h"
 #include "FileBrowser.h"
 #include "embed.h"
 
@@ -183,12 +183,12 @@ QString FileDialog::openAudioFile(const QString& previousFile)
 	auto fileTypes = QStringList{};
 	auto allFileTypes = QStringList{};
 	auto nameFilters = QStringList{};
-	const auto& supportedAudioTypes = SampleDecoder::supportedAudioTypes();
+	const auto& supportedFormats = AudioFileDecoder::supportedFormats();
 
-	for (const auto& audioType : supportedAudioTypes)
+	for (const auto& format : supportedFormats)
 	{
-		const auto name = QString::fromStdString(audioType.name);
-		const auto extension = QString::fromStdString(audioType.extension);
+		const auto name = QString::fromStdString(format.name);
+		const auto extension = QString::fromStdString(format.extension);
 		const auto displayExtension = QString{"*.%1"}.arg(extension);
 		fileTypes.append(QString{"%1 (%2)"}.arg(tr("%1 files").arg(name), displayExtension));
 		allFileTypes.append(displayExtension);

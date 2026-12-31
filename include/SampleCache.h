@@ -28,7 +28,6 @@
 #include <filesystem>
 
 #include "FileResourceCache.h"
-#include "PathUtil.h"
 #include "SampleBuffer.h"
 #include "SampleThumbnailCache.h"
 
@@ -40,8 +39,8 @@ public:
 	auto fetchBuffer(const std::filesystem::path& path) -> std::shared_ptr<const SampleBuffer>
 	{
 		return m_buffers.fetch(path, [&path] {
-			auto buffer = SampleBuffer::fromFile(PathUtil::pathToQString(path));
-			return buffer ? std::make_shared<SampleBuffer>(std::move(*buffer)) : nullptr;
+			auto buffer = SampleBuffer::fromFile(path);
+			return buffer ? std::make_shared<const SampleBuffer>(std::move(*buffer)) : nullptr;
 		});
 	}
 
@@ -49,7 +48,7 @@ public:
 	{
 		return m_thumbnailCaches.fetch(path, [&path, this] {
 			auto buffer = fetchBuffer(path);
-			return buffer ? std::make_shared<SampleThumbnailCache>(*buffer) : nullptr;
+			return buffer ? std::make_shared<const SampleThumbnailCache>(*buffer) : nullptr;
 		});
 	}
 

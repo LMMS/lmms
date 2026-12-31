@@ -147,20 +147,32 @@ void PatmanInstrument::playNote( NotePlayHandle * _n,
 	if (!_n->m_pluginData)
 	{
 		selectSample( _n );
+
+		if (!_n->m_pluginData)
+		{
+			std::fill_n(_working_buffer, frames, SampleFrame{});
+			return;
+		}
 	}
-	auto hdata = (handle_data*)_n->m_pluginData;
 
-	float play_freq = hdata->tuned ? _n->frequency() :
-						hdata->sample->frequency();
+	const auto voice = static_cast<Voice*>(_n->m_pluginData);
+	const auto sample = voice->sample.lock();
+	if (!sample) { return; }
 
-	if (hdata->sample->play(_working_buffer + offset, hdata->state, frames,
-			m_loopedModel.value() ? Sample::Loop::On : Sample::Loop::Off, DefaultBaseFreq / play_freq))
+	float play_freq = m_tunedModel.value() ? _n->frequency() : sample->frequency;
+	const auto parameters = SampleBufferPlayer::Parameters{
+		.startFrame = 0,
+		.endFrame = sample->buffer->frames(),
+		.loopStartFrame = sample->loopStart,
+		.loopEndFrame = sample->loopEnd,
+		.loopMode = m_loopedModel.value() ? SampleBufferPlayer::LoopMode::On
+										  : SampleBufferPlayer::LoopMode::Off,
+		.ratio = DefaultBaseFreq / play_freq
+	};
+
+	if (voice->player.play(_working_buffer + offset, frames, parameters))
 	{
 		applyRelease( _working_buffer, _n );
-	}
-	else
-	{
-		zeroSampleFrames(_working_buffer, frames + offset);
 	}
 }
 
@@ -169,9 +181,7 @@ void PatmanInstrument::playNote( NotePlayHandle * _n,
 
 void PatmanInstrument::deleteNotePluginData( NotePlayHandle * _n )
 {
-	auto hdata = (handle_data*)_n->m_pluginData;
-	delete hdata->state;
-	delete hdata;
+	delete static_cast<Voice*>(_n->m_pluginData);
 }
 
 
@@ -342,29 +352,31 @@ PatmanInstrument::LoadError PatmanInstrument::loadPatch(
 			}
 		}
 
-		auto data = new SampleFrame[frames];
+		auto buffer = SampleBuffer{frames, 1, sample_rate};
 
-		for( f_cnt_t frame = 0; frame < frames; ++frame )
+		for (f_cnt_t frame = 0; frame < frames; ++frame)
 		{
-			for( ch_cnt_t chnl = 0; chnl < DEFAULT_CHANNELS;
-									++chnl )
-			{
-				data[frame][chnl] = wave_samples[frame];
-			}
+			buffer[frame][0] = wave_samples[frame];
 		}
 
-		auto psample = std::make_shared<Sample>(data, frames, sample_rate);
-		psample->setFrequency(root_freq / 1000.0f);
+		auto patchSampleBuffer = std::make_shared<SampleBuffer>(std::move(buffer));
+		auto patchSample = std::make_shared<PatchSample>(std::move(patchSampleBuffer));
+		patchSample->frequency = root_freq / 1000.0f;
 
 		if( modes & MODES_LOOPING )
 		{
-			psample->setLoopStartFrame( loop_start );
-			psample->setLoopEndFrame( loop_end );
+			patchSample->loopStart = loop_start;
+			patchSample->loopEnd = loop_end;
+		}
+		else
+		{
+			// Loop across the entire patch
+			// Looping may be disabled for this patch but this was the old behavior
+			patchSample->loopStart = 0;
+			patchSample->loopEnd = frames;
 		}
 
-		m_patchSamples.push_back(psample);
-
-		delete[] data;
+		m_patchSamples.push_back(std::move(patchSample));
 	}
 	fclose( fd );
 	return( LoadError::OK );
@@ -389,11 +401,11 @@ void PatmanInstrument::selectSample( NotePlayHandle * _n )
 	const float freq = _n->frequency();
 
 	float min_dist = HUGE_VALF;
-	std::shared_ptr<Sample> sample = nullptr;
+	auto sample = std::weak_ptr<PatchSample>{};
 
 	for (const auto& patchSample : m_patchSamples)
 	{
-		float patch_freq = patchSample->frequency();
+		float patch_freq = patchSample->frequency;
 		float dist = freq >= patch_freq ? freq / patch_freq :
 							patch_freq / freq;
 
@@ -404,12 +416,11 @@ void PatmanInstrument::selectSample( NotePlayHandle * _n )
 		}
 	}
 
-	auto hdata = new handle_data;
-	hdata->tuned = m_tunedModel.value();
-	hdata->sample = sample ? sample : std::make_shared<Sample>();
-	hdata->state = new Sample::PlaybackState(AudioResampler::Mode::Linear);
-
-	_n->m_pluginData = hdata;
+	if (auto loadedSample = sample.lock())
+	{
+		auto player = SampleBufferPlayer{loadedSample->buffer, AudioResampler::Mode::Linear};
+		_n->m_pluginData = new Voice{.player = std::move(player), .sample = sample};
+	}
 }
 
 

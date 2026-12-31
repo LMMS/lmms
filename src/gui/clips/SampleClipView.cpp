@@ -34,6 +34,7 @@
 #include "FileDialog.h"
 #include "GuiApplication.h"
 #include "AutomationEditor.h"
+#include "SampleBuffer.h"
 #include "embed.h"
 #include "FontHelper.h"
 #include "PathUtil.h"
@@ -121,11 +122,9 @@ void SampleClipView::updateSample()
 
 	// set tooltip to filename so that user can see what sample this
 	// sample-clip contains
-	setToolTip(
-		!m_clip->m_sample.sampleFile().isEmpty()
-			? PathUtil::toAbsolute(m_clip->m_sample.sampleFile())
-			: tr("Double-click to open sample")
-	);
+	setToolTip(!m_clip->sampleBuffer()->path().empty()
+			? PathUtil::toShortestRelative(PathUtil::pathToQString(m_clip->sampleBuffer()->path()))
+			: tr("Double-click to open sample"));
 }
 
 
@@ -196,9 +195,13 @@ void SampleClipView::dropEvent( QDropEvent * _de )
 	}
 	else if( StringPairDrag::decodeKey( _de ) == "sampledata" )
 	{
-		m_clip->setSampleBuffer(SampleBuffer::fromBase64(StringPairDrag::decodeValue(_de)));
-		m_clip->updateLength();
-		update();
+		if (auto buffer = SampleBuffer::fromBase64(StringPairDrag::decodeValue(_de)))
+		{
+			m_clip->setSampleBuffer(std::move(*buffer));
+			m_clip->updateLength();
+			update();
+		}
+
 		_de->accept();
 	}
 	else
@@ -256,19 +259,9 @@ void SampleClipView::mouseDoubleClickEvent( QMouseEvent * )
 	if (m_trackView->trackContainerView()->knifeMode()) { return; }
 
 	const QString selectedAudioFile = FileDialog::openAudioFile();
+	if (selectedAudioFile.isEmpty() || m_clip->hasSampleFileLoaded(selectedAudioFile)) { return; }
 
-	if (selectedAudioFile.isEmpty()) { return; }
-	
-	if (!m_clip->hasSampleFileLoaded(selectedAudioFile))
-	{
-		auto sampleBuffer = SampleBuffer::fromFile(selectedAudioFile);
-		if (sampleBuffer != SampleBuffer::emptyBuffer())
-		{
-			m_clip->setSampleBuffer(sampleBuffer);
-			m_clip->fileChanged(selectedAudioFile);
-		}
-	}
-	m_clip->updateLength();
+	m_clip->setSampleFile(selectedAudioFile);
 }
 
 
@@ -350,12 +343,10 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 	float offsetStart = m_clip->startTimeOffset() / ticksPerBar * pixelsPerBar();
 	float sampleLength = m_clip->sampleLength() * ppb / ticksPerBar;
 
-	const auto& sample = m_clip->m_sample;
 	const auto sampleRextX = static_cast<int>(offsetStart) - m_paintPixmapXPosition;
 	const auto param = SampleThumbnailRenderer::VisualizationParameters{.cache = m_clip->sampleThumbnailCache(),
 		.rect = QRect(sampleRextX, spacing, sampleLength, height() - spacing),
-		.amplification = sample.amplification(),
-		.reversed = sample.reversed()};
+		.reversed = m_clip->isReversed()};
 
 	SampleThumbnailRenderer::visualize(p, param);
 
@@ -422,7 +413,7 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 
 void SampleClipView::reverseSample()
 {
-	m_clip->m_sample.setReversed(!m_clip->m_sample.reversed());
+	m_clip->setReversed(!m_clip->isReversed());
 	m_clip->setStartTimeOffset(m_clip->length() - m_clip->startTimeOffset() - m_clip->sampleLength());
 	Engine::getSong()->setModified();
 	update();

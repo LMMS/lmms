@@ -41,6 +41,7 @@ using int_sample_t  = std::int16_t;  // 16-bit-int-sample
 
 using sample_rate_t = std::uint32_t; // sample-rate
 using f_cnt_t       = std::uint64_t; // standard frame-count
+using f_off_t       = std::int64_t;  // standard frame-offset
 using ch_cnt_t      = std::uint16_t; // audio channel index/count (0-MaxChannelsPerAudioBuffer)
 using bpm_t         = std::uint16_t; // tempo (MIN_BPM to MAX_BPM)
 using bitrate_t     = std::uint16_t; // bitrate in kbps

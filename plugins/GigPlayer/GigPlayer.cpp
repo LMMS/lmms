@@ -47,7 +47,6 @@
 #include "MixHelpers.h"
 #include "NotePlayHandle.h"
 #include "PathUtil.h"
-#include "Sample.h"
 #include "Song.h"
 
 #include "PatchesDialog.h"

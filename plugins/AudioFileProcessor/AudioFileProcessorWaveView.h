@@ -31,7 +31,8 @@
 namespace lmms
 {
 
-class Sample;
+class AudioFileProcessor;
+class SampleBuffer;
 
 namespace gui
 {
@@ -121,12 +122,12 @@ private:
 		SampleLoop
 	} ;
 
-	Sample const* m_sample;
+	AudioFileProcessor* m_model;
 	QPixmap m_graph;
-	int m_from;
-	int m_to;
-	int m_last_from;
-	int m_last_to;
+	f_cnt_t m_from;
+	f_cnt_t m_to;
+	f_cnt_t m_last_from;
+	f_cnt_t m_last_to;
 	float m_last_amp;
 	knob* m_startKnob;
 	knob* m_endKnob;
@@ -142,20 +143,19 @@ private:
 	bool m_animation;
 
 public:
-	AudioFileProcessorWaveView(QWidget* parent, int w, int h, Sample const* buf,
-		knob* start, knob* end, knob* loop);
-
+	AudioFileProcessorWaveView(
+		QWidget* parent, AudioFileProcessor* model, int w, int h, knob* start, knob* end, knob* loop);
 
 	void updateSampleRange();
 private:
-	void setTo(int to);
-	void setFrom(int from);
+	void setTo(f_cnt_t to);
+	void setFrom(f_cnt_t from);
 	int range() const;
 	void zoom(const bool out = false);
 	void slide(int px);
 	void slideSamplePointByPx(Point point, int px);
-	void slideSamplePointByFrames(Point point, long frameOffset, bool slideTo = false);
-	void slideSampleByFrames(long frameOffset);
+	void slideSamplePointByFrames(Point point, f_off_t frameOffset, bool slideTo = false);
+	void slideSampleByFrames(f_off_t frameOffset);
 
 	void slideSamplePointToFrames(Point point, f_cnt_t frames)
 	{

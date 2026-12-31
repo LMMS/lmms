@@ -60,7 +60,6 @@
 #include "Plugin.h"
 #include "PluginFactory.h"
 #include "PresetPreviewPlayHandle.h"
-#include "Sample.h"
 #include "SampleClip.h"
 #include "SamplePlayHandle.h"
 #include "SampleTrack.h"
@@ -811,10 +810,10 @@ void FileBrowserTreeWidget::previewFileItem(FileItem* file)
 			embed::getIconPixmap("sample_file", 24, 24), 0);
 		// TODO: this can be removed once we do this outside the event thread
 		qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
-		if (auto buffer = SampleBuffer::fromFile(fileName))
+		if (auto buffer = SampleBuffer::fromFile(PathUtil::stringToPath(PathUtil::toAbsolute(fileName))))
 		{
-			auto s = new SamplePlayHandle(new lmms::Sample{std::move(buffer)});
-			s->setDoneMayReturnTrue(false);
+			auto s = new SamplePlayHandle(std::make_shared<SampleBuffer>(std::move(*buffer)));
+			s->setAutoFinish(false);
 			newPPH = s;
 		}
 		delete tf;

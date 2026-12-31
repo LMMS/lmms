@@ -51,6 +51,7 @@
 #include "PatternStore.h"
 #include "PianoRoll.h"
 #include "ProjectJournal.h"
+#include "SampleBuffer.h"
 #include "SampleClip.h"
 #include "SampleThumbnailRenderer.h"
 #include "StringPairDrag.h"
@@ -1199,9 +1200,9 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 		}
 
 		// draw ghost sample
-		if (m_ghostSample != nullptr && m_ghostSample->sample().sampleSize() > 1 && m_renderSample)
+		if (m_ghostSample != nullptr && m_ghostSample->sampleBuffer()->frames() > 1 && m_renderSample)
 		{
-			int sampleFrames = m_ghostSample->sample().sampleSize();
+			int sampleFrames = m_ghostSample->sampleBuffer()->frames();
 			int length = static_cast<float>(sampleFrames) / Engine::framesPerTick();
 			int editorHeight = grid_bottom - TOP_MARGIN;
 
@@ -1212,14 +1213,10 @@ void AutomationEditor::paintEvent(QPaintEvent * pe )
 
 			p.setPen(m_ghostSampleColor);
 
-			const auto& sample = m_ghostSample->sample();
 			const auto param = SampleThumbnailRenderer::VisualizationParameters{
 				.cache = m_ghostSample->sampleThumbnailCache(),
 				.rect = QRect(startPos, yOffset, sampleWidth, sampleHeight),
-				.sampleStart = normalizePosition(sample.startFrame(), sample.sampleSize()),
-				.sampleEnd = normalizePosition(sample.endFrame(), sample.sampleSize()),
-				.amplification = sample.amplification(),
-				.reversed = sample.reversed()
+				.reversed = m_ghostSample->isReversed()
 			};
 
 			SampleThumbnailRenderer::visualize(p, param);
