@@ -76,7 +76,7 @@ inline auto fraction(std::floating_point auto x) noexcept
 //! @tparam Period The exclusive upper bound of the range in which to wrap @p x.
 //! @returns A value greater than or equal to 0 and less than Period.
 template<auto Period = 1.0, std::floating_point T>
-requires (Period > 0)
+requires (0.0 < Period)
 inline T wrap(T x) noexcept
 {
 	constexpr auto p = static_cast<T>(Period);
@@ -262,8 +262,8 @@ inline double fastPow(double a, double b)
 //! returns +1 if val >= 0, else -1
 template<typename T>
 constexpr T sign(T val) noexcept
-{ 
-	return val >= 0 ? 1 : -1; 
+{
+	return val >= 0 ? T{1} : T{-1};
 }
 
 
