@@ -157,8 +157,8 @@ void AudioBusHandle::doProcessing()
 			{
 				for (f_cnt_t f = 0; f < fpp; ++f)
 				{
-					float v = volBuf->values()[f] * 0.01f;
-					float p = panBuf->values()[f] * 0.01f;
+					float v = (*volBuf)[f] * 0.01f;
+					float p = (*panBuf)[f] * 0.01f;
 					buffer[f][0] *= (p <= 0 ? 1.0f : 1.0f - p) * v;
 					buffer[f][1] *= (p >= 0 ? 1.0f : 1.0f + p) * v;
 				}
@@ -172,7 +172,7 @@ void AudioBusHandle::doProcessing()
 				float r = (p >= 0 ? 1.0f : 1.0f + p);
 				for (f_cnt_t f = 0; f < fpp; ++f)
 				{
-					float v = volBuf->values()[f] * 0.01f;
+					float v = (*volBuf)[f] * 0.01f;
 					buffer[f][0] *= v * l;
 					buffer[f][1] *= v * r;
 				}
@@ -184,7 +184,7 @@ void AudioBusHandle::doProcessing()
 				float v = m_volumeModel->value() * 0.01f;
 				for (f_cnt_t f = 0; f < fpp; ++f)
 				{
-					float p = panBuf->values()[f] * 0.01f;
+					float p = (*panBuf)[f] * 0.01f;
 					buffer[f][0] *= (p <= 0 ? 1.0f : 1.0f - p) * v;
 					buffer[f][1] *= (p >= 0 ? 1.0f : 1.0f + p) * v;
 				}
@@ -212,7 +212,7 @@ void AudioBusHandle::doProcessing()
 			{
 				for (f_cnt_t f = 0; f < fpp; ++f)
 				{
-					float v = volBuf->values()[f] * 0.01f;
+					float v = (*volBuf)[f] * 0.01f;
 					buffer[f][0] *= v;
 					buffer[f][1] *= v;
 				}

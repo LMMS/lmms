@@ -91,7 +91,7 @@ void PeakController::updateValueBuffer()
 		if( m_currentSample != targetSample )
 		{
 			const f_cnt_t frames = Engine::audioEngine()->framesPerPeriod();
-			float * values = m_valueBuffer.values();
+			float* values = m_valueBuffer.data();
 
 			for( f_cnt_t f = 0; f < frames; ++f )
 			{
@@ -109,12 +109,12 @@ void PeakController::updateValueBuffer()
 		}
 		else
 		{
-			m_valueBuffer.fill( m_currentSample );
+			std::ranges::fill(m_valueBuffer, m_currentSample);
 		}
 	}
 	else
 	{
-		m_valueBuffer.fill( 0 );
+		std::ranges::fill(m_valueBuffer, 0);
 	}
 	m_bufferLastUpdated = s_periods;
 }

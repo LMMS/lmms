@@ -153,8 +153,8 @@ void addMultipliedByBuffer( SampleFrame* dst, const SampleFrame* src, float coef
 {
 	for( int f = 0; f < frames; ++f )
 	{
-		dst[f][0] += src[f][0] * coeffSrc * coeffSrcBuf->values()[f];
-		dst[f][1] += src[f][1] * coeffSrc * coeffSrcBuf->values()[f];
+		dst[f][0] += src[f][0] * coeffSrc * (*coeffSrcBuf)[f];
+		dst[f][1] += src[f][1] * coeffSrc * (*coeffSrcBuf)[f];
 	}
 }
 
@@ -162,8 +162,8 @@ void addMultipliedByBuffers( SampleFrame* dst, const SampleFrame* src, ValueBuff
 {
 	for( int f = 0; f < frames; ++f )
 	{
-		dst[f][0] += src[f][0] * coeffSrcBuf1->values()[f] * coeffSrcBuf2->values()[f];
-		dst[f][1] += src[f][1] * coeffSrcBuf1->values()[f] * coeffSrcBuf2->values()[f];
+		dst[f][0] += src[f][0] * (*coeffSrcBuf1)[f] * (*coeffSrcBuf2)[f];
+		dst[f][1] += src[f][1] * (*coeffSrcBuf1)[f] * (*coeffSrcBuf2)[f];
 	}
 
 }
