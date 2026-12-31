@@ -1,3 +1,8 @@
+// BarModelEditor.cpp — edit model values using a bar display
+// Copyright © 2023 Michael Gregorius <michael.gregorius.git/at/arcor[dot]de> et al.
+// License: GNU General Public License v2.0 or later
+// See LICENSE.txt & doc/CONTRIBUTORS.
+
 #include "BarModelEditor.h"
 
 #include <QPainter>

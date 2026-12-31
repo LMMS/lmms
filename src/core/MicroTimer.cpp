@@ -1,3 +1,8 @@
+// MicroTimer.cpp — simple high-precision timer
+// Copyright © 2005 Tobias Junghans <tobydox/at/veyon/dot/io> et al.
+// License: GNU General Public License v2.0 or later
+// See LICENSE.txt & doc/CONTRIBUTORS.
+
 #include "MicroTimer.h"
 
 namespace lmms
