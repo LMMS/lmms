@@ -109,7 +109,7 @@ void PatmanInstrument::saveSettings( QDomDocument & _doc, QDomElement & _this )
 
 void PatmanInstrument::loadSettings( const QDomElement & _this )
 {
-	setFile( _this.attribute( "src" ), false );
+	setFile(PathUtil::deserializeToPath(_this.attribute("src")).value_or(""), false);
 	m_loopedModel.loadSettings( _this, "looped" );
 	m_tunedModel.loadSettings( _this, "tuned" );
 }
@@ -117,9 +117,9 @@ void PatmanInstrument::loadSettings( const QDomElement & _this )
 
 
 
-void PatmanInstrument::loadFile( const QString & _file )
+void PatmanInstrument::loadFile(const std::filesystem::path& file)
 {
-	setFile( _file );
+	setFile(file);
 }
 
 
@@ -177,28 +177,28 @@ void PatmanInstrument::deleteNotePluginData( NotePlayHandle * _n )
 
 
 
-void PatmanInstrument::setFile( const QString & _patch_file, bool _rename )
+void PatmanInstrument::setFile(const std::filesystem::path& patchFile, bool rename)
 {
-	if( _patch_file.size() <= 0 )
+	if (patchFile.empty())
 	{
 		m_patchFile = QString();
 		return;
 	}
 
 	// is current instrument-track-name equal to previous-filename??
-	if( _rename &&
+	if (rename &&
 		( instrumentTrack()->name() ==
 					QFileInfo( m_patchFile ).fileName() ||
 				   	m_patchFile == "" ) )
 	{
 		// then set it to new one
-		instrumentTrack()->setName( PathUtil::cleanName( _patch_file ) );
+		instrumentTrack()->setName(PathUtil::cleanName(patchFile));
 	}
 	// else we don't touch the instrument-track-name, because the user
 	// named it self
 
-	m_patchFile = PathUtil::toShortestRelative( _patch_file );
-	LoadError error = loadPatch( PathUtil::toAbsolute( _patch_file ) );
+	m_patchFile = PathUtil::serialize(patchFile);
+	LoadError error = loadPatch(patchFile);
 	if( error != LoadError::OK )
 	{
 		printf("Load error\n");
@@ -210,12 +210,16 @@ void PatmanInstrument::setFile( const QString & _patch_file, bool _rename )
 
 
 
-PatmanInstrument::LoadError PatmanInstrument::loadPatch(
-						const QString & _filename )
+PatmanInstrument::LoadError PatmanInstrument::loadPatch(const std::filesystem::path& filename)
 {
 	unloadCurrentPatch();
 
-	FILE * fd = fopen( _filename.toUtf8().constData() , "rb" );
+#ifdef _WIN32
+	FILE* fd = _wfopen(filename.c_str(), L"rb");
+#else
+	FILE* fd = fopen(filename.c_str(), "rb");
+#endif
+
 	if( !fd )
 	{
 		perror( "fopen" );
@@ -528,8 +532,8 @@ void PatmanView::openFile()
 
 	if( ofd.exec() == QDialog::Accepted && !ofd.selectedFiles().isEmpty() )
 	{
-		QString f = ofd.selectedFiles()[0];
-		if( f != "" )
+		auto f = PathUtil::stringToPath(ofd.selectedFiles()[0]);
+		if (!f.empty())
 		{
 			m_pi->setFile( f );
 			Engine::getSong()->setModified();
@@ -597,7 +601,7 @@ void PatmanView::dragEnterEvent( QDragEnterEvent * _dee )
 void PatmanView::dropEvent( QDropEvent * _de )
 {
 	QString type = StringPairDrag::decodeKey( _de );
-	QString value = StringPairDrag::decodeValue( _de );
+	auto value = StringPairDrag::decodeValueAsPath(_de);
 	if( type == "samplefile" )
 	{
 		m_pi->setFile( value );

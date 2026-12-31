@@ -47,6 +47,7 @@
 #include "LocalZynAddSubFx.h"
 #include "AudioEngine.h"
 #include "Clipboard.h"
+#include "PathUtil.h"
 
 #include "embed.h"
 #include "FontHelper.h"
@@ -295,9 +296,9 @@ void ZynAddSubFxInstrument::loadSettings( const QDomElement & _this )
 
 
 
-void ZynAddSubFxInstrument::loadFile( const QString & _file )
+void ZynAddSubFxInstrument::loadFile(const std::filesystem::path& file)
 {
-	const std::string fn = QSTR_TO_STDSTR( _file );
+	const std::string fn = PathUtil::pathToString(file);
 	if( m_remotePlugin )
 	{
 		m_remotePlugin->lock();
@@ -312,7 +313,8 @@ void ZynAddSubFxInstrument::loadFile( const QString & _file )
 		m_pluginMutex.unlock();
 	}
 
-	instrumentTrack()->setName(QFileInfo(_file).baseName().replace(QRegularExpression("^[0-9]{4}-"), QString()));
+	auto baseName = QFileInfo(PathUtil::pathToQString(file)).baseName();
+	instrumentTrack()->setName(baseName.replace(QRegularExpression("^[0-9]{4}-"), QString()));
 
 	m_modifiedControllers.clear();
 
@@ -591,7 +593,7 @@ void ZynAddSubFxView::dragEnterEvent( QDragEnterEvent * _dee )
 void ZynAddSubFxView::dropEvent( QDropEvent * _de )
 {
 	const QString type = StringPairDrag::decodeKey( _de );
-	const QString value = StringPairDrag::decodeValue( _de );
+	const auto value = StringPairDrag::decodeValueAsPath(_de);
 	if( type == "pluginpresetfile" )
 	{
 		castModel<ZynAddSubFxInstrument>()->loadFile( value );

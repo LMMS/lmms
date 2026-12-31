@@ -63,28 +63,26 @@
 #	include <X11/Xlib.h>
 #endif
 
-namespace PE
+namespace lmms
+{
+
+namespace
 {
 // Utilities for reading PE file machine type
 // See specification at https://msdn.microsoft.com/library/windows/desktop/ms680547(v=vs.85).aspx
 
-// Work around name conflict
-#ifdef i386
-#	undef i386
-#endif
-
 enum class MachineType : uint16_t
 {
-	unknown = 0x0,
-	amd64 = 0x8664,
-	i386 = 0x14c,
+	Unknown = 0x0,
+	AMD64 = 0x8664,
+	I386 = 0x14c,
 };
 
 class FileInfo
 {
 public:
-	FileInfo(QString filePath)
-		: m_file(filePath)
+	FileInfo(const std::filesystem::path& filePath)
+		: m_file(PathUtil::pathToQString(filePath))
 	{
 		m_file.open(QFile::ReadOnly);
 		m_map = m_file.map(0, m_file.size());
@@ -114,31 +112,27 @@ private:
 	uchar* m_map;
 };
 
-} // namespace PE
-
-namespace lmms
-{
+} // namespace
 
 enum class ExecutableType
 {
 	Unknown, Win32, Win64, Linux64,
 };
 
-VstPlugin::VstPlugin( const QString & _plugin ) :
-	m_plugin( PathUtil::toAbsolute(_plugin) ),
-	m_pluginWindowID( 0 ),
-	m_embedMethod( (gui::getGUI() != nullptr)
+VstPlugin::VstPlugin(std::filesystem::path plugin)
+	: m_plugin(std::move(plugin))
+	, m_pluginWindowID(0)
+	, m_embedMethod((gui::getGUI() != nullptr)
 			? ConfigManager::inst()->vstEmbedMethod()
-			: "headless" ),
-	m_version( 0 ),
-	m_currentProgram()
+			: "headless")
+	, m_version(0)
+	, m_currentProgram()
 {
 	setSplittedChannels( true );
 
 	auto pluginType = ExecutableType::Unknown;
 #ifdef LMMS_BUILD_LINUX
-	QFileInfo fi(m_plugin);
-	if (fi.suffix() == "so")
+	if (m_plugin.extension() == ".so")
 	{
 		pluginType = ExecutableType::Linux64;
 	}
@@ -146,13 +140,13 @@ VstPlugin::VstPlugin( const QString & _plugin ) :
 #endif
 	{
 		try {
-			PE::FileInfo peInfo(m_plugin);
+			auto peInfo = FileInfo(m_plugin);
 			switch (peInfo.machineType())
 			{
-			case PE::MachineType::amd64:
+			case MachineType::AMD64:
 				pluginType = ExecutableType::Win64;
 				break;
-			case PE::MachineType::i386:
+			case MachineType::I386:
 				pluginType = ExecutableType::Win32;
 				break;
 			default:
@@ -231,7 +225,7 @@ void VstPlugin::tryLoad( const QString &remoteVstPluginExecutable )
 		default: break;
 	}
 	sendMessage( message( IdVstSetLanguage ).addInt( static_cast<int>(hlang) ) );
-	sendMessage( message( IdVstLoadPlugin ).addString( QSTR_TO_STDSTR( m_plugin ) ) );
+	sendMessage(message(IdVstLoadPlugin).addString(PathUtil::pathToString(m_plugin)));
 
 	waitForInitDone();
 

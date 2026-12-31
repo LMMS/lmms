@@ -386,11 +386,11 @@ void EnvelopeAndLfoParameters::loadSettings( const QDomElement & _this )
 
 	if (const auto userWaveFile = _this.attribute("userwavefile"); !userWaveFile.isEmpty())
 	{
-		if (QFileInfo(PathUtil::toAbsolute(userWaveFile)).exists())
+		if (auto file = PathUtil::deserializeToPath(userWaveFile); file && std::filesystem::exists(*file))
 		{
-			m_userWave = SampleBuffer::fromFile(_this.attribute("userwavefile"));
+			m_userWave = SampleBuffer::fromFile(userWaveFile);
 		}
-		else { Engine::getSong()->collectError(QString("%1: %2").arg(tr("Sample not found"), userWaveFile)); }  
+		else { Engine::getSong()->collectError(QString("%1: %2").arg(tr("Sample not found"), userWaveFile)); }
 	}
 
 	updateSampleVars();

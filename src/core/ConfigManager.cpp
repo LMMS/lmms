@@ -269,10 +269,10 @@ void ConfigManager::setSF2Dir(const QString & sf2Dir)
 
 
 
-void ConfigManager::setSF2File(const QString & sf2File)
+void ConfigManager::setSF2File(std::filesystem::path sf2File)
 {
 #ifdef LMMS_HAVE_FLUIDSYNTH
-	m_sf2File = sf2File;
+	m_sf2File = std::move(sf2File.make_preferred());
 #endif
 }
 
@@ -531,7 +531,7 @@ void ConfigManager::loadConfigFile(const QString & configFile)
 			setSTKDir(value("paths", "stkdir"));
 		#endif
 		#ifdef LMMS_HAVE_FLUIDSYNTH
-			setSF2File(value("paths", "defaultsf2"));
+			setSF2File(PathUtil::stringToPath(value("paths", "defaultsf2")));
 		#endif
 			setBackgroundPicFile(value("paths", "backgroundtheme"));
 		}
@@ -602,12 +602,12 @@ void ConfigManager::loadConfigFile(const QString & configFile)
 
 	for (auto& file : m_recentlyOpenedProjects)
 	{
-		file = PathUtil::toAbsolute(file);
+		file = PathUtil::deserialize(file).value_or(QString{});
 	}
 
 	for (auto& file : m_favoriteItems)
 	{
-		file = PathUtil::toAbsolute(file);
+		file = PathUtil::deserialize(file).value_or(QString{});
 	}
 }
 
@@ -626,7 +626,7 @@ void ConfigManager::saveConfigFile()
 	setValue("paths", "stkdir", m_stkDir);
 #endif
 #ifdef LMMS_HAVE_FLUIDSYNTH
-	setValue("paths", "defaultsf2", m_sf2File);
+	setValue("paths", "defaultsf2", PathUtil::pathToQString(m_sf2File));
 #endif
 	setValue("paths", "backgroundtheme", m_backgroundPicFile);
 
@@ -652,7 +652,7 @@ void ConfigManager::saveConfigFile()
 	for (const auto& recentlyOpenedProject : m_recentlyOpenedProjects)
 	{
 		QDomElement n = doc.createElement("file");
-		n.setAttribute("path", PathUtil::toShortestRelative(recentlyOpenedProject));
+		n.setAttribute("path", PathUtil::serialize(recentlyOpenedProject));
 		recent_files.appendChild(n);
 	}
 	lmms_config.appendChild(recent_files);
@@ -662,7 +662,7 @@ void ConfigManager::saveConfigFile()
 	for (const auto& favoriteItem : m_favoriteItems)
 	{
 		QDomElement n = doc.createElement("item");
-		n.setAttribute("path", PathUtil::toShortestRelative(favoriteItem));
+		n.setAttribute("path", PathUtil::serialize(favoriteItem));
 		favorite_items.appendChild(n);
 	}
 

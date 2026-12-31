@@ -45,6 +45,7 @@
 #include "MainWindow.h"
 #include "TimePos.h"
 #include "Song.h"
+#include "PathUtil.h"
 
 #include "plugin_export.h"
 
@@ -93,7 +94,7 @@ bool MidiImport::tryImport(TrackContainer* tc)
 	if (!openFile()) { return false; }
 
 #ifdef LMMS_HAVE_FLUIDSYNTH
-	if (gui::getGUI() != nullptr && ConfigManager::inst()->sf2File().isEmpty())
+	if (gui::getGUI() != nullptr && ConfigManager::inst()->sf2File().empty())
 	{
 		QMessageBox::information(gui::getGUI()->mainWindow(),
 			tr("Setup incomplete"),
@@ -461,13 +462,12 @@ bool MidiImport::readSMF(TrackContainer* tc)
 					{
 						const QString num = QString::number(prog);
 						const QString filter = QString().fill('0', 3 - num.length()) + num + "*.pat";
-						const QString dir = "/usr/share/midi/"
-								"freepats/Tone_000/";
+						const QString dir = "/usr/share/midi/freepats/Tone_000/";
 						const QStringList files = QDir(dir).
 						entryList(QStringList(filter));
 						if (ch->it_inst && !files.empty())
 						{
-							ch->it_inst->loadFile(dir + files.front());
+							ch->it_inst->loadFile(PathUtil::stringToPath(dir + files.front()));
 						}
 					}
 				}

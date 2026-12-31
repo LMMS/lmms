@@ -22,18 +22,20 @@
  *
  */
 
-#include <QFileInfo>
-
 #include "PresetPreviewPlayHandle.h"
+
+#include <QFileInfo>
+#include <atomic>
+
 #include "AudioEngine.h"
 #include "Engine.h"
 #include "Instrument.h"
 #include "InstrumentTrack.h"
+#include "PathUtil.h"
 #include "PluginFactory.h"
 #include "ProjectJournal.h"
 #include "TrackContainer.h"
 
-#include <atomic>
 
 namespace lmms
 {
@@ -145,7 +147,7 @@ PresetPreviewPlayHandle::PresetPreviewPlayHandle( const QString & _preset_file, 
 		}
 		if( i != nullptr )
 		{
-			i->loadFile( _preset_file );
+			i->loadFile(PathUtil::stringToPath(_preset_file));
 		}
 	}
 	else

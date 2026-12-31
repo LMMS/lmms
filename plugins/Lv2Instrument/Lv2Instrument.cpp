@@ -153,7 +153,7 @@ void Lv2Instrument::loadSettings(const QDomElement &that)
 
 
 
-void Lv2Instrument::loadFile(const QString &file)
+void Lv2Instrument::loadFile(const std::filesystem::path& file)
 {
 	Lv2ControlBase::loadFile(file);
 }
@@ -280,7 +280,7 @@ void Lv2InsView::dragEnterEvent(QDragEnterEvent *_dee)
 void Lv2InsView::dropEvent(QDropEvent *_de)
 {
 	const QString type = StringPairDrag::decodeKey(_de);
-	const QString value = StringPairDrag::decodeValue(_de);
+	const auto value = StringPairDrag::decodeValueAsPath(_de);
 	if (type == "pluginpresetfile")
 	{
 		castModel<Lv2Instrument>()->loadFile(value);

@@ -40,6 +40,7 @@
 #include "FileDialog.h"
 #include "MainWindow.h"
 #include "MidiSetupWidget.h"
+#include "PathUtil.h"
 #include "ProjectJournal.h"
 #include "SetupDialog.h"
 #include "TabBar.h"
@@ -155,7 +156,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 	m_gigDir(QDir::toNativeSeparators(ConfigManager::inst()->gigDir())),
 	m_sf2Dir(QDir::toNativeSeparators(ConfigManager::inst()->sf2Dir())),
 #ifdef LMMS_HAVE_FLUIDSYNTH
-	m_sf2File(QDir::toNativeSeparators(ConfigManager::inst()->sf2File())),
+	m_sf2File(PathUtil::pathToQString(ConfigManager::inst()->sf2File())),
 #endif
 	m_themeDir(QDir::toNativeSeparators(ConfigManager::inst()->themeDir())),
 	m_backgroundPicFile(QDir::toNativeSeparators(ConfigManager::inst()->backgroundPicFile()))
@@ -1031,7 +1032,7 @@ void SetupDialog::accept()
 	ConfigManager::inst()->setLADSPADir(QDir::fromNativeSeparators(m_ladspaDir));
 	ConfigManager::inst()->setSF2Dir(QDir::fromNativeSeparators(m_sf2Dir));
 #ifdef LMMS_HAVE_FLUIDSYNTH
-	ConfigManager::inst()->setSF2File(m_sf2File);
+	ConfigManager::inst()->setSF2File(PathUtil::stringToPath(m_sf2File));
 #endif
 	ConfigManager::inst()->setGIGDir(QDir::fromNativeSeparators(m_gigDir));
 	ConfigManager::inst()->setThemeDir(QDir::fromNativeSeparators(m_themeDir));

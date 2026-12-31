@@ -173,7 +173,9 @@ void FileDialog::clearSelection()
 QString FileDialog::openAudioFile(const QString& previousFile)
 {
 	auto openFileDialog = FileDialog(nullptr, tr("Open audio file"));
-	auto dir = !previousFile.isEmpty() ? QFileInfo(PathUtil::toAbsolute(previousFile)).absolutePath() : ConfigManager::inst()->userSamplesDir();
+	auto dir = !previousFile.isEmpty()
+		? QFileInfo(PathUtil::deserialize(previousFile).value_or(QString{})).absolutePath()
+		: ConfigManager::inst()->userSamplesDir();
 
 	// change dir to position of previously opened file
 	openFileDialog.setDirectory(dir);
@@ -210,7 +212,7 @@ QString FileDialog::openAudioFile(const QString& previousFile)
 	{
 		if (openFileDialog.selectedFiles().isEmpty()) { return ""; }
 
-		return PathUtil::toShortestRelative(openFileDialog.selectedFiles()[0]);
+		return PathUtil::serialize(openFileDialog.selectedFiles()[0]);
 	}
 
 	return "";

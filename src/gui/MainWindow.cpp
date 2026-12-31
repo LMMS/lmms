@@ -1466,7 +1466,7 @@ void MainWindow::onExportProjectMidi()
 		const QString suffix = ".mid";
 
 		QString export_filename = efd.selectedFiles()[0];
-		if (!export_filename.endsWith(suffix)) export_filename += suffix;
+		if (!export_filename.endsWith(suffix)) { export_filename += suffix; }
 
 		Engine::getSong()->exportProjectMidi(PathUtil::stringToPath(export_filename));
 	}

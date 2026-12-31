@@ -55,6 +55,7 @@
 
 #include "Knob.h"
 #include "PixmapButton.h"
+#include "PathUtil.h"
 
 #include "plugin_export.h"
 
@@ -585,12 +586,13 @@ void OpulenzInstrument::updatePatch() {
 }
 
 // Load an SBI file into the knob models
-void OpulenzInstrument::loadFile( const QString& file ) {
+void OpulenzInstrument::loadFile(const std::filesystem::path& file)
+{
 	// http://cd.textfiles.com/soundsensations/SYNTH/SBINS/
 	// http://cd.textfiles.com/soundsensations/SYNTH/SBI1198/1198SBI.ZIP
-	if( !file.isEmpty() && QFileInfo( file ).exists() )
+	if (std::error_code ec; !file.empty() && std::filesystem::exists(file, ec))
 	{
-		QFile sbifile(file);
+		auto sbifile = QFile(PathUtil::pathToQString(file));
 		if (!sbifile.open(QIODevice::ReadOnly )) {
 			printf("Can't open file\n");
 			return;

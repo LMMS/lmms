@@ -123,7 +123,7 @@ void SampleClipView::updateSample()
 	// sample-clip contains
 	setToolTip(
 		!m_clip->m_sample.sampleFile().isEmpty()
-			? PathUtil::toAbsolute(m_clip->m_sample.sampleFile())
+			? PathUtil::deserialize(m_clip->m_sample.sampleFile()).value_or(QString{})
 			: tr("Double-click to open sample")
 	);
 }

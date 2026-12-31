@@ -2,6 +2,7 @@
  * PathUtil.h
  *
  * Copyright (c) 2019-2022 Spekular <Spekularr@gmail.com>
+ * Copyright (c) 2026      Dalton Messmer <messmer.dalton/at/gmail.com>
  *
  * This file is part of LMMS - https://lmms.io
  *
@@ -25,56 +26,143 @@
 #ifndef LMMS_PATHUTIL_H
 #define LMMS_PATHUTIL_H
 
+#include <QString>
 #include <filesystem>
+#include <optional>
+#include <string>
 #include <string_view>
-
-#include <QDir>
 
 #include "lmms_export.h"
 
+//! @note Every std::string and std::string_view used by PathUtil is UTF-8 encoded
 namespace lmms::PathUtil
 {
-	enum class Base { Absolute, ProjectDir, FactoryProjects, FactorySample, UserSample, UserVST, Preset,
-		FactoryPresets, UserLADSPA, DefaultLADSPA, UserSoundfont, DefaultSoundfont, UserGIG, DefaultGIG,
-		LocalDir };
+	//! Each of the following represents a different base directory. A base directory
+	//! has a prefix string (see `basePrefix`) which, when combined with a path relative
+	//! to that base directory, forms a portable and flexible file path representation
+	//! appropriate for storing in project files: a "serialized path".
+	enum class Base
+	{
+		//! Just a full filepath, no prefix
+		Absolute,
 
-	//! Return the directory associated with a given base as a QString
-	//! Optionally, if a pointer to boolean is given the method will
-	//! use it to indicate whether the prefix could be resolved properly
-	//! or not.
-	QString LMMS_EXPORT baseLocation(const Base base, bool* error = nullptr);
-	//! Return the directory associated with a given base as a QDir.
-	//! Optional pointer to boolean to indicate if the prefix could
-	//! be resolved properly.
-	QDir LMMS_EXPORT baseQDir (const Base base, bool* error = nullptr);
-	//! Return the prefix used to denote this base in path strings
-	QString LMMS_EXPORT basePrefix(const Base base);
-	//! Check the prefix of a path and return the base it corresponds to
-	//! Defaults to Base::Absolute
-	Base LMMS_EXPORT baseLookup(const QString& input);
+		ProjectDir,
+		FactoryProjects,
+		FactorySample,
+		UserSample,
+		UserVST,
+		Preset,
+		FactoryPresets,
+		UserLADSPA,
+		DefaultLADSPA,
+		UserSoundfont,
+		DefaultSoundfont,
+		UserGIG,
+		DefaultGIG,
 
-	//! Remove the prefix from a path, iff there is one
-	QString LMMS_EXPORT stripPrefix(const QString& input);
-	//! Get the filename for a path, handling prefixed paths correctly
-	QString LMMS_EXPORT cleanName(const QString& input);
+		//! The directory of the current project file
+		LocalDir,
 
-	//! Upgrade prefix-less relative paths to the new format
-	QString LMMS_EXPORT oldRelativeUpgrade(const QString& input);
+		//! A virtual path within LMMS or a plugin.
+		//! These paths are not usable by filesystem APIs, but they do have special
+		//! meaning understood by whatever component is using them.
+		Internal
+	};
 
-	//! Make this path absolute. If a pointer to boolean is given
-	//! it will indicate whether the path was converted successfully
-	QString LMMS_EXPORT toAbsolute(const QString& input, bool* error = nullptr);
-	//! Make this path relative to a given base, return an absolute path if that fails
-	QString LMMS_EXPORT relativeOrAbsolute(const QString& input, const Base base);
-	//! Make this path relative to any base, choosing the shortest if there are
-	//! multiple options. allowLocal defines whether local paths should be considered.
-	//! Defaults to an absolute path if all bases fail.
-	QString LMMS_EXPORT toShortestRelative(const QString& input, bool allowLocal = false);
+	//! Deserialized path data
+	struct PathData
+	{
+		Base        base;
 
-	//! Converts a UTF-8 encoded string to std::filesystem::path
+		//! an absolute path where possible, else a non-prefixed path
+		std::string path;
+	};
+
+	//! @returns The directory associated with the given base,
+	//!          or std::nullopt if the prefix could not be resolved
+	LMMS_EXPORT auto baseLocation(Base base) -> std::optional<std::string>;
+
+	//! @returns The prefix used to denote this base in path strings
+	LMMS_EXPORT auto basePrefix(Base base) -> std::string_view;
+
+	//! @returns Whether @p path uses the @p base prefix
+	LMMS_EXPORT auto hasBase(std::string_view path, Base base) -> bool;
+
+	//! @brief Parses a path into its base and non-prefixed components by checking
+	//!        if it contains any known base prefix
+	//!
+	//! @param path A prefixed, absolute, or (legacy) relative path
+	//! @returns The base prefix + the path with the prefix stripped off.
+	//!          If the base prefix cannot be determined, assumes the path is absolute.
+	LMMS_EXPORT auto parsePath(std::string_view path) -> std::pair<Base, std::string_view>;
+
+	//! @returns The extensionless base name (stem) of the given path
+	LMMS_EXPORT auto cleanName(const QString& path) -> QString;
+
+	//! @returns The extensionless base name (stem) of the given path
+	LMMS_EXPORT auto cleanName(const std::filesystem::path& path) -> QString;
+
+	//! @returns The extensionless base name (stem) of the given path
+	LMMS_EXPORT auto cleanName(std::string_view path) -> QString;
+
+	//! @brief Converts a serialized path to deserialized path string
+	//!
+	//! @param input A prefixed path, absolute path, or a (legacy) non-prefixed relative path
+	//! @returns Deserialized path if successful, else std::nullopt
+	LMMS_EXPORT auto deserialize(const QString& input) -> std::optional<QString>;
+
+	//! @brief Converts a serialized path to deserialized path data (a base + string pair).
+	//!
+	//! @param input A prefixed path, absolute path, or a (legacy) non-prefixed relative path
+	//! @returns Deserialized path data if successful, else std::nullopt
+	LMMS_EXPORT auto deserialize(std::string_view input) -> std::optional<PathData>;
+
+	//! @brief Converts a serialized path to an absolute path usable by file APIs
+	//!
+	//! @param input A prefixed path, absolute path, or a (legacy) non-prefixed relative path
+	//! @returns An absolute path if possible, else std::nullopt
+	LMMS_EXPORT auto deserializeToPath(std::string_view input) -> std::optional<std::filesystem::path>;
+
+	//! @brief Converts a serialized path to an absolute path usable by file APIs
+	//!
+	//! @param input A prefixed path, absolute path, or a (legacy) non-prefixed relative path
+	//! @returns An absolute path if possible, else std::nullopt
+	LMMS_EXPORT auto deserializeToPath(const QString& input) -> std::optional<std::filesystem::path>;
+
+	//! @brief Makes this path relative to any base, choosing the shortest path if there
+	//!        are multiple options.
+	//!
+	//! @param input Any path
+	//! @param allowLocal Whether local paths (the project file's directory) should be considered
+	//! @returns The shortest relative path if successful. If all bases fail, returns an absolute path.
+	//!          And if the absolute path conversion fails, returns the input unchanged.
+	LMMS_EXPORT auto serialize(const QString& input, bool allowLocal = false) -> QString;
+
+	//! @brief Makes this path relative to any base, choosing the shortest path if there
+	//!        are multiple options.
+	//!
+	//! @param input Any path
+	//! @param allowLocal Whether local paths (the project file's directory) should be considered
+	//! @returns The shortest relative path if successful. If all bases fail, returns an absolute path.
+	//!          And if the absolute path conversion fails, returns the input unchanged.
+	LMMS_EXPORT auto serialize(const std::filesystem::path& input, bool allowLocal = false) -> QString;
+
+	//! @brief Makes this path relative to any base, choosing the shortest path if there
+	//!        are multiple options.
+	//!
+	//! @param input Any path
+	//! @param allowLocal Whether local paths (the project file's directory) should be considered
+	//! @returns The shortest relative path if successful. If all bases fail, returns an absolute path.
+	//!          And if the absolute path conversion fails, returns the input unchanged.
+	LMMS_EXPORT auto serialize(std::string_view input, bool allowLocal = false) -> QString;
+
+	//! Converts a non-prefixed path string to a std::filesystem::path
 	LMMS_EXPORT auto stringToPath(std::string_view path) -> std::filesystem::path;
 
-	//! Converts QString to std::filesystem::path
+	//! Converts a non-prefixed path string to a std::filesystem::path
+	LMMS_EXPORT auto stringToPath(std::string&& path) -> std::filesystem::path;
+
+	//! Converts a non-prefixed path string to a std::filesystem::path
 	LMMS_EXPORT auto stringToPath(const QString& path) -> std::filesystem::path;
 
 	//! Converts std::filesystem::path to a UTF-8 encoded std::string

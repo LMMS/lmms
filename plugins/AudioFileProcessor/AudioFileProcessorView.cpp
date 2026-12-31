@@ -33,6 +33,7 @@
 #include "DataFile.h"
 #include "FileDialog.h"
 #include "FontHelper.h"
+#include "PathUtil.h"
 #include "PixmapButton.h"
 #include "Song.h"
 #include "StringPairDrag.h"
@@ -196,11 +197,15 @@ void AudioFileProcessorView::dropEvent(QDropEvent* de)
 	const auto type = StringPairDrag::decodeKey(de);
 	const auto value = StringPairDrag::decodeValue(de);
 
-	if (type == "samplefile") { castModel<AudioFileProcessor>()->setAudioFile(value); }
+	if (type == "samplefile")
+	{
+		castModel<AudioFileProcessor>()->setAudioFile(PathUtil::stringToPath(value));
+	}
 	else if (type == QString("clip_%1").arg(static_cast<int>(Track::Type::Sample)))
 	{
 		DataFile dataFile(value.toUtf8());
-		castModel<AudioFileProcessor>()->setAudioFile(dataFile.content().firstChild().toElement().attribute("src"));
+		auto path = PathUtil::stringToPath(dataFile.content().firstChild().toElement().attribute("src"));
+		castModel<AudioFileProcessor>()->setAudioFile(path);
 	}
 	else
 	{
@@ -259,7 +264,7 @@ void AudioFileProcessorView::openAudioFile()
 	QString af = FileDialog::openAudioFile();
 	if (af.isEmpty()) { return; }
 
-	castModel<AudioFileProcessor>()->setAudioFile(af);
+	castModel<AudioFileProcessor>()->setAudioFile(PathUtil::stringToPath(af));
 	Engine::getSong()->setModified();
 	m_waveView->updateSampleRange();
 }

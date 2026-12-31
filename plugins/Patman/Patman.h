@@ -66,7 +66,7 @@ public:
 	void saveSettings( QDomDocument & _doc, QDomElement & _parent ) override;
 	void loadSettings( const QDomElement & _this ) override;
 
-	void loadFile( const QString & _file ) override;
+	void loadFile(const std::filesystem::path& file) override;
 
 	QString nodeName() const override;
 
@@ -77,10 +77,7 @@ public:
 
 	gui::PluginView* instantiateView( QWidget * _parent ) override;
 
-
-public slots:
-	void setFile( const QString & _patch_file, bool _rename = true );
-
+	void setFile(const std::filesystem::path& patchFile, bool rename = true);
 
 private:
 	struct handle_data
@@ -106,7 +103,7 @@ private:
 		IO
 	} ;
 
-	LoadError loadPatch( const QString & _filename );
+	LoadError loadPatch(const std::filesystem::path& filename);
 	void unloadCurrentPatch();
 
 	void selectSample( NotePlayHandle * _n );

@@ -24,6 +24,7 @@
 
 #include "SlicerT.h"
 
+#include <QDir>
 #include <QDomElement>
 #include <cmath>
 #include <fftw3.h>
@@ -305,16 +306,14 @@ std::vector<Note> SlicerT::getMidi()
 	return outputNotes;
 }
 
-void SlicerT::updateFile(QString file)
+void SlicerT::loadFile(const std::filesystem::path& file)
 {
-	const auto path = PathUtil::stringToPath(file);
-
 	// TODO: Return an error value back to the caller (via std::expected or our own polyfill)
-	auto buffer = SampleCache::instance().fetchBuffer(path);
+	auto buffer = SampleCache::instance().fetchBuffer(file);
 	if (!buffer) { return; }
 
 	// TODO: Return an error value back to the caller (via std::expected or our own polyfill)
-	auto thumbnailCache = SampleCache::instance().fetchThumbnailCache(path);
+	auto thumbnailCache = SampleCache::instance().fetchThumbnailCache(file);
 	if (!thumbnailCache) { return; }
 
 	m_originalSample = Sample{std::move(buffer)};
@@ -324,11 +323,6 @@ void SlicerT::updateFile(QString file)
 	findSlices();
 
 	emit dataChanged();
-}
-
-void SlicerT::loadFile(const QString& file)
-{
-	updateFile(file);
 }
 
 void SlicerT::updateSlices()
@@ -361,9 +355,8 @@ void SlicerT::loadSettings(const QDomElement& element)
 {
 	if (auto srcFile = element.attribute("src"); !srcFile.isEmpty())
 	{
-		const auto path = PathUtil::stringToPath(srcFile);
-
-		if (std::filesystem::exists(path))
+		const auto path = PathUtil::deserializeToPath(srcFile.toStdString()).value_or(std::filesystem::path{});
+		if (std::error_code ec; std::filesystem::exists(path, ec))
 		{
 			auto buffer = SampleCache::instance().fetchBuffer(path);
 			auto sampleThumbnailCache = SampleCache::instance().fetchThumbnailCache(path);

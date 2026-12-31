@@ -471,19 +471,29 @@ bool DataFile::copyResources(const QString& resourcesDir)
 				if (el.hasAttribute(*res))
 				{
 					// Get absolute path to resource
-					bool error;
-					QString resPath = PathUtil::toAbsolute(el.attribute(*res), &error);
-					// If we are running without the project loaded (from CLI), "local:" base
-					// prefixes aren't converted, so we need to convert it ourselves
-					if (error)
+					auto resPath = PathUtil::deserialize(el.attribute(*res));
+					if (!resPath)
 					{
-						resPath = QFileInfo(m_fileName).path() + "/" + resPath.remove(0,
-							PathUtil::basePrefix(PathUtil::Base::LocalDir).length());
+						auto resStr = el.attribute(*res).toStdString();
+						auto [base, noPrefix] = PathUtil::parsePath(resStr);
+						if (base == PathUtil::Base::LocalDir)
+						{
+							// If we are running without the project loaded (from CLI), "local:" base
+							// prefixes aren't converted, so we need to convert it ourselves
+							resPath = QFileInfo(m_fileName).path() + "/"
+								+ QString::fromUtf8(noPrefix.data(), noPrefix.size());
+						}
+					}
+
+					if (!resPath)
+					{
+						qWarning("ERROR: Failed to get absolute path to resource");
+						return false;
 					}
 
 					// Check if we need to add a counter to the filename
-					QString finalFileName = QFileInfo(resPath).fileName();
-					QString extension = resPath.section('.', -1);
+					QString finalFileName = QFileInfo(*resPath).fileName();
+					QString extension = resPath->section('.', -1);
 					int repeatedNames = 0;
 					for (QString name : namesList)
 					{
@@ -506,14 +516,16 @@ bool DataFile::copyResources(const QString& resourcesDir)
 					QString finalPath = resourcesDir + "/" + finalFileName;
 
 					// Copy resource file to the resources folder
-					if(!QFile::copy(resPath, finalPath))
+					if(!QFile::copy(*resPath, finalPath))
 					{
 						qWarning("ERROR: Failed to copy resource");
 						return false;
 					}
 
 					// Update attribute path to point to the bundle file
-					QString newAtt = PathUtil::basePrefix(PathUtil::Base::LocalDir) + "resources/" + finalFileName;
+					const std::string_view localBasePrefix = PathUtil::basePrefix(PathUtil::Base::LocalDir);
+					QString newAtt = QString::fromUtf8(localBasePrefix.data(), localBasePrefix.size())
+						+ "resources/" + finalFileName;
 					el.setAttribute(*res, newAtt);
 				}
 				++res;
@@ -559,9 +571,7 @@ bool DataFile::hasLocalPlugins(QDomElement parent /* = QDomElement()*/, bool fir
 			for (int i = 0; i < attributes.size(); ++i)
 			{
 				QDomNode attribute = attributes.item(i);
-				QDomAttr attr = attribute.toAttr();
-				if (attr.value().startsWith(PathUtil::basePrefix(PathUtil::Base::LocalDir),
-					Qt::CaseInsensitive))
+				if (PathUtil::hasBase(attribute.toAttr().value().toStdString(), PathUtil::Base::LocalDir))
 				{
 					return true;
 				}

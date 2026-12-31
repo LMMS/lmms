@@ -2,6 +2,7 @@
  * PathUtil.cpp
  *
  * Copyright (c) 2019-2022 Spekular <Spekularr@gmail.com>
+ * Copyright (c) 2026      Dalton Messmer <messmer.dalton/at/gmail.com>
  *
  * This file is part of LMMS - https://lmms.io
  *
@@ -26,45 +27,171 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <algorithm>
+#include <cassert>
+#include <filesystem>
+#include <stdexcept>
 
 #include "ConfigManager.h"
 #include "Engine.h"
 #include "lmmsconfig.h" // IWYU pragma: keep
-#include "IoHelper.h" // IWYU pragma: keep
 #include "Song.h"
 
 namespace lmms::PathUtil
 {
-	auto relativeBases = std::array{ Base::ProjectDir, Base::FactoryProjects, Base::FactorySample, Base::UserSample, Base::UserVST, Base::Preset,
-		Base::FactoryPresets, Base::UserLADSPA, Base::DefaultLADSPA, Base::UserSoundfont, Base::DefaultSoundfont, Base::UserGIG, Base::DefaultGIG,
-		Base::LocalDir };
-
-	QString baseLocation(const Base base, bool* error /* = nullptr*/)
+	namespace
 	{
-		// error is false unless something goes wrong
-		if (error) { *error = false; }
+		constexpr auto relativeBases = std::array {
+			Base::ProjectDir,
+			Base::FactoryProjects,
+			Base::FactorySample,
+			Base::UserSample,
+			Base::UserVST,
+			Base::Preset,
+			Base::FactoryPresets,
+			Base::UserLADSPA,
+			Base::DefaultLADSPA,
+			Base::UserSoundfont,
+			Base::DefaultSoundfont,
+			Base::UserGIG,
+			Base::DefaultGIG,
+			Base::LocalDir,
+//			Base::Data,
+//			Base::Plugins,
+//			Base::Artwork,
+//			Base::Resources,
+			Base::Internal
+		};
 
-		QString loc = "";
+		//! Heuristically determines the base of an old non-prefixed relative path, returning the assumed base
+		auto oldRelativeBase(std::string& path) -> Base
+		{
+			if (path.empty()) { return Base::Absolute; }
+//			if (path.find(':') != std::string_view::npos) { return; }
+
+			// First check if the path is already absolute
+			// NOTE: Paths starting with a colon (:) are always considered absolute,
+			//       as they denote a QResource. (See QFileInfo::isAbsolute())
+#if 1
+			if (QFileInfo(QString::fromStdString(path)).isAbsolute())
+#else
+			if (path.starts_with(':') || stringToPath(path).is_absolute())
+#endif
+			{
+				return Base::Absolute;
+			}
+
+			auto assumedBase = Base::Absolute;
+
+			// Check if it could be a user sample
+			if (auto userSampleDir = baseLocation(Base::UserSample))
+			{
+				const auto potentialPath = stringToPath(*userSampleDir + path);
+				if (std::error_code ec; std::filesystem::exists(potentialPath, ec))
+				{
+					assumedBase = Base::UserSample;
+				}
+			}
+
+			// Check if it could be a factory sample
+			if (auto factorySampleDir = baseLocation(Base::FactorySample))
+			{
+				const auto potentialPath = stringToPath(*factorySampleDir + path);
+				if (std::error_code ec; std::filesystem::exists(potentialPath, ec))
+				{
+					assumedBase = Base::FactorySample;
+				}
+			}
+
+			// Check if it could be a VST
+			if (auto userVstDir = baseLocation(Base::UserVST))
+			{
+				const auto potentialPath = stringToPath(*userVstDir + path);
+				if (std::error_code ec; std::filesystem::exists(potentialPath, ec))
+				{
+					assumedBase = Base::UserVST;
+				}
+			}
+
+			return assumedBase;
+		}
+
+		auto deserialize(Base base, std::string_view noPrefix) -> std::optional<PathData>
+		{
+			// Handle old relative paths which have no prefix, upgrading them to a prefixed relative path,
+			// and also handle paths that are already absolute
+			Base determinedBase = base;
+			if (base == Base::Absolute)
+			{
+				auto inputStr = pathToString(stringToPath(noPrefix).lexically_normal()); // make normal
+				determinedBase = oldRelativeBase(inputStr);
+				if (determinedBase == Base::Absolute)
+				{
+					// Path is assumed to already be absolute
+					// TODO: Resolve ':'-prefixed QResource paths here? (See QFileInfo::isAbsolute())
+					return PathData{determinedBase, std::move(inputStr)};
+				}
+
+				// Combine base location + old relative path
+				auto path = baseLocation(determinedBase).value();
+				path.append(inputStr);
+				return PathData{determinedBase, std::move(path)};
+			}
+
+			// Try to convert relative path to absolute path
+			auto path = baseLocation(base);
+			if (!path) { return std::nullopt; }
+
+			path->append(noPrefix);
+
+			// return with normalized path
+			return PathData{determinedBase, pathToString(stringToPath(*std::move(path)).lexically_normal())};
+		}
+
+		//! Return the directory associated with a given base as a std::filesystem::path.
+		//! Will return std::nullopt if the prefix could not be resolved.
+		auto baseDir(Base base) -> std::optional<std::filesystem::path>
+		{
+			if (base == Base::Absolute)
+			{
+				return std::filesystem::current_path().root_path();
+			}
+
+			if (auto loc = baseLocation(base))
+			{
+				return stringToPath(*loc);
+			}
+
+			return std::nullopt;
+		}
+	} // namespace
+
+	auto baseLocation(Base base) -> std::optional<std::string>
+	{
+		QString loc;
 		switch (base)
 		{
 			case Base::ProjectDir       : loc = ConfigManager::inst()->userProjectsDir(); break;
-			case Base::FactoryProjects :
+			case Base::FactoryProjects  :
 			{
-				QDir fpd = QDir(ConfigManager::inst()->factoryProjectsDir());
-				loc = fpd.absolutePath(); break;
+				const auto fpd = QDir{ConfigManager::inst()->factoryProjectsDir()};
+				loc = fpd.absolutePath();
+				break;
 			}
 			case Base::FactorySample    :
 			{
-				QDir fsd = QDir(ConfigManager::inst()->factorySamplesDir());
-				loc = fsd.absolutePath(); break;
+				const auto fsd = QDir{ConfigManager::inst()->factorySamplesDir()};
+				loc = fsd.absolutePath();
+				break;
 			}
 			case Base::UserSample       : loc = ConfigManager::inst()->userSamplesDir(); break;
 			case Base::UserVST          : loc = ConfigManager::inst()->userVstDir(); break;
 			case Base::Preset           : loc = ConfigManager::inst()->userPresetsDir(); break;
-			case Base::FactoryPresets    :
+			case Base::FactoryPresets   :
 			{
-				QDir fpd = QDir(ConfigManager::inst()->factoryPresetsDir());
-				loc = fpd.absolutePath(); break;
+				const auto fpd = QDir{ConfigManager::inst()->factoryPresetsDir()};
+				loc = fpd.absolutePath();
+				break;
 			}
 			case Base::UserLADSPA       : loc = ConfigManager::inst()->ladspaDir(); break;
 			case Base::DefaultLADSPA    : loc = ConfigManager::inst()->userLadspaDir(); break;
@@ -75,201 +202,315 @@ namespace lmms::PathUtil
 			case Base::LocalDir:
 			{
 				const Song* s = Engine::getSong();
-				QString projectPath;
-				if (s)
-				{
-					projectPath = s->projectFileName();
-					loc = QFileInfo(projectPath).path();
-				}
+				if (!s) { return std::nullopt; }
+
+				QString projectPath = s->projectFileName();
+				if (projectPath.isEmpty()) { return std::nullopt; }
+
 				// We resolved it properly if we had an open Song and the project
 				// filename wasn't empty
-				if (error) { *error = (!s || projectPath.isEmpty()); }
+				loc = QFileInfo{projectPath}.path();
 				break;
 			}
-			default                   : return QString("");
+			case Base::Internal:
+				return std::string{};
+			default:
+				return std::string{};
 		}
-		return QDir::cleanPath(loc) + "/";
+		return (QDir::cleanPath(loc) + '/').toStdString();
 	}
 
-	QDir baseQDir (const Base base, bool* error /* = nullptr*/)
-	{
-		if (base == Base::Absolute)
-		{
-			if (error) { *error = false; }
-			return QDir::root();
-		}
-		return QDir(baseLocation(base, error));
-	}
-
-	QString basePrefix(const Base base)
+	auto basePrefix(Base base) -> std::string_view
 	{
 		switch (base)
 		{
-			case Base::ProjectDir       : return QStringLiteral("userprojects:");
-			case Base::FactoryProjects  : return QStringLiteral("factoryprojects:");
-			case Base::FactorySample    : return QStringLiteral("factorysample:");
-			case Base::UserSample       : return QStringLiteral("usersample:");
-			case Base::UserVST          : return QStringLiteral("uservst:");
-			case Base::Preset           : return QStringLiteral("preset:");
-			case Base::FactoryPresets   : return QStringLiteral("factorypreset:");
-			case Base::UserLADSPA       : return QStringLiteral("userladspa:");
-			case Base::DefaultLADSPA    : return QStringLiteral("defaultladspa:");
-			case Base::UserSoundfont    : return QStringLiteral("usersoundfont:");
-			case Base::DefaultSoundfont : return QStringLiteral("defaultsoundfont:");
-			case Base::UserGIG          : return QStringLiteral("usergig:");
-			case Base::DefaultGIG       : return QStringLiteral("defaultgig:");
-			case Base::LocalDir         : return QStringLiteral("local:");
-			default                     : return QStringLiteral("");
+			case Base::Absolute         : return "";
+			case Base::ProjectDir       : return "userprojects:";
+			case Base::FactoryProjects  : return "factoryprojects:";
+			case Base::FactorySample    : return "factorysample:";
+			case Base::UserSample       : return "usersample:";
+			case Base::UserVST          : return "uservst:";
+			case Base::Preset           : return "preset:";
+			case Base::FactoryPresets   : return "factorypreset:";
+			case Base::UserLADSPA       : return "userladspa:";
+			case Base::DefaultLADSPA    : return "defaultladspa:";
+			case Base::UserSoundfont    : return "usersoundfont:";
+			case Base::DefaultSoundfont : return "defaultsoundfont:";
+			case Base::UserGIG          : return "usergig:";
+			case Base::DefaultGIG       : return "defaultgig:";
+			case Base::LocalDir         : return "local:";
+//			case Base::Data             : return "data:";
+//			case Base::Plugins          : return "plugins:";
+//			case Base::Artwork          : return "artwork:";
+//			case Base::Resources        : return "resources:";
+			case Base::Internal         : return "internal:";
+			default                     : throw std::invalid_argument{"PathUtil::basePrefix: Invalid base"};
 		}
 	}
 
-	Base baseLookup(const QString& input)
+	auto hasBase(std::string_view path, Base base) -> bool
 	{
-		if (input.isEmpty()) { return Base::Absolute; };
-
-		for (auto base: relativeBases)
+		if (base == Base::Absolute)
 		{
-			QString prefix = basePrefix(base);
-			if (input.startsWith(prefix)) { return base; }
+			// Assume it's absolute if it's not a recognized relative path
+			return parsePath(path).first == Base::Absolute;
 		}
-		return Base::Absolute;
+
+		auto prefix = basePrefix(base);
+		return path.starts_with(prefix);
 	}
 
-
-
-
-	// Enforce forward slashes for cross-platform compatibility due to limitations of QDir::fromNativeSeparators, see #8107.
-	QString serializePath(const QString& input)
+	auto parsePath(std::string_view path) -> std::pair<Base, std::string_view>
 	{
-		if (input.isEmpty()) { return input; }
+		if (path.empty())
+		{
+			// avoid loop
+			return {Base::Absolute, path};
+		}
 
-		return QString(input).replace("\\", "/");
+		for (auto base : relativeBases)
+		{
+			auto prefix = basePrefix(base);
+			if (path.starts_with(prefix))
+			{
+				path.remove_prefix(prefix.length());
+				return {base, path};
+			}
+		}
+
+		// None of our recognized base prefixes are present, so assume it's absolute
+		return {Base::Absolute, path};
 	}
 
-	QString stripPrefix(const QString& input)
+	auto cleanName(const QString& path) -> QString
 	{
-		if (input.isEmpty()) { return input; }
+		if (path.isEmpty()) { return path; }
 
-		QString path = serializePath(input);
-		return path.mid(basePrefix(baseLookup(path)).length());
-	}
+		const auto stripPrefix = [](const QString& input) -> QString {
+			if (input.isEmpty()) { return input; }
 
-	QString cleanName(const QString& input)
-	{
-		if (input.isEmpty()) { return input; }
+			auto inputStr = input.toStdString();
+			return input.mid(basePrefix(parsePath(inputStr).first).length());
+		};
 
-		QString path = serializePath(input);
 		return stripPrefix(QFileInfo(path).completeBaseName());
 	}
 
-
-
-
-	QString oldRelativeUpgrade(const QString& input)
+	auto cleanName(const std::filesystem::path& path) -> QString
 	{
-		Base assumedBase = Base::Absolute;
+		if (path.empty()) { return QString{}; }
 
-		if (input.isEmpty()) { return basePrefix(assumedBase); }
+		auto stem = pathToQString(path.stem());
 
-		QString path = serializePath(input);
+		// If the path has no base name and is all extension (for example, "/path/.ext"),
+		// the stem will be the entire filename and start with "." or "..".
+		if (!stem.isEmpty() && stem.startsWith('.')) { return QString{}; }
 
-		//Check if it's a user sample.
-		QString userPath = baseLocation(Base::UserSample) + path;
-		QFileInfo userInfo(userPath);
-		if (userInfo.exists()) { assumedBase = Base::UserSample; }
-
-		//Check if it's a factory sample
-		QString factoryPath = baseLocation(Base::FactorySample) + path;
-		QFileInfo factoryInfo(factoryPath);
-		if (factoryInfo.exists()) { assumedBase = Base::FactorySample; }
-
-		//Check if it's a VST
-		QString vstPath = baseLocation(Base::UserVST) + path;
-		QFileInfo vstInfo(vstPath);
-		if (vstInfo.exists()) { assumedBase = Base::UserVST; }
-
-		//Assume we've found the correct base location, return the full path
-		return basePrefix(assumedBase) + path;
+		return stem;
 	}
 
-	QString toAbsolute(const QString& input, bool* error /* = nullptr*/)
+	auto cleanName(std::string_view path) -> QString
 	{
-		if (input.isEmpty()) { return input; }
+		return cleanName(stringToPath(path));
+	}
 
-		QString path = serializePath(input);
-		//First, do no harm to absolute paths
-		// Note: Paths starting with a colon (:) are always considered absolute, as they denote a QResource.
-		QFileInfo inputFileInfo = QFileInfo(path);
-		if (inputFileInfo.isAbsolute())
+	auto deserialize(const QString& input) -> std::optional<QString>
+	{
+		auto result = deserialize(std::string_view{input.toStdString()});
+		return result
+			? QString::fromStdString(result->path)
+			: std::optional<QString>{};
+	}
+
+	auto deserialize(std::string_view input) -> std::optional<PathData>
+	{
+		// 1) Check if empty
+		if (input.empty()) { return std::nullopt; }
+
+		// 2) Check if it's an internal path
+		auto [base, noPrefix] = parsePath(input);
+		if (base == Base::Internal)
 		{
-			if (error) { *error = false; }
-			return path;
+			// return the internal path unchanged, just without the "internal:" prefix
+			return PathData{base, std::string{noPrefix}};
 		}
-		//Next, handle old relative paths with no prefix
-		QString upgraded = oldRelativeUpgrade(path);
-		Base base = baseLookup(upgraded);
-		return baseLocation(base, error) + upgraded.remove(0, basePrefix(base).length());
+
+		// 3) Perform the remaining deserialization work
+		return deserialize(base, noPrefix);
 	}
 
-	QString relativeOrAbsolute(const QString& input, const Base base)
+	auto deserializeToPath(std::string_view input) -> std::optional<std::filesystem::path>
 	{
-		if (input.isEmpty()) { return input; }
+		// 1) Check if empty (empty paths cannot be opened by file APIs)
+		if (input.empty()) { return std::nullopt; }
 
-		QString absolutePath = toAbsolute(serializePath(input));
-		if (base == Base::Absolute) { return absolutePath; }
-		bool error;
-		QString relativePath = baseQDir(base, &error).relativeFilePath(absolutePath);
-		// Return the relative path if it didn't result in a path starting with ..
-		// and the baseQDir was resolved properly
-		return (relativePath.startsWith("..") || error)
-			? absolutePath
-			: relativePath;
+		// 2) Check if it's an internal path (internal paths cannot be opened by file APIs)
+		auto [base, noPrefix] = parsePath(input);
+		if (base == Base::Internal) { return std::nullopt; }
+
+		// 3) Perform the remaining deserialization work
+		auto deserialized = deserialize(base, noPrefix);
+		if (!deserialized) { return std::nullopt; }
+
+		// 4) Convert to std::filesystem::path
+		auto deserializedPath = stringToPath(std::move(deserialized->path));
+		if (!deserializedPath.is_absolute()) { return std::nullopt; }
+
+		// 5) Normalize the path (lexical normalization since the path may not exist and that's ok)
+		return deserializedPath.lexically_normal();
 	}
 
-	QString toShortestRelative(const QString& input, bool allowLocal /* = false*/)
+	auto deserializeToPath(const QString& input) -> std::optional<std::filesystem::path>
 	{
-		if (input.isEmpty()) { return basePrefix(Base::Absolute); }
+		return deserializeToPath(input.toStdString());
+	}
 
-		QString path = serializePath(input);
-		QFileInfo inputFileInfo = QFileInfo(path);
-		QString absolutePath = inputFileInfo.isAbsolute() ? path : toAbsolute(path);
+	auto serialize(const QString& input, bool allowLocal /* = false*/) -> QString
+	{
+		return serialize(std::string_view{input.toStdString()}, allowLocal);
+	}
 
-		Base shortestBase = Base::Absolute;
-		QString shortestPath = relativeOrAbsolute(absolutePath, shortestBase);
-		for (auto base: relativeBases)
+	auto serialize(const std::filesystem::path& input, bool allowLocal /* = false*/) -> QString
+	{
+		return serialize(std::string_view{pathToString(input)}, allowLocal);
+	}
+
+	auto serialize(std::string_view input, bool allowLocal /* = false*/) -> QString
+	{
+		auto inputStr = QString::fromUtf8(input.data(), input.size());
+		if (input.empty()) { return inputStr; }
+
+		// Check if it's an internal path since they can never be modified
+		auto [originalBase, noPrefix] = parsePath(input);
+		if (originalBase == Base::Internal) { return inputStr; }
+
+		auto absolute = deserialize(originalBase, noPrefix);
+		if (!absolute)
+		{
+			// There's no hope of finding a shortest relative path
+			// if the absolute path cannot be found.
+			// TODO: Return std::nullopt?
+			return inputStr;
+		}
+
+		auto absolutePath = stringToPath(std::move(absolute->path));
+		if (std::error_code ec; !absolutePath.is_absolute() || !std::filesystem::exists(absolutePath, ec))
+		{
+			// There's no hope of finding a shortest relative path
+			// if the path doesn't exist or isn't absolute.
+			// TODO: Return std::nullopt?
+			return inputStr;
+		}
+
+		auto makeRelativeTo = [](const std::filesystem::path& absolutePath, Base base) -> std::optional<std::filesystem::path> {
+			assert(base != Base::Absolute);
+
+			// No path can be made internal if it isn't already
+			if (base == Base::Internal) { return std::nullopt; }
+
+			const auto bd = baseDir(base);
+			if (!bd) { return std::nullopt; }
+
+			std::error_code ec;
+			const auto relativePath = std::filesystem::relative(absolutePath, *bd, ec);
+			if (ec) { return std::nullopt; }
+
+			// Check if the path starts with ".." which would indicate `absolutePath`
+			// is not contained within the base directory
+#if defined(LMMS_BUILD_WIN32)
+			if (relativePath.native().starts_with(L".."))
+#else
+			if (relativePath.native().starts_with(".."))
+#endif
+			{
+				return std::nullopt;
+			}
+
+			// The relative path resolved properly
+			assert(relativePath.is_relative());
+			return relativePath;
+		};
+
+		auto shortestBase = Base::Absolute;
+		std::optional<std::filesystem::path> shortestPath;
+
+		for (auto base : relativeBases)
 		{
 			// Skip local paths when searching for the shortest relative if those
 			// are not allowed for that resource
 			if (base == Base::LocalDir && !allowLocal) { continue; }
 
-			QString otherPath = relativeOrAbsolute(absolutePath, base);
-			if (otherPath.length() < shortestPath.length())
+			if (auto relativePath = makeRelativeTo(absolutePath, base))
 			{
-				shortestBase = base;
-				shortestPath = otherPath;
+				if (!shortestPath)
+				{
+					shortestBase = base;
+					shortestPath = *std::move(relativePath);
+				}
+				else if (relativePath->native().length() < shortestPath->native().length())
+				{
+					shortestBase = base;
+					shortestPath = *std::move(relativePath);
+				}
 			}
 		}
-		return basePrefix(shortestBase) + relativeOrAbsolute(absolutePath, shortestBase);
+
+		if (!shortestPath)
+		{
+			// TODO: Return std::nullopt if a shortest relative path was not found?
+			return pathToQString(absolutePath);
+		}
+
+		const auto prefix = basePrefix(shortestBase);
+		return QString::fromUtf8(prefix.data(), prefix.size()) + pathToQString(*shortestPath);
+	}
+
+	auto toShortestRelative(const QString& input, bool allowLocal /* = false*/) -> QString
+	{
+		return serialize(input, allowLocal);
+	}
+
+	auto toShortestRelative(std::string_view input, bool allowLocal /* = false*/) -> QString
+	{
+		return serialize(input, allowLocal);
 	}
 
 	auto stringToPath(std::string_view path) -> std::filesystem::path
 	{
 #if defined(LMMS_BUILD_WIN32)
-		return toWString(path).get();
+		return std::u8string_view {
+			reinterpret_cast<const char8_t*>(path.data()),
+			path.size()
+		};
 #else
 		// Assume UTF-8 is the narrow encoding on non-Windows
 		return path;
 #endif
 	}
 
-	auto stringToPath(const QString& path) -> std::filesystem::path
+	auto stringToPath(std::string&& path) -> std::filesystem::path
 	{
 #if defined(LMMS_BUILD_WIN32)
-		// Cast QString's UTF-16 encoded unsigned short* to wchar_t*
-		return reinterpret_cast<const wchar_t*>(toAbsolute(path).utf16());
+		return std::u8string_view {
+			reinterpret_cast<const char8_t*>(path.data()),
+			path.size()
+		};
 #else
-		// Convert to UTF-8, which we assume is the narrow encoding on non-Windows
-		return toAbsolute(path).toStdString();
+		// Assume UTF-8 is the narrow encoding on non-Windows
+		return std::move(path);
+#endif
+	}
+
+	auto stringToPath(const QString& path) -> std::filesystem::path
+	{
+#if (QT_VERSION >= QT_VERSION_CHECK(6, 7, 0))
+		return static_cast<std::u16string_view>(path);
+#else
+		// Cast QString's UTF-16 encoded QChar* to char16_t*
+		return std::u16string_view {
+			reinterpret_cast<const char16_t*>(path.unicode()),
+			static_cast<std::size_t>(path.size())
+		};
 #endif
 	}
 

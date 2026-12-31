@@ -271,10 +271,10 @@ void Sf2Instrument::saveSettings( QDomDocument & _doc, QDomElement & _this )
 
 void Sf2Instrument::loadSettings( const QDomElement & _this )
 {
-	QString src = _this.attribute("src");
-	if (!src.isEmpty())
+	auto src = PathUtil::deserializeToPath(_this.attribute("src"));
+	if (src)
 	{
-		openFile(src, false);
+		openFile(*src, false);
 		m_patchNum.loadSettings(_this, "patch");
 		m_bankNum.loadSettings(_this, "bank");
 	}
@@ -298,11 +298,11 @@ void Sf2Instrument::loadSettings( const QDomElement & _this )
 
 
 
-void Sf2Instrument::loadFile( const QString & _file )
+void Sf2Instrument::loadFile(const std::filesystem::path& file)
 {
-	if( !_file.isEmpty() && QFileInfo( _file ).exists() )
+	if (std::error_code ec; !file.empty() && std::filesystem::exists(file, ec))
 	{
-		openFile( _file, false );
+		openFile(file, false);
 	}
 
 	// setting the first bank and patch number that is found
@@ -394,12 +394,12 @@ void Sf2Instrument::freeFont()
 
 
 
-void Sf2Instrument::openFile( const QString & _sf2File, bool updateTrackName )
+void Sf2Instrument::openFile(const std::filesystem::path& sf2File, bool updateTrackName)
 {
 	emit fileLoading();
 
-	const auto filePath = PathUtil::toAbsolute(_sf2File).toStdString();
-	QString relativePath = PathUtil::toShortestRelative( _sf2File );
+	const auto filePath = PathUtil::pathToString(sf2File);
+	QString relativePath = PathUtil::serialize(sf2File);
 
 	// free the soundfont if one is selected
 	freeFont();
@@ -421,7 +421,7 @@ void Sf2Instrument::openFile( const QString & _sf2File, bool updateTrackName )
 
 	if (!loaded)
 	{
-		collectErrorForUI(Sf2Instrument::tr("A soundfont %1 could not be loaded.").arg(QFileInfo(_sf2File).baseName()));
+		collectErrorForUI(Sf2Instrument::tr("A soundfont %1 could not be loaded.").arg(PathUtil::cleanName(sf2File)));
 	}
 
 	m_synthMutex.unlock();
@@ -439,7 +439,7 @@ void Sf2Instrument::openFile( const QString & _sf2File, bool updateTrackName )
 
 	if( updateTrackName || instrumentTrack()->displayName() == displayName() )
 	{
-		instrumentTrack()->setName( PathUtil::cleanName( _sf2File ) );
+		instrumentTrack()->setName(PathUtil::cleanName(sf2File));
 	}
 
 	updatePatch();
@@ -1175,7 +1175,7 @@ void Sf2InstrumentView::showFileDialog()
 
 	if( k->m_filename != "" )
 	{
-		QString f = PathUtil::toAbsolute( k->m_filename );
+		QString f = PathUtil::deserialize(k->m_filename).value();
 		ofd.setDirectory( QFileInfo( f ).absolutePath() );
 		ofd.selectFile( QFileInfo( f ).fileName() );
 	}
@@ -1188,8 +1188,8 @@ void Sf2InstrumentView::showFileDialog()
 
 	if( ofd.exec() == QDialog::Accepted && !ofd.selectedFiles().isEmpty() )
 	{
-		QString f = ofd.selectedFiles()[0];
-		if( f != "" )
+		auto f = PathUtil::stringToPath(ofd.selectedFiles()[0]);
+		if (!f.empty())
 		{
 			k->openFile( f );
 			Engine::getSong()->setModified();
@@ -1240,11 +1240,11 @@ void Sf2InstrumentView::dragEnterEvent(QDragEnterEvent* dee)
 void Sf2InstrumentView::dropEvent(QDropEvent* de)
 {
 	const auto type = StringPairDrag::decodeKey(de);
-	const auto value = StringPairDrag::decodeValue(de);
 
-	if (type == "soundfontfile") 
-	{ 
-		castModel<Sf2Instrument>()->openFile(value); 
+	if (type == "soundfontfile")
+	{
+		const auto value = StringPairDrag::decodeValueAsPath(de);
+		castModel<Sf2Instrument>()->openFile(value);
 		Engine::getSong()->setModified();
 		de->accept();
 	}

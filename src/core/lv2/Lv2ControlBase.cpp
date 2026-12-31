@@ -188,7 +188,7 @@ void Lv2ControlBase::loadSettings(const QDomElement &that)
 
 
 
-void Lv2ControlBase::loadFile(const QString &file)
+void Lv2ControlBase::loadFile(const std::filesystem::path& file)
 {
 	(void)file;
 }

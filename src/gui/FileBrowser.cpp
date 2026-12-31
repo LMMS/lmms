@@ -294,7 +294,9 @@ void FileBrowser::reloadTree()
 				path.chop(1);
 			}
 
-			auto info = QFileInfo{PathUtil::toAbsolute(path)};
+			auto deserialized = PathUtil::deserialize(path);
+			if (!deserialized) { continue; }
+			auto info = QFileInfo{*deserialized};
 
 			if (info.isDir())
 			{
@@ -620,7 +622,8 @@ void FileBrowserTreeWidget::contextMenuEvent(QContextMenuEvent* e)
 
 	const auto fontMetrics = QFontMetrics{qApp->font()};
 	const auto maxHeaderWidth = 50 * fontMetrics.averageCharWidth();
-	const auto elidedPath = fontMetrics.elidedText(PathUtil::toShortestRelative(item->fullName()), Qt::TextElideMode::ElideMiddle, maxHeaderWidth);
+	const auto elidedPath = fontMetrics.elidedText(
+		PathUtil::serialize(item->fullName()), Qt::TextElideMode::ElideMiddle, maxHeaderWidth);
 
 	auto header = new QAction{elidedPath};
 	header->setDisabled(true);
@@ -702,7 +705,7 @@ void FileBrowserTreeWidget::openInSlicerT(FileItem* item, bool songEditor)
 	auto* track = dynamic_cast<InstrumentTrack*>(Track::create(Track::Type::Instrument, tc));
 
 	track->loadInstrument("slicert");
-	track->instrument()->loadFile(item->fullName());
+	track->instrument()->loadFile(PathUtil::stringToPath(item->fullName()));
 }
 
 QList<QAction*> FileBrowserTreeWidget::getContextActions(FileItem* file, bool songEditor)
@@ -966,7 +969,7 @@ void FileBrowserTreeWidget::handleFile(FileItem * f, InstrumentTrack * it)
 					getPluginFactory()->pluginSupportingExtension(e);
 				i = it->loadInstrument(piakn.info.name(), &piakn.key);
 			}
-			i->loadFile( f->fullName() );
+			i->loadFile(PathUtil::stringToPath(f->fullName()));
 			break;
 		}
 

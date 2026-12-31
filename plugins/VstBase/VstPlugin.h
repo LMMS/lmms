@@ -30,6 +30,7 @@
 #include <QSize>
 #include <QString>
 #include <QTimer>
+#include <filesystem>
 
 #include "Knob.h"
 #include "JournallingObject.h"
@@ -45,7 +46,7 @@ class VSTBASE_EXPORT VstPlugin : public RemotePlugin, public JournallingObject
 {
 	Q_OBJECT
 public:
-	VstPlugin( const QString & _plugin );
+	explicit VstPlugin(std::filesystem::path plugin);
 	~VstPlugin() override;
 
 	void tryLoad( const QString &remoteVstPluginExecutable );
@@ -151,7 +152,7 @@ private:
 
 	void toggleEditorVisibility(int visible = -1);
 
-	QString m_plugin;
+	std::filesystem::path m_plugin;
 	QPointer<QWidget> m_pluginWidget;
 	int m_pluginWindowID;
 	QSize m_pluginGeometry;

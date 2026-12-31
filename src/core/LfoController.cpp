@@ -241,7 +241,7 @@ void LfoController::loadSettings( const QDomElement & _this )
 
 	if (const auto userWaveFile = _this.attribute("userwavefile"); !userWaveFile.isEmpty())
 	{
-		if (QFileInfo(PathUtil::toAbsolute(userWaveFile)).exists())
+		if (auto file = PathUtil::deserializeToPath(userWaveFile); file && std::filesystem::exists(*file))
 		{
 			m_userDefSampleBuffer = SampleBuffer::fromFile(_this.attribute("userwavefile"));
 		}

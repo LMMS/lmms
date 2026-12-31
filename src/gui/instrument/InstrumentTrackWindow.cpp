@@ -58,6 +58,7 @@
 #include "LedCheckBox.h"
 #include "LeftRightNav.h"
 #include "MainWindow.h"
+#include "PathUtil.h"
 #include "PianoView.h"
 #include "PluginFactory.h"
 #include "PluginView.h"
@@ -602,7 +603,7 @@ void InstrumentTrackWindow::dropEvent( QDropEvent* event )
 			i = m_track->loadInstrument(piakn.info.name(), &piakn.key);
 		}
 
-		i->loadFile( value );
+		i->loadFile(PathUtil::stringToPath(value));
 
 		event->accept();
 		setFocus();

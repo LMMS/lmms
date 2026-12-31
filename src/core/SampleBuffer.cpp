@@ -74,10 +74,16 @@ std::shared_ptr<const SampleBuffer> SampleBuffer::fromFile(const QString& filePa
 {
 	if (filePath.isEmpty()) { return SampleBuffer::emptyBuffer(); }
 
-	const auto absolutePath = PathUtil::toAbsolute(filePath);
-	const auto storedPath = PathUtil::toShortestRelative(filePath);
+	const auto absolutePath = PathUtil::deserialize(filePath);
+	if (!absolutePath)
+	{
+		// TODO: Should have a std::filesystem::path overload for this method
+		return SampleBuffer::emptyBuffer();
+	}
 
-	auto result = SampleDecoder::decode(absolutePath);
+	const auto storedPath = PathUtil::serialize(filePath);
+
+	auto result = SampleDecoder::decode(*absolutePath);
 
 	if (!result)
 	{
@@ -92,7 +98,7 @@ std::shared_ptr<const SampleBuffer> SampleBuffer::fromFile(const QString& filePa
 		{
 			qWarning() << QObject::tr(
 				"Failed to load sample at path %1, the file may not exist, be corrupted, or is unsupported.")
-							  .arg(absolutePath);
+					.arg(*absolutePath);
 		}
 
 		return SampleBuffer::emptyBuffer();

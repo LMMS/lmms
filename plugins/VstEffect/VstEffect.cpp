@@ -26,6 +26,7 @@
 #include "VstEffect.h"
 
 #include "GuiApplication.h"
+#include "PathUtil.h"
 #include "Song.h"
 #include "TextFloat.h"
 #include "VstPlugin.h"
@@ -66,9 +67,9 @@ VstEffect::VstEffect( Model * _parent,
 	m_vstControls( this )
 {
 	bool loaded = false;
-	if( !m_key.attributes["file"].isEmpty() )
+	if (auto file = m_key.attributes["file"]; !file.isEmpty())
 	{
-		loaded = openPlugin(m_key.attributes["file"]);
+		loaded = openPlugin(file);
 	}
 	setDisplayName( m_key.attributes["file"].section( ".dll", 0, 0 ).isEmpty()
 		? m_key.name : m_key.attributes["file"].section( ".dll", 0, 0 ) );
@@ -117,8 +118,27 @@ bool VstEffect::openPlugin(const QString& plugin)
 	}
 
 	QMutexLocker ml( &m_pluginMutex ); Q_UNUSED( ml );
-	m_plugin = QSharedPointer<VstPlugin>(new VstPlugin(plugin));
-	if( m_plugin->failed() )
+
+	m_plugin = nullptr;
+	if (auto pluginPath = PathUtil::deserializeToPath(plugin))
+	{
+		m_plugin = QSharedPointer<VstPlugin>(new VstPlugin(*pluginPath));
+	}
+#ifndef _WIN32
+	else
+	{
+		// Might be an old non-serialized path. Try replacing
+		// any '\' path separators with '/' and try again (#8107).
+		auto migrated = plugin;
+		migrated.replace('\\', '/');
+		if (auto pluginPath2 = PathUtil::deserializeToPath(migrated))
+		{
+			m_plugin = QSharedPointer<VstPlugin>(new VstPlugin(*pluginPath2));
+		}
+	}
+#endif
+
+	if (!m_plugin || m_plugin->failed())
 	{
 		m_plugin.clear();
 		delete tf;
@@ -128,7 +148,7 @@ bool VstEffect::openPlugin(const QString& plugin)
 
 	delete tf;
 
-	m_key.attributes["file"] = plugin;
+	m_key.attributes["file"] = PathUtil::serialize(plugin);
 	return true;
 }
 

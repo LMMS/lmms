@@ -23,19 +23,17 @@
  */
 
 #include "AudioFileProcessor.h"
-#include "AudioFileProcessorView.h"
 
+#include <QDir>
+#include <QDomElement>
+
+#include "AudioFileProcessorView.h"
 #include "InstrumentTrack.h"
 #include "PathUtil.h"
+#include "plugin_export.h"
 #include "SampleCache.h"
 #include "SampleThumbnailCache.h"
 #include "Song.h"
-
-#include "LmmsTypes.h"
-#include "plugin_export.h"
-
-#include <QDomElement>
-
 
 namespace lmms
 {
@@ -218,9 +216,9 @@ void AudioFileProcessor::loadSettings(const QDomElement& elem)
 {
 	if (auto srcFile = elem.attribute("src"); !srcFile.isEmpty())
 	{
-		if (QFileInfo(PathUtil::toAbsolute(srcFile)).exists())
+		if (auto path = PathUtil::deserializeToPath(srcFile.toStdString()); path && std::filesystem::exists(*path))
 		{
-			setAudioFile(srcFile, false);
+			setAudioFile(*path, false);
 		}
 		else { Engine::getSong()->collectError(QString("%1: %2").arg(tr("Sample not found"), srcFile)); }
 	}
@@ -264,9 +262,9 @@ void AudioFileProcessor::loadSettings(const QDomElement& elem)
 
 
 
-void AudioFileProcessor::loadFile( const QString & _file )
+void AudioFileProcessor::loadFile(const std::filesystem::path& file)
 {
-	setAudioFile( _file );
+	setAudioFile(file);
 }
 
 
@@ -308,10 +306,8 @@ gui::PluginView* AudioFileProcessor::instantiateView( QWidget * _parent )
 	return new gui::AudioFileProcessorView( this, _parent );
 }
 
-void AudioFileProcessor::setAudioFile(const QString& _audio_file, bool _rename)
+void AudioFileProcessor::setAudioFile(const std::filesystem::path& path, bool rename)
 {
-	const auto path = PathUtil::stringToPath(_audio_file);
-
 	// TODO: Return an error value back to the caller (via std::expected or our own polyfill)
 	auto buffer = SampleCache::instance().fetchBuffer(path);
 	if (!buffer) { return; }
@@ -321,13 +317,13 @@ void AudioFileProcessor::setAudioFile(const QString& _audio_file, bool _rename)
 	if (!thumbnailCache) { return; }
 
 	// is current channel-name equal to previous-filename??
-	if( _rename &&
+	if (rename &&
 		( instrumentTrack()->name() ==
 			QFileInfo(m_sample.sampleFile()).fileName() ||
 				m_sample.sampleFile().isEmpty()))
 	{
 		// then set it to new one
-		instrumentTrack()->setName( PathUtil::cleanName( _audio_file ) );
+		instrumentTrack()->setName(PathUtil::cleanName(path));
 	}
 	// else we don't touch the track-name, because the user named it self
 
