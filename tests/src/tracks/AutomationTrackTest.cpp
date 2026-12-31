@@ -36,6 +36,7 @@
 #include "PatternStore.h"
 
 #include "Engine.h"
+#include "ProjectJournal.h"
 #include "Song.h"
 
 class AutomationTrackTest : public QObject
@@ -183,7 +184,7 @@ private slots:
 		DetuningHelper restored;
 		restored.loadSettings(parent);
 		QVERIFY(restored.automationClip()->objects().size() == 1);
-		QVERIFY(restored.automationClip()->objects().front() == &restored);
+		QVERIFY(restored.automationClip()->objects().front().data() == &restored);
 		QCOMPARE(restored.automationClip()->valueAt(TimePos(2, 0)), 0.5f);
 
 		// Repeated restores of the same saved state must keep exactly
@@ -192,12 +193,12 @@ private slots:
 		restored.loadSettings(parent);
 		restored.loadSettings(parent);
 		QVERIFY(restored.automationClip()->objects().size() == 1);
-		QVERIFY(restored.automationClip()->objects().front() == &restored);
+		QVERIFY(restored.automationClip()->objects().front().data() == &restored);
 
 		note->detuning()->loadSettings(parent);
 		note->detuning()->loadSettings(parent);
 		QVERIFY(clip->objects().size() == 1);
-		QVERIFY(clip->objects().front() == note->detuning());
+		QVERIFY(clip->objects().front().data() == note->detuning().get());
 		QCOMPARE(clip->valueAt(TimePos(2, 0)), 0.5f);
 	}
 
@@ -266,6 +267,88 @@ private slots:
 		QCOMPARE(song->automatedValuesAt(0)[&model], 50.0f);
 	}
 
+	void testTrackClipRestore()
+	{
+		using namespace lmms;
+
+		// Regression test for the reported duplicate links: restoring
+		// a clip that lives on an automation track (undo/redo, paste)
+		// must replace its connections with the saved ones, however
+		// many times the same state is restored and however many
+		// duplicate object ids the saved state already contains.
+		auto song = Engine::getSong();
+		AutomationTrack track(song);
+
+		FloatModel model;
+		FloatModel otherModel;
+
+		AutomationClip clip(&track);
+		clip.setProgressionType(AutomationClip::ProgressionType::Linear);
+		clip.putValue(0, 0.0, false);
+		clip.putValue(10, 1.0, false);
+		clip.addObject(&model);
+
+		QDomDocument doc;
+		QDomElement saved = doc.createElement(AutomationClip::classNodeName());
+		doc.appendChild(saved);
+		clip.saveSettings(doc, saved);
+
+		// Simulate a saved state that already carries duplicate links
+		// to the same model.
+		QDomElement object = saved.firstChildElement("object");
+		QVERIFY(!object.isNull());
+		for (int i = 0; i < 4; ++i)
+		{
+			saved.appendChild(object.cloneNode());
+		}
+		QCOMPARE(saved.elementsByTagName("object").size(), 5);
+
+		for (int i = 0; i < 3; ++i)
+		{
+			clip.loadSettings(saved);
+			AutomationClip::resolveAllIDs();
+			QVERIFY(clip.objects().size() == 1);
+			QVERIFY(clip.objects().front().data() == &model);
+		}
+		QCOMPARE(clip.valueAt(5), 0.5f);
+
+		// Saving the restored clip writes the model id exactly once.
+		QDomDocument savedAgainDoc;
+		QDomElement savedAgain =
+			savedAgainDoc.createElement(AutomationClip::classNodeName());
+		savedAgainDoc.appendChild(savedAgain);
+		clip.saveSettings(savedAgainDoc, savedAgain);
+		QCOMPARE(savedAgain.elementsByTagName("object").size(), 1);
+		QCOMPARE(savedAgain.firstChildElement("object").attribute("id"),
+			QString::number(ProjectJournal::idToSave(model.id())));
+
+		// A saved state naming a different model replaces the
+		// previous link instead of adding to it.
+		QDomNodeList objects = saved.elementsByTagName("object");
+		for (int i = 0; i < objects.size(); ++i)
+		{
+			objects.at(i).toElement().setAttribute(
+				"id", ProjectJournal::idToSave(otherModel.id()));
+		}
+
+		for (int i = 0; i < 2; ++i)
+		{
+			clip.loadSettings(saved);
+			AutomationClip::resolveAllIDs();
+			QVERIFY(clip.objects().size() == 1);
+			QVERIFY(clip.objects().front().data() == &otherModel);
+		}
+
+		QDomDocument savedOtherDoc;
+		QDomElement savedOther =
+			savedOtherDoc.createElement(AutomationClip::classNodeName());
+		savedOtherDoc.appendChild(savedOther);
+		clip.saveSettings(savedOtherDoc, savedOther);
+		QCOMPARE(savedOther.elementsByTagName("object").size(), 1);
+		QCOMPARE(savedOther.firstChildElement("object").attribute("id"),
+			QString::number(ProjectJournal::idToSave(otherModel.id())));
+	}
+
 	void testLegacyModelAutomation()
 	{
 		using namespace lmms;
@@ -292,7 +375,7 @@ private slots:
 		model.loadSettings(parent, "value");
 		auto clip = AutomationClip::globalAutomationClip(&model);
 		QVERIFY(clip->objects().size() == 1);
-		QVERIFY(clip->objects().front() == &model);
+		QVERIFY(clip->objects().front().data() == &model);
 		QCOMPARE(clip->valueAt(0), 0.25f);
 
 		// Loading the same legacy state again must not drop or
@@ -300,7 +383,7 @@ private slots:
 		model.loadSettings(parent, "value");
 		QVERIFY(AutomationClip::globalAutomationClip(&model) == clip);
 		QVERIFY(clip->objects().size() == 1);
-		QVERIFY(clip->objects().front() == &model);
+		QVERIFY(clip->objects().front().data() == &model);
 
 		delete clip;
 	}
