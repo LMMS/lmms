@@ -402,6 +402,13 @@ private:
 	void restoreKeymapStates(const QDomElement &element);
 
 	void processAutomations(const TrackList& tracks, TimePos timeStart, f_cnt_t frames);
+	// The destroyed() watcher on a cached model (see
+	// automatedModelDestroyed()) must only live while the model is in
+	// m_oldAutomatedValues: unwatchAutomatedModel() disconnects it when
+	// the model leaves the cache, and clearOldAutomatedValues() unwatches
+	// every cached model before clearing the cache.
+	void unwatchAutomatedModel(AutomatableModel* model);
+	void clearOldAutomatedValues();
 	void processMetronome(size_t bufferOffset);
 
 	void setModified(bool value);

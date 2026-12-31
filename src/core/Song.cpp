@@ -141,6 +141,16 @@ Song::Song() :
 Song::~Song()
 {
 	m_playing = false;
+	// Disconnect the destroyed() watchers while m_oldAutomatedValues is
+	// still alive. The cache is declared after m_tempoModel,
+	// m_masterVolumeModel and m_masterPitchModel, so it is destroyed
+	// before them; if one of those models was automated (and is still
+	// cached, e.g. quitting during playback), its destroyed() would
+	// otherwise call automatedModelDestroyed() on the already-destroyed
+	// cache while the Song QObject base is still alive. Models that
+	// left the cache earlier were unwatched when they were evicted, so
+	// nothing ever-cached can call back here either.
+	clearOldAutomatedValues();
 	delete m_globalAutomationTrack;
 }
 
@@ -354,7 +364,26 @@ void Song::processNextBuffer()
 void Song::removeOldAutomatedValue(AutomatableModel* am)
 {
 	// Get rid of object inside Song.m_oldAutomatedValues #8571
+	// The only caller is AutomationClip::objectDestroyed(), i.e. this
+	// runs while am is emitting destroyed(), so Qt removes am's watcher
+	// connection as am finishes dying; no explicit disconnect is needed
+	// (or safe to assume) here.
 	m_oldAutomatedValues.remove(am);
+}
+
+void Song::unwatchAutomatedModel(AutomatableModel* model)
+{
+	disconnect(model, SIGNAL(destroyed(lmms::jo_id_t)),
+		this, SLOT(automatedModelDestroyed(lmms::jo_id_t)));
+}
+
+void Song::clearOldAutomatedValues()
+{
+	for (auto* model : m_oldAutomatedValues.keys())
+	{
+		unwatchAutomatedModel(model);
+	}
+	m_oldAutomatedValues.clear();
 }
 
 void Song::automatedModelDestroyed(jo_id_t id)
@@ -437,6 +466,12 @@ void Song::processAutomations(const TrackList &tracklist, TimePos timeStart, f_c
 	// m_oldAutomatedValues when destroyed, even if no automation clip
 	// links to it any more at that point. The unique connection keeps
 	// this to one connection per model however often it is automated.
+	// The watcher is disconnected again as soon as the model leaves the
+	// cache (below, and in stop()/clearProject()/the destructor), so
+	// connections do not accumulate on every model ever automated and
+	// none can fire into a torn-down Song. A model that is automated
+	// again after being evicted is reconnected here, since it is no
+	// longer in m_oldAutomatedValues at that point.
 	for (auto it = values.begin(); it != values.end(); it++)
 	{
 		if (!m_oldAutomatedValues.contains(it.key()))
@@ -455,6 +490,11 @@ void Song::processAutomations(const TrackList &tracklist, TimePos timeStart, f_c
 		if (!values.contains(am))
 		{
 			am->setUseControllerValue(true);
+			// Leaving the cache (automation ended, or its clip was
+			// restored onto a different target): drop the watcher too.
+			// The cache no longer holds am, so its destruction needs
+			// no cleanup here any more.
+			unwatchAutomatedModel(am);
 		}
 	}
 	m_oldAutomatedValues = values;
@@ -737,7 +777,11 @@ void Song::stop()
 		AutomatableModel * am = it.key();
 		am->setUseControllerValue(true);
 	}
-	m_oldAutomatedValues.clear();
+	// Also disconnects each model's destroyed() watcher, so e.g.
+	// automating tempo/volume and then stopping leaves no connection
+	// that could fire when Song (and its own models) are destroyed
+	// on quit.
+	clearOldAutomatedValues();
 
 	m_playMode = PlayMode::None;
 
@@ -936,8 +980,9 @@ void Song::clearProject()
 	m_masterPitchModel.reset();
 	m_timeSigModel.reset();
 
-	// Clear the m_oldAutomatedValues AutomatedValueMap
-	m_oldAutomatedValues.clear();
+	// Clear the m_oldAutomatedValues AutomatedValueMap, disconnecting
+	// each cached model's destroyed() watcher along with it.
+	clearOldAutomatedValues();
 
 	AutomationClip::globalAutomationClip( &m_tempoModel )->clear();
 	AutomationClip::globalAutomationClip( &m_masterVolumeModel )->
