@@ -61,10 +61,12 @@ public:
 	BoolModel m_muteModel;
 	BoolModel m_soloModel;
 	FloatModel m_volumeModel;
-	QString m_name;
 	QMutex m_lock;
 	bool m_queued; // are we queued up for rendering yet?
 	bool m_muted; // are we muted? updated per period so we don't have to call m_muteModel.value() twice
+
+	const QString& name() const { return m_name; }
+	void setName( const QString& name);
 
 	// pointers to other channels that this one sends to
 	MixerRouteVector m_sends;
@@ -93,6 +95,7 @@ private:
 	void doProcessing() override;
 	int m_channelIndex;
 	std::optional<QColor> m_color;
+	QString m_name;
 };
 
 class MixerRoute : public QObject

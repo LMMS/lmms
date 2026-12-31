@@ -235,7 +235,7 @@ void InstrumentTrackView::createMixerLine()
 	int channelIndex = getGUI()->mixerView()->addNewChannel();
 	auto channel = Engine::mixer()->mixerChannel(channelIndex);
 
-	channel->m_name = getTrack()->name();
+	channel->setName(getTrack()->name());
 	channel->setColor(getTrack()->color());
 
 	assignMixerLine(channelIndex);
@@ -384,7 +384,7 @@ QMenu * InstrumentTrackView::createMixerMenu(QString title, QString newMixerLabe
 	// If title allows interpolation, pass channel index and name
 	if ( title.contains( "%2" ) )
 	{
-		title = title.arg( channelIndex ).arg( mixerChannel->m_name );
+		title = title.arg( channelIndex ).arg( mixerChannel->name() );
 	}
 
 	auto mixerMenu = new QMenu(title);
@@ -399,7 +399,7 @@ QMenu * InstrumentTrackView::createMixerMenu(QString title, QString newMixerLabe
 		if ( currentChannel != mixerChannel )
 		{
 			auto index = currentChannel->index();
-			QString label = tr( "%1: %2" ).arg(index).arg(currentChannel->m_name);
+			QString label = tr( "%1: %2" ).arg(index).arg(currentChannel->name());
 			mixerMenu->addAction(label, [this, index](){
 				assignMixerLine(index);
 			});
