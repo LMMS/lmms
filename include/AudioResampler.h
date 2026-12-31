@@ -140,10 +140,10 @@ public:
 	 * @pre input.channels() == channels()
 	 * @pre output.channels() == channels()
 	 *
-	 * @note This function is stateless and directly resamples as much @a input as possible into @a output. Not all the
-	 * input given may be used, so callers are responsible for ensuring proper management of it.
+	 * @note This function directly resamples as much @a input as possible into @a output. Not all the
+	 * input given may be consumed, so callers are responsible for managing any unconsumed input.
 	 *
-	 * @returns the result of the resampling process. See @ref Result for more details.
+	 * @returns The result of the resampling process. See @ref Result for more details.
 	 */
 	[[nodiscard]] auto process(InterleavedBufferView<const float> input, InterleavedBufferView<float> output) -> Result;
 
