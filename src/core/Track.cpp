@@ -57,7 +57,6 @@ Track::Track(Type type, TrackContainer* tc)
 	, m_soloModel(false, this, tr("Solo"))
 	, m_clips()
 {	
-	m_trackContainer->addTrack( this );
 	m_height = -1;
 }
 
@@ -100,12 +99,13 @@ Track * Track::create( Type tt, TrackContainer * tc )
 		default: break;
 	}
 
+	tc->addTrack(t);
+	tc->updateAfterTrackAdd();
+
 	if (tc == Engine::patternStore() && t)
 	{
 		t->createClipsForPattern(Engine::patternStore()->numOfPatterns() - 1);
 	}
-
-	tc->updateAfterTrackAdd();
 
 	Engine::audioEngine()->doneChangeInModel();
 

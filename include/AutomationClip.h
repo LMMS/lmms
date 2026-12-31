@@ -32,6 +32,7 @@
 
 #include "AutomationNode.h"
 #include "Clip.h"
+#include "Track.h"
 
 
 namespace lmms
@@ -232,7 +233,9 @@ public:
 
 	AutomationClip* clone() override
 	{
-		return new AutomationClip(*this);
+		auto clip = new AutomationClip(*this);
+		if (getTrack()) { getTrack()->addClip(clip); }
+		return clip;
 	}
 
 	void clearObjects() { m_objects.clear(); }

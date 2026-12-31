@@ -128,7 +128,7 @@ public:
 
 
 	virtual gui::TrackView * createView( gui::TrackContainerView * view ) = 0;
-	virtual Clip * createClip( const TimePos & pos ) = 0;
+	virtual Clip* createClip(const TimePos& pos = 0) = 0;
 
 	virtual void saveTrackSpecificSettings(QDomDocument& doc, QDomElement& parent, bool presetMode) = 0;
 	virtual void loadTrackSpecificSettings( const QDomElement & element ) = 0;
@@ -141,8 +141,6 @@ public:
 	void saveSettings( QDomDocument & doc, QDomElement & element ) override;
 	void loadSettings( const QDomElement & element ) override;
 
-	// -- for usage by Clip only ---------------
-	
 	//! @brief Add another Clip into this track
 	//! @param clip The Clip to attach to this track.
 	Clip* addClip(Clip* clip);
@@ -150,7 +148,6 @@ public:
 	//! @brief Remove a given Clip from this track
 	//! @param clip The Clip to remove from this track.
 	void removeClip(Clip* clip);
-	// -------------------------------------------------------
 
 	//! @brief Remove all Clips from this track
 	void deleteClips();
