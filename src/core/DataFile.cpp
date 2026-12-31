@@ -60,39 +60,57 @@
 namespace lmms
 {
 
-
 static void findIds(const QDomElement& elem, QList<jo_id_t>& idList);
 
-
-// QMap with the DOM elements that access file resources
 const DataFile::ResourcesMap DataFile::ELEMENTS_WITH_RESOURCES = {
-{ "sampleclip", {"src"} },
-{ "audiofileprocessor", {"src"} },
+	{ "sampleclip", {"src"} },
+	{ "audiofileprocessor", {"src"} },
 };
 
-// Vector with all the upgrade methods
+// WARN: Do not reorder under ANY circumstances! Only ever add new
+// upgrade methods to the end of the list. Project files save the index
+// of the last run upgrade method and only run upgrade methods past
+// that index on load. Reordering these will cause some upgrade methods
+// to run multiple times or not at all. See #8777.
 const std::vector<DataFile::UpgradeMethod> DataFile::UPGRADE_METHODS = {
-	&DataFile::upgrade_0_2_1_20070501   ,   &DataFile::upgrade_0_2_1_20070508,
-	&DataFile::upgrade_0_3_0_rc2        ,   &DataFile::upgrade_0_3_0,
-	&DataFile::upgrade_0_4_0_20080104   ,   &DataFile::upgrade_0_4_0_20080118,
-	&DataFile::upgrade_0_4_0_20080129   ,   &DataFile::upgrade_0_4_0_20080409,
-	&DataFile::upgrade_0_4_0_20080607   ,   &DataFile::upgrade_0_4_0_20080622,
-	&DataFile::upgrade_0_4_0_beta1      ,   &DataFile::upgrade_0_4_0_rc2,
-	&DataFile::upgrade_1_0_99           ,   &DataFile::upgrade_1_1_0,
-	&DataFile::upgrade_1_1_91           ,   &DataFile::upgrade_1_2_0_rc3,
-	&DataFile::upgrade_1_3_0            ,   &DataFile::upgrade_noHiddenClipNames,
-	&DataFile::upgrade_automationNodes  ,   &DataFile::upgrade_extendedNoteRange,
+	&DataFile::upgrade_0_2_1_20070501,
+	&DataFile::upgrade_0_2_1_20070508,
+	&DataFile::upgrade_0_3_0_rc2,
+	&DataFile::upgrade_0_3_0,
+	&DataFile::upgrade_0_4_0_20080104,
+	&DataFile::upgrade_0_4_0_20080118,
+	&DataFile::upgrade_0_4_0_20080129,
+	&DataFile::upgrade_0_4_0_20080409,
+	&DataFile::upgrade_0_4_0_20080607,
+	&DataFile::upgrade_0_4_0_20080622,
+	&DataFile::upgrade_0_4_0_beta1,
+	&DataFile::upgrade_0_4_0_rc2,
+	&DataFile::upgrade_1_0_99,
+	&DataFile::upgrade_1_1_0,
+	&DataFile::upgrade_1_1_91,
+	&DataFile::upgrade_1_2_0_rc3,
+	&DataFile::upgrade_1_3_0,
+	// WARN: Append any versioned upgrade methods beyond 1.3.0 to the
+	// END of this list. See (but do not touch)
+	// DataFile::UPGRADE_VERSIONS. See #8777.
+	&DataFile::upgrade_noHiddenClipNames,
+	&DataFile::upgrade_automationNodes,
+	&DataFile::upgrade_extendedNoteRange,
 	&DataFile::upgrade_defaultTripleOscillatorHQ,
-	&DataFile::upgrade_mixerRename      ,   &DataFile::upgrade_bbTcoRename,
-	&DataFile::upgrade_sampleAndHold    ,   &DataFile::upgrade_midiCCIndexing,
-	&DataFile::upgrade_loopsRename      ,   &DataFile::upgrade_noteTypes,
-	&DataFile::upgrade_fixCMTDelays     ,   &DataFile::upgrade_fixBassLoopsTypo,
+	&DataFile::upgrade_mixerRename,
+	&DataFile::upgrade_bbTcoRename,
+	&DataFile::upgrade_sampleAndHold,
+	&DataFile::upgrade_midiCCIndexing,
+	&DataFile::upgrade_loopsRename,
+	&DataFile::upgrade_noteTypes,
+	&DataFile::upgrade_fixCMTDelays,
+	&DataFile::upgrade_fixBassLoopsTypo,
 	&DataFile::findProblematicLadspaPlugins,
 	&DataFile::upgrade_noHiddenAutomationTracks,
 	&DataFile::upgrade_hoistTrackName,
 };
 
-// Vector of all versions that have upgrade routines.
+// WARN: This list is complete. Do not modify. See #8777.
 const std::vector<ProjectVersion> DataFile::UPGRADE_VERSIONS = {
 	"0.2.1-20070501"   ,   "0.2.1-20070508"   ,   "0.3.0-rc2",
 	"0.3.0"            ,   "0.4.0-20080104"   ,   "0.4.0-20080118",
@@ -1719,6 +1737,7 @@ void DataFile::upgrade_noHiddenClipNames()
 	{
 		auto track = tracks.item(i).toElement();
 		const auto trackName = track.attribute("name", "");
+		if (trackName.isEmpty()) continue; // Nothing to clear
 		clearDefaultNames(track.elementsByTagName("pattern"), trackName); // old <midiclip>
 		clearDefaultNames(track.elementsByTagName("automationpattern"), trackName); // old <automationclip>
 		clearDefaultNames(track.elementsByTagName("bbtco"), trackName); // old <patternclip>
@@ -2078,6 +2097,19 @@ void DataFile::upgrade_fixBassLoopsTypo()
 
 void DataFile::upgrade_hoistTrackName()
 {
+	// HACK: See DataFile::upgrade_noHiddenClipNames()
+	// Must be re-run here (but with updated tag names) because upgrade
+	// methods can't be reordered. Fun! See #8777.
+	constexpr auto clearDefaultNames = [](QDomNodeList clips, QString trackName)
+	{
+		for (int j = 0; j < clips.size(); ++j)
+		{
+			QDomElement clip = clips.item(j).toElement();
+			QString clipName = clip.attribute("name", "");
+			if (clipName == trackName) { clip.setAttribute("name", ""); }
+		}
+	};
+
 	auto tracks = elementsByTagName("track");
 	for (auto i = 0; i < tracks.length(); ++i)
 	{
@@ -2088,6 +2120,12 @@ void DataFile::upgrade_hoistTrackName()
 		if (!child.hasAttribute("name")) continue;
 		track.setAttribute("name", child.attribute("name"));
 		child.removeAttribute("name");
+		// Clear clip names matching the new track name that would have
+		// been missed by DataFile::upgrade_noHiddenClipNames()
+		const auto trackName = track.attribute("name", "");
+		clearDefaultNames(track.elementsByTagName("midiclip"), trackName);
+		clearDefaultNames(track.elementsByTagName("automationclip"), trackName);
+		clearDefaultNames(track.elementsByTagName("patternclip"), trackName);
 	}
 }
 

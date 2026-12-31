@@ -131,7 +131,10 @@ private:
 	void upgrade_1_1_91();
 	void upgrade_1_2_0_rc3();
 	void upgrade_1_3_0();
+
+	//! @brief Clear clips names that are identical to their track's name
 	void upgrade_noHiddenClipNames();
+
 	void upgrade_automationNodes();
 
 	//! @brief Note range has been extended to match MIDI specification
@@ -146,11 +149,30 @@ private:
 	//! with the new default setting. This upgrade routine preserves their old behavior.
 	void upgrade_defaultTripleOscillatorHQ();
 
+	//! @brief Renames mixer channel things
+	//!
+	//! Performs the following renames:
+	//! - `<fxmixer>` => `<mixer>`
+	//! - `<fxchannel>` => `<mixerchannel>`
+	//! - `<instrumenttrack fxch="…">` => `<instrumenttrack mixch="…">`
+	//! - `<sampletrack fxch="…">` => `<sampletrack mixch="…">`
 	void upgrade_mixerRename();
+
+	//! @brief Renames all clip types
+	//!
+	//! Performs the following renames:
+	//! - `<automationpattern>` => `<automationclip>`
+	//! - `<bbtco>` => `<patternclip>`
+	//! - `<pattern>` => `<midiclip>`
+	//! - `<sampletco>` => `<sampleclip>`
+	//! - `<bbtrack>` => `<patterntrack>`
+	//! - `<bbtrackcontainer>` => `<patternstore>`
 	void upgrade_bbTcoRename();
+
 	void upgrade_sampleAndHold();
 
-	//! Update MIDI CC indexes, so that they are counted from 0. Older releases of LMMS count the CCs from 1.
+	//! @brief Update MIDI CC indexes, so that they are counted from 0.
+	//! @details Older releases of LMMS count the CCs from 1.
 	void upgrade_midiCCIndexing();
 
 	void upgrade_loopsRename();
@@ -166,17 +188,25 @@ private:
 	//! Older versions of LMMS stored the name in the track type rather
 	//! than the track itself. This upgrade routine hoists those name
 	//! attributes.
+	//!
+	//! For each track this affects, it also clears all clip names that
+	//! match the new track name, as these would have been previously
+	//! missed by @ref DataFile::upgrade_noHiddenClipNames().
 	void upgrade_hoistTrackName();
 
-	// List of all upgrade methods
+	//! @brief List of all the upgrade methods
 	static const std::vector<UpgradeMethod> UPGRADE_METHODS;
-	// List of ProjectVersions for the legacyFileVersion method
+
+	//! @brief List of ProjectVersions for the legacyFileVersion method
+	//! @see @ref DataFile::legacyFileVersion()
 	static const std::vector<ProjectVersion> UPGRADE_VERSIONS;
 
-	// Map with DOM elements that access resources (for making bundles)
 	using ResourcesMap = std::map<QString, std::vector<QString>>;
+	//! @brief Map with DOM elements that access resources (for making bundles)
 	static const ResourcesMap ELEMENTS_WITH_RESOURCES;
 
+	//! @brief Runs all necessary upgrade methods, bumps project file
+	//! version, and updates project file metadata
 	void upgrade();
 
 	void loadData( const QByteArray & _data, const QString & _sourceFile );
