@@ -96,6 +96,8 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 			"ui", "displaywaveform").toInt()),
 	m_printNoteLabels(ConfigManager::inst()->value(
 			"ui", "printnotelabels").toInt()),
+	m_sharpOnlyNoteLabels(ConfigManager::inst()->value(
+			"ui", "sharponlynotelabels").toInt()),
 	m_showFaderTicks(ConfigManager::inst()->value(
 			"ui", "showfaderticks").toInt()),
 	m_compactTrackButtons(ConfigManager::inst()->value(
@@ -238,8 +240,12 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 		m_tooltips, SLOT(toggleTooltips(bool)), true);
 	addCheckBox(tr("Enable master oscilloscope by default"), guiGroupBox, guiGroupLayout,
 		m_displayWaveform, SLOT(toggleDisplayWaveform(bool)), true);
-	addCheckBox(tr("Enable all note labels in piano roll"), guiGroupBox, guiGroupLayout,
+	auto noteLabels = addCheckBox(tr("Enable all note labels in piano roll"), guiGroupBox, guiGroupLayout,
 		m_printNoteLabels, SLOT(toggleNoteLabels(bool)), false);
+	auto sharpOnlyNoteLabels = addCheckBox(tr("Use sharps only for piano roll note labels"), guiGroupBox, guiGroupLayout,
+		m_sharpOnlyNoteLabels, SLOT(toggleSharpOnlyNoteLabels(bool)), false);
+	sharpOnlyNoteLabels->setEnabled(m_printNoteLabels);
+	connect(noteLabels, &QCheckBox::toggled, sharpOnlyNoteLabels, &QCheckBox::setEnabled);
 	addCheckBox(tr("Show fader ticks"), guiGroupBox, guiGroupLayout,
 		m_showFaderTicks, SLOT(toggleShowFaderTicks(bool)), false);
 	addCheckBox(tr("Use compact track buttons by default"), guiGroupBox, guiGroupLayout,
@@ -969,6 +975,8 @@ void SetupDialog::accept()
 					QString::number(m_displayWaveform));
 	ConfigManager::inst()->setValue("ui", "printnotelabels",
 					QString::number(m_printNoteLabels));
+	ConfigManager::inst()->setValue("ui", "sharponlynotelabels",
+					QString::number(m_sharpOnlyNoteLabels));
 	ConfigManager::inst()->setValue("ui", "showfaderticks",
 					QString::number(m_showFaderTicks));
 	ConfigManager::inst()->setValue("ui", "compacttrackbuttons",
@@ -1072,6 +1080,12 @@ void SetupDialog::toggleDisplayWaveform(bool enabled)
 void SetupDialog::toggleNoteLabels(bool enabled)
 {
 	m_printNoteLabels = enabled;
+}
+
+
+void SetupDialog::toggleSharpOnlyNoteLabels(bool enabled)
+{
+	m_sharpOnlyNoteLabels = enabled;
 }
 
 void SetupDialog::toggleShowFaderTicks(bool enabled)

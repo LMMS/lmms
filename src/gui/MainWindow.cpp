@@ -1137,6 +1137,11 @@ void MainWindow::updateViewMenu()
 	qa->setChecked( ConfigManager::inst()->value( "ui", "printnotelabels" ).toInt() );
 	m_viewMenu->addAction(qa);
 
+	auto* sharpsOnly = m_viewMenu->addAction(tr("Use sharps only for piano roll note labels"));
+	sharpsOnly->setData("sharponlynotelabels");
+	sharpsOnly->setCheckable(true);
+	sharpsOnly->setEnabled(qa->isChecked());
+	sharpsOnly->setChecked(ConfigManager::inst()->value("ui", "sharponlynotelabels").toInt());
 }
 
 
@@ -1166,10 +1171,9 @@ void MainWindow::updateConfig( QAction * _who )
 		ConfigManager::inst()->setValue( "ui", "oneinstrumenttrackwindow",
 						 QString::number(checked) );
 	}
-	else if ( tag == "printnotelabels" )
+	else if (tag == "printnotelabels" || tag == "sharponlynotelabels")
 	{
-		ConfigManager::inst()->setValue( "ui", "printnotelabels",
-						 QString::number(checked) );
+		ConfigManager::inst()->setValue("ui", tag, QString::number(checked));
 	}
 }
 
