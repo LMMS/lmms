@@ -68,13 +68,18 @@ inline auto fraction(std::floating_point auto x) noexcept
 
 
 // TODO C++23: Make constexpr since std::floor() will be constexpr
-//! @brief Wraps a value to be within the range [0, Period).
+//! @brief Wraps a value to be within the range [0, @p Period).
+//!
 //! This safely converts negative phases into an equivalent positive
 //! phase. If you need something similar but don't know @p Period at
 //! compile-time, use `std::fmod()`.
+//!
 //! @param x The value to wrap.
 //! @tparam Period The exclusive upper bound of the range in which to wrap @p x.
-//! @returns A value greater than or equal to 0 and less than Period.
+//! @returns A value greater than or equal to 0 and less than @p Period.
+//! @see For why @p Period has a default value of 1.0 rather than τ,
+//! see:
+//! Casey Muratori — [Turns are Better than Radians](https://www.computerenhance.com/p/turns-are-better-than-radians)
 template<auto Period = 1.0, std::floating_point T>
 requires (0.0 < Period)
 inline T wrap(T x) noexcept
@@ -85,9 +90,11 @@ inline T wrap(T x) noexcept
 }
 
 
-//! @brief Wraps a value to be within the range [0, Period).
+//! @brief Wraps a value to be within the range [0, @p Period).
+//!
 //! This safely converts negative indicies into an equivalent positive
 //! index.
+//!
 //! @param x The value to wrap.
 //! @tparam Period The exclusive upper bound of the range in which to wrap @p x.
 //! @returns A value greater than or equal to 0 and less than Period.
@@ -113,9 +120,11 @@ constexpr T wrap(T x) noexcept
 }
 
 
-//! @brief Wraps a value to be within the range [0, n).
+//! @brief Wraps a value to be within the range [0, @p n).
+//!
 //! This safely converts negative indicies into an equivalent positive
 //! index.
+//!
 //! @param x The value to wrap.
 //! @param n The exclusive upper bound of the range in which to wrap @p x. Must be positive.
 //! @returns A value greater than or equal to 0 and less than @p n.
