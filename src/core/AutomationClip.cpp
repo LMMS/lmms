@@ -796,6 +796,22 @@ void AutomationClip::loadSettings( const QDomElement & _this )
 
 	clear();
 
+	// The saved state replaces the current connections. Restoring a clip
+	// that is already connected (undo/redo, paste) must not append the
+	// saved objects to the existing ones, or duplicate links to the same
+	// model accumulate on every restore. resolveAllIDs() reconnects the
+	// objects named by the saved state.
+	for (const auto& object : m_objects)
+	{
+		if (object)
+		{
+			disconnect(object.data(), SIGNAL(destroyed(lmms::jo_id_t)),
+				this, SLOT(objectDestroyed(lmms::jo_id_t)));
+		}
+	}
+	m_objects.clear();
+	m_idsToResolve.clear();
+
 	movePosition( _this.attribute( "pos" ).toInt() );
 	setName( _this.attribute( "name" ) );
 	setProgressionType( static_cast<ProgressionType>( _this.attribute(
@@ -1003,7 +1019,7 @@ void AutomationClip::resolveAllIDs()
 						JournallingObject* o = Engine::projectJournal()->journallingObject(id);
 						if( o && dynamic_cast<AutomatableModel *>( o ) )
 						{
-							a->addObject( dynamic_cast<AutomatableModel *>( o ), false );
+							a->addObject( dynamic_cast<AutomatableModel *>( o ) );
 						}
 						else
 						{
@@ -1012,7 +1028,7 @@ void AutomationClip::resolveAllIDs()
 							o = Engine::projectJournal()->journallingObject(ProjectJournal::idFromSave(id));
 							if( o && dynamic_cast<AutomatableModel *>( o ) )
 							{
-								a->addObject( dynamic_cast<AutomatableModel *>( o ), false );
+								a->addObject( dynamic_cast<AutomatableModel *>( o ) );
 							}
 							else
 							{
@@ -1021,7 +1037,7 @@ void AutomationClip::resolveAllIDs()
 								o = Engine::projectJournal()->journallingObject(ProjectJournal::idToSave(id));
 								if( o && dynamic_cast<AutomatableModel *>( o ) )
 								{
-									a->addObject( dynamic_cast<AutomatableModel *>( o ), false );
+									a->addObject( dynamic_cast<AutomatableModel *>( o ) );
 								}
 							}
 						}
@@ -1057,20 +1073,31 @@ void AutomationClip::objectDestroyed( jo_id_t _id )
 	// when switching samplerate) and real deletions because in the latter
 	// case we had to remove ourselves if we're the global automation
 	// clip of the destroyed object
-	m_idsToResolve.push_back(_id);
-
-	for (auto objIt = m_objects.begin(); objIt != m_objects.end(); objIt++)
+	bool wasLinked = false;
+	for (auto objIt = m_objects.begin(); objIt != m_objects.end(); )
 	{
 		auto objPtr = *objIt;
 		Q_ASSERT(!objPtr.isNull());
 		if (objPtr->id() == _id)
 		{
-			//Assign to objIt so that this loop work even break; is removed.
 			objIt = m_objects.erase( objIt );
-
-			Engine::getSong()->removeOldAutomatedValue(objPtr);
-			break;
+			if (!wasLinked)
+			{
+				Engine::getSong()->removeOldAutomatedValue(objPtr);
+			}
+			wasLinked = true;
 		}
+		else
+		{
+			++objIt;
+		}
+	}
+
+	// Queue the id for reconnection once, and only if this clip was
+	// actually linked to the destroyed object.
+	if (wasLinked && std::find(m_idsToResolve.begin(), m_idsToResolve.end(), _id) == m_idsToResolve.end())
+	{
+		m_idsToResolve.push_back(_id);
 	}
 
 	emit dataChanged();
