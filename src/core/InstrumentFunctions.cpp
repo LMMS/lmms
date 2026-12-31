@@ -33,6 +33,7 @@
 
 #include <vector>
 #include <algorithm>
+#include <cmath>
 
 namespace lmms
 {
@@ -339,6 +340,8 @@ void InstrumentFunctionArpeggio::processNote( NotePlayHandle * _n )
 	if( _n->origin() == NotePlayHandle::Origin::Arpeggio ||
 		_n->origin() == NotePlayHandle::Origin::NoteStacking ||
 		!m_arpEnabledModel.value() ||
+		// isReleased() is true if note ends DURING this period, meaning no new arp notes
+		// will be played during the last period of a note - barely noticable anyway...
 		_n->isReleased() )
 	{
 		return;
@@ -358,15 +361,16 @@ void InstrumentFunctionArpeggio::processNote( NotePlayHandle * _n )
 		cnphv = PresetPreviewPlayHandle::nphsOfInstrumentTrack( _n->instrumentTrack() );
 		if( cnphv.size() == 0 )
 		{
-			// still nothing found here, so lets return
-			//return;
 			cnphv.push_back( _n );
 		}
 	}
 
-	// avoid playing same key for all
-	// currently playing notes if sort mode is enabled
-	if (arpMode == ArpMode::Sort && _n != cnphv.first()) { return; }
+	// In Free mode pressed notes are individually timed, in Sort/Sync they are timed to the oldest
+	// (ArpMode::Sync does not appear in code, it's just implied by != Free && != Sort)
+	const NotePlayHandle* timingNote = arpMode == ArpMode::Free ? _n : cnphv.first();
+
+	// In Sort mode only a single note is played (but it cycles through all pressed notes)
+	if (arpMode == ArpMode::Sort && _n != timingNote) { return; }
 
 	const InstrumentFunctionNoteStacking::ChordTable & chord_table = InstrumentFunctionNoteStacking::ChordTable::getInstance();
 	const int cur_chord_size = chord_table.chords()[selected_arp].size();
@@ -376,6 +380,7 @@ void InstrumentFunctionArpeggio::processNote( NotePlayHandle * _n )
 	// how many notes are in the final chord
 	const int range = arpMode == ArpMode::Sort ? singleNoteRange * cnphv.size() : singleNoteRange;
 
+	// Sort notes by lowest first
 	if (arpMode == ArpMode::Sort)
 	{
 		std::sort(cnphv.begin(), cnphv.end(), [](const NotePlayHandle* a, const NotePlayHandle* b)
@@ -384,38 +389,51 @@ void InstrumentFunctionArpeggio::processNote( NotePlayHandle * _n )
 		});
 	}
 
+	/*
+	 * Arp note placement - let's define some terms for mental sanity:
+	 *
+	 * "step" - index number assigned to each note split, starting from when the arp begins.
+	 * "pos" - frame offset relative to the current period.
+	 * "period" - it's the sample buffer btw, it will be something like 256 sample frames.
+	 *
+	 * Mind the signedness! (int + uint) = uint!
+	 * We'll be casting most frame types to int to allow negative positions (frames in past periods).
+	 * At the highest sample rate this will still be enough for a 3 hour long note.
+	 */
+
+	using Step = int;
+	using Pos = int;
+
+	// Must be `double` to not accumulate rounding errors resulting in added or skipped notes (see #3880).
+	// (float can only reliably round to integers up to 2^24, which is 80 seconds at max sample rate)
+	const double framesPerStep = m_arpTimeModel.value() / 1000.0 * Engine::audioEngine()->outputSampleRate();
+
 	// number of frames that every note should be played
-	const auto arp_frames = (f_cnt_t)(m_arpTimeModel.value() / 1000.0f * Engine::audioEngine()->outputSampleRate());
-	const auto gated_frames = (f_cnt_t)(m_arpGateModel.value() * arp_frames / 100.0f);
+	const auto gated_frames = (f_cnt_t)(m_arpGateModel.value() * framesPerStep / 100.0);
 
-	// used for calculating remaining frames for arp-note, we have to add
-	// arp_frames-1, otherwise the first arp-note will not be setup
-	// correctly... -> arp_frames frames silence at the start of every note!
-	int cur_frame = (arpMode != ArpMode::Free ?
-						cnphv.first()->totalFramesPlayed() :
-						_n->totalFramesPlayed()) + arp_frames - 1;
-	// used for loop
-	f_cnt_t frames_processed = arpMode != ArpMode::Free ? cnphv.first()->noteOffset() : _n->noteOffset();
+	const Pos timingStart = int(timingNote->noteOffset()) - int(timingNote->totalFramesPlayed());
 
-	while( frames_processed < Engine::audioEngine()->framesPerPeriod() )
+	//! Index of first step with position >= start of given frame
+	const auto getNextStepForPos = [&](Pos pos) -> Step
 	{
-		const f_cnt_t remaining_frames_for_cur_arp = arp_frames - ( cur_frame % arp_frames );
-		// does current arp-note fill whole audio-buffer or is the remaining time just
-		// a short bit that we can discard?
-		if( remaining_frames_for_cur_arp > Engine::audioEngine()->framesPerPeriod() ||
-			_n->frames() - _n->totalFramesPlayed() < arp_frames / 5 )
-		{
-			// then we don't have to do something!
-			break;
-		}
+		return int(std::ceil((pos - timingStart) / framesPerStep));
+	};
+	//! First frame with position >= start of given step
+	const auto getPosForStep = [&](Step step) -> Pos
+	{
+		return timingStart + int(std::ceil(framesPerStep * step));
+	};
 
-		frames_processed += remaining_frames_for_cur_arp;
+	const Pos curNoteStart = int(_n->noteOffset()) - int(_n->totalFramesPlayed());
+	const Step stepPeriodEnd = getNextStepForPos(Engine::audioEngine()->framesPerPeriod());
 
+	// Iterate over the steps in the period, maybe adding a note for each
+	// Don't have to care about where the current note ends since isReleased() checked that at the start
+	for (Step step = getNextStepForPos(std::max(0, curNoteStart)); step < stepPeriodEnd; step++)
+	{
 		// Skip notes randomly
 		if (m_arpSkipModel.value() && fastRandInc(100.f) <= m_arpSkipModel.value())
 		{
-			frames_processed += arp_frames;
-			cur_frame += arp_frames;
 			continue;
 		}
 
@@ -432,7 +450,7 @@ void InstrumentFunctionArpeggio::processNote( NotePlayHandle * _n )
 		// process according to arpeggio-direction...
 		if (dir == ArpDirection::Up || dir == ArpDirection::Down)
 		{
-			cur_arp_idx = (cur_frame / arp_frames) % range;
+			cur_arp_idx = step % range;
 		}
 		else if ((dir == ArpDirection::UpAndDown || dir == ArpDirection::DownAndUp) && range > 1)
 		{
@@ -440,7 +458,7 @@ void InstrumentFunctionArpeggio::processNote( NotePlayHandle * _n )
 			// once down -> makes 2 * range possible notes...
 			// because we don't play the lower and upper notes
 			// twice, we have to subtract 2
-			cur_arp_idx = (cur_frame / arp_frames) % (range * 2 - (2 * static_cast<int>(m_arpRepeatsModel.value())));
+			cur_arp_idx = step % (range * 2 - (2 * static_cast<int>(m_arpRepeatsModel.value())));
 			// if greater than range, we have to play down...
 			// looks like the code for arp_dir==DOWN... :)
 			if (cur_arp_idx >= range)
@@ -503,16 +521,12 @@ void InstrumentFunctionArpeggio::processNote( NotePlayHandle * _n )
 		// and is_arp_note=true
 		Engine::audioEngine()->addPlayHandle(
 				NotePlayHandleManager::acquire( _n->instrumentTrack(),
-							frames_processed,
+							getPosForStep(step),
 							gated_frames,
 							Note( TimePos( 0 ), TimePos( 0 ), sub_note_key, _n->getVolume(),
 									_n->getPanning(), _n->detuning() ),
 							_n, -1, NotePlayHandle::Origin::Arpeggio )
 				);
-
-		// update counters
-		frames_processed += arp_frames;
-		cur_frame += arp_frames;
 	}
 }
 
