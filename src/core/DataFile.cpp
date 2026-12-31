@@ -72,23 +72,24 @@ const DataFile::ResourcesMap DataFile::ELEMENTS_WITH_RESOURCES = {
 
 // Vector with all the upgrade methods
 const std::vector<DataFile::UpgradeMethod> DataFile::UPGRADE_METHODS = {
-	&DataFile::upgrade_0_2_1_20070501           , &DataFile::upgrade_0_2_1_20070508,
-	&DataFile::upgrade_0_3_0_rc2                , &DataFile::upgrade_0_3_0,
-	&DataFile::upgrade_0_4_0_20080104           , &DataFile::upgrade_0_4_0_20080118,
-	&DataFile::upgrade_0_4_0_20080129           , &DataFile::upgrade_0_4_0_20080409,
-	&DataFile::upgrade_0_4_0_20080607           , &DataFile::upgrade_0_4_0_20080622,
-	&DataFile::upgrade_0_4_0_beta1              , &DataFile::upgrade_0_4_0_rc2,
-	&DataFile::upgrade_1_0_99                   , &DataFile::upgrade_1_1_0,
-	&DataFile::upgrade_1_1_91                   , &DataFile::upgrade_1_2_0_rc3,
-	&DataFile::upgrade_1_3_0                    ,
-	&DataFile::upgrade_mixerRename              , &DataFile::upgrade_bbTcoRename,
-	&DataFile::upgrade_hoistTrackName           , &DataFile::upgrade_noHiddenClipNames,
-	&DataFile::upgrade_automationNodes          , &DataFile::upgrade_extendedNoteRange,
-	&DataFile::upgrade_defaultTripleOscillatorHQ, &DataFile::upgrade_sampleAndHold,
-	&DataFile::upgrade_midiCCIndexing           , &DataFile::upgrade_loopsRename,
-	&DataFile::upgrade_noteTypes                , &DataFile::upgrade_fixCMTDelays,
-	&DataFile::upgrade_fixBassLoopsTypo         , &DataFile::findProblematicLadspaPlugins,
+	&DataFile::upgrade_0_2_1_20070501   ,   &DataFile::upgrade_0_2_1_20070508,
+	&DataFile::upgrade_0_3_0_rc2        ,   &DataFile::upgrade_0_3_0,
+	&DataFile::upgrade_0_4_0_20080104   ,   &DataFile::upgrade_0_4_0_20080118,
+	&DataFile::upgrade_0_4_0_20080129   ,   &DataFile::upgrade_0_4_0_20080409,
+	&DataFile::upgrade_0_4_0_20080607   ,   &DataFile::upgrade_0_4_0_20080622,
+	&DataFile::upgrade_0_4_0_beta1      ,   &DataFile::upgrade_0_4_0_rc2,
+	&DataFile::upgrade_1_0_99           ,   &DataFile::upgrade_1_1_0,
+	&DataFile::upgrade_1_1_91           ,   &DataFile::upgrade_1_2_0_rc3,
+	&DataFile::upgrade_1_3_0            ,   &DataFile::upgrade_noHiddenClipNames,
+	&DataFile::upgrade_automationNodes  ,   &DataFile::upgrade_extendedNoteRange,
+	&DataFile::upgrade_defaultTripleOscillatorHQ,
+	&DataFile::upgrade_mixerRename      ,   &DataFile::upgrade_bbTcoRename,
+	&DataFile::upgrade_sampleAndHold    ,   &DataFile::upgrade_midiCCIndexing,
+	&DataFile::upgrade_loopsRename      ,   &DataFile::upgrade_noteTypes,
+	&DataFile::upgrade_fixCMTDelays     ,   &DataFile::upgrade_fixBassLoopsTypo,
+	&DataFile::findProblematicLadspaPlugins,
 	&DataFile::upgrade_noHiddenAutomationTracks,
+	&DataFile::upgrade_hoistTrackName,
 };
 
 // Vector of all versions that have upgrade routines.
@@ -1718,15 +1719,15 @@ void DataFile::upgrade_noHiddenClipNames()
 	{
 		auto track = tracks.item(i).toElement();
 		const auto trackName = track.attribute("name", "");
-		clearDefaultNames(track.elementsByTagName("midiclip"), trackName);
-		clearDefaultNames(track.elementsByTagName("automationclip"), trackName);
-		clearDefaultNames(track.elementsByTagName("patternclip"), trackName);
+		clearDefaultNames(track.elementsByTagName("pattern"), trackName); // old <midiclip>
+		clearDefaultNames(track.elementsByTagName("automationpattern"), trackName); // old <automationclip>
+		clearDefaultNames(track.elementsByTagName("bbtco"), trackName); // old <patternclip>
 	}
 }
 
 void DataFile::upgrade_automationNodes()
 {
-	QDomNodeList autoPatterns = elementsByTagName("automationclip");
+	QDomNodeList autoPatterns = elementsByTagName("automationpattern");
 
 	// Go through all automation patterns
 	for (int i = 0; i < autoPatterns.size(); ++i)

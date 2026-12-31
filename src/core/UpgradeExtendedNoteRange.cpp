@@ -213,7 +213,7 @@ static void fixTrack(QDomElement & track, std::set<unsigned int> & automatedBase
 				   // pitch in existing projects.
 			if (!affected(instrument))
 			{
-				QDomNodeList patterns = track.elementsByTagName("midiclip");
+				QDomNodeList patterns = track.elementsByTagName("pattern");
 				fixNotePatterns(patterns);
 			}
 		}
@@ -243,14 +243,14 @@ static void fixAutomationTracks(QDomElement & song, std::set<unsigned int> const
 		bool containsPatternsWithBaseNoteTargets = false;
 		bool containsPatternsWithNonBaseNoteTargets = false;
 
-		QDomElement automationPattern = currentTrack.firstChildElement("automationclip");
+		QDomElement automationPattern = currentTrack.firstChildElement("automationpattern");
 		while (!automationPattern.isNull())
 		{
 			auto const analysis = analyzeAutomationPattern(automationPattern, automatedBaseNoteIds);
 			containsPatternsWithBaseNoteTargets |= analysis.hasBaseNoteAutomations;
 			containsPatternsWithNonBaseNoteTargets |= analysis.hasNonBaseNoteAutomations;
 
-			automationPattern = automationPattern.nextSiblingElement("automationclip");
+			automationPattern = automationPattern.nextSiblingElement("automationpattern");
 		}
 
 		if (!containsPatternsWithBaseNoteTargets)
@@ -263,12 +263,12 @@ static void fixAutomationTracks(QDomElement & song, std::set<unsigned int> const
 			if (!containsPatternsWithNonBaseNoteTargets)
 			{
 				// Only base note targets. This means we can simply keep the track and fix it.
-				automationPattern = currentTrack.firstChildElement("automationclip");
+				automationPattern = currentTrack.firstChildElement("automationpattern");
 				while (!automationPattern.isNull())
 				{
 					fixAutomationPattern(automationPattern);
 
-					automationPattern = automationPattern.nextSiblingElement("automationclip");
+					automationPattern = automationPattern.nextSiblingElement("automationpattern");
 				}
 			}
 			else
@@ -291,20 +291,20 @@ static void fixAutomationTracks(QDomElement & song, std::set<unsigned int> const
 			   // Note: for the original track these might also be automation patterns without
 			   // any targets. We will keep these because they might have been saved by the users
 			   // like this.
-		QDomElement automationPattern = track.firstChildElement("automationclip");
+		QDomElement automationPattern = track.firstChildElement("automationpattern");
 		while (!automationPattern.isNull())
 		{
 			auto const analysis = analyzeAutomationPattern(automationPattern, automatedBaseNoteIds);
 			if (!analysis.hasBaseNoteAutomations)
 			{
 				// This pattern has no base note automations. Leave it alone.
-				automationPattern = automationPattern.nextSiblingElement("automationclip");
+				automationPattern = automationPattern.nextSiblingElement("automationpattern");
 			}
 			else if (!analysis.hasNonBaseNoteAutomations)
 			{
 				// The pattern only has base note automations. Remove it completely as it would become empty.
 				QDomElement patternToRemove = automationPattern;
-				automationPattern = automationPattern.nextSiblingElement("automationclip");
+				automationPattern = automationPattern.nextSiblingElement("automationpattern");
 				track.removeChild(patternToRemove);
 			}
 			else
@@ -327,13 +327,13 @@ static void fixAutomationTracks(QDomElement & song, std::set<unsigned int> const
 					}
 				}
 
-				automationPattern = automationPattern.nextSiblingElement("automationclip");
+				automationPattern = automationPattern.nextSiblingElement("automationpattern");
 			}
 		}
 
 			   // The clone will only keep non-empty patterns with base note automations
 			   // and the values of the patterns will be corrected.
-		automationPattern = cloneOfTrack.firstChildElement("automationclip");
+		automationPattern = cloneOfTrack.firstChildElement("automationpattern");
 		while (!automationPattern.isNull())
 		{
 			auto const analysis = analyzeAutomationPattern(automationPattern, automatedBaseNoteIds);
@@ -359,13 +359,13 @@ static void fixAutomationTracks(QDomElement & song, std::set<unsigned int> const
 
 				fixAutomationPattern(automationPattern);
 
-				automationPattern = automationPattern.nextSiblingElement("automationclip");
+				automationPattern = automationPattern.nextSiblingElement("automationpattern");
 			}
 			else
 			{
 				// The pattern has no base note automations. Remove it completely.
 				QDomElement patternToRemove = automationPattern;
-				automationPattern = automationPattern.nextSiblingElement("automationclip");
+				automationPattern = automationPattern.nextSiblingElement("automationpattern");
 				cloneOfTrack.removeChild(patternToRemove);
 			}
 		}
