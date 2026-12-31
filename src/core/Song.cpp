@@ -357,6 +357,24 @@ void Song::removeOldAutomatedValue(AutomatableModel* am)
 	m_oldAutomatedValues.remove(am);
 }
 
+void Song::automatedModelDestroyed(jo_id_t id)
+{
+	// A model cached in m_oldAutomatedValues may no longer be linked
+	// from any automation clip when it is destroyed (e.g. restoring a
+	// clip replaced its target), so no clip's objectDestroyed() will
+	// remove it. Drop it here instead, before the next
+	// processAutomations() or stop() dereferences the stale pointer.
+	// Models that are still alive keep their entry, so control is
+	// still handed back to their controller on the next tick.
+	for (auto* model : m_oldAutomatedValues.keys())
+	{
+		if (model->id() == id)
+		{
+			m_oldAutomatedValues.remove(model);
+		}
+	}
+}
+
 void Song::processAutomations(const TrackList &tracklist, TimePos timeStart, f_cnt_t)
 {
 	AutomatedValueMap values;
@@ -412,6 +430,20 @@ void Song::processAutomations(const TrackList &tracklist, TimePos timeStart, f_c
 			p->recordValue(relTime, recordedModel->inverseScaledValue(recordedModel->value<float>()));
 
 			recordedModels << recordedModel;
+		}
+	}
+
+	// Make sure every model we are about to cache removes itself from
+	// m_oldAutomatedValues when destroyed, even if no automation clip
+	// links to it any more at that point. The unique connection keeps
+	// this to one connection per model however often it is automated.
+	for (auto it = values.begin(); it != values.end(); it++)
+	{
+		if (!m_oldAutomatedValues.contains(it.key()))
+		{
+			connect(it.key(), SIGNAL(destroyed(lmms::jo_id_t)),
+				this, SLOT(automatedModelDestroyed(lmms::jo_id_t)),
+				Qt::ConnectionType(Qt::DirectConnection | Qt::UniqueConnection));
 		}
 	}
 

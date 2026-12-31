@@ -365,6 +365,8 @@ private slots:
 
 	void updateFramesPerTick();
 
+	void automatedModelDestroyed(jo_id_t id);
+
 
 
 private:
