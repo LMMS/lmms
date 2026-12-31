@@ -407,6 +407,7 @@ private:
 	// m_oldAutomatedValues: unwatchAutomatedModel() disconnects it when
 	// the model leaves the cache, and clearOldAutomatedValues() unwatches
 	// every cached model before clearing the cache.
+	void watchAutomatedModel(AutomatableModel* model);
 	void unwatchAutomatedModel(AutomatableModel* model);
 	void clearOldAutomatedValues();
 	void processMetronome(size_t bufferOffset);

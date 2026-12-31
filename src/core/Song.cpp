@@ -371,6 +371,25 @@ void Song::removeOldAutomatedValue(AutomatableModel* am)
 	m_oldAutomatedValues.remove(am);
 }
 
+void Song::watchAutomatedModel(AutomatableModel* model)
+{
+	// Typed connect, checked: with the string-based SLOT() form Qt
+	// compares the parameter type spelling against what moc recorded
+	// from Song.h, so declaring the slot with an unqualified jo_id_t
+	// would make this connection fail at runtime and leave a stale
+	// pointer in the cache. The typed form is verified at compile
+	// time; still check the result, since a watcher that was not
+	// connected is exactly the stale-pointer bug this prevents.
+	const auto connection = connect(model, &AutomatableModel::destroyed,
+		this, &Song::automatedModelDestroyed,
+		Qt::ConnectionType(Qt::DirectConnection | Qt::UniqueConnection));
+	if (!connection)
+	{
+		qWarning() << "Song: could not connect destruction watcher"
+			<< "for automated model" << model->id();
+	}
+}
+
 void Song::unwatchAutomatedModel(AutomatableModel* model)
 {
 	// Typed form, matching the connect() in processAutomations(): the
@@ -480,22 +499,7 @@ void Song::processAutomations(const TrackList &tracklist, TimePos timeStart, f_c
 	{
 		if (!m_oldAutomatedValues.contains(it.key()))
 		{
-			// Typed connect, checked: with the string-based SLOT() form
-			// Qt compares the parameter type spelling against what moc
-			// recorded from Song.h, so declaring the slot with an
-			// unqualified jo_id_t would make this connection fail at
-			// runtime and leave a stale pointer in the cache. The typed
-			// form is verified at compile time; still check the result,
-			// since a watcher that was not connected is exactly the
-			// stale-pointer bug this code exists to prevent.
-			const auto connection = connect(it.key(), &AutomatableModel::destroyed,
-				this, &Song::automatedModelDestroyed,
-				Qt::ConnectionType(Qt::DirectConnection | Qt::UniqueConnection));
-			if (!connection)
-			{
-				qWarning() << "Song: could not connect destruction watcher"
-					<< "for automated model" << it.key()->id();
-			}
+			watchAutomatedModel(it.key());
 		}
 	}
 
