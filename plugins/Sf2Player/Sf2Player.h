@@ -108,8 +108,7 @@ public slots:
 
 private:
 	AudioResampler m_resampler;
-	std::array<SampleFrame, DEFAULT_BUFFER_SIZE> m_buffer;
-	std::span<SampleFrame> m_bufferView;
+	AudioResampler::StagingBuffer m_resamplerBuffer{2};
 
 	fluid_settings_t* m_settings;
 	fluid_synth_t* m_synth;
