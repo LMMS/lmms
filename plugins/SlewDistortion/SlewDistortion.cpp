@@ -592,8 +592,7 @@ Effect::ProcessStatus SlewDistortion::processImpl(SampleFrame* buf, const f_cnt_
 					case SlewDistortionType::Sinusoidal: {
 						// using a polynomial approximation so it matches with the SSE2 code
 						// x - x^3 / 6 + x^5 / 120
-						float modInput = std::fmod(distIn - std::numbers::pi_v<float> * 0.5f, 2.f * std::numbers::pi_v<float>);
-						if (modInput < 0) {modInput += 2.f * std::numbers::pi_v<float>;}
+						float modInput = wrap<2 * std::numbers::pi>(distIn - std::numbers::pi_v<float> * 0.5f);
 						const float x = std::abs(modInput - std::numbers::pi_v<float>) - std::numbers::pi_v<float> * 0.5f;
 						const float x2 = x * x;
 						const float x3 = x2 * x;

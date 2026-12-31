@@ -701,9 +701,7 @@ void graphModel::shiftPhase( int _deg )
 	// shift phase
 	for( int i = 0; i < length(); i++ )
 	{
-		int o = ( i + offset ) % length();
-		while( o < 0 ) o += length();
-		m_samples[i] = temp[o];
+		m_samples[i] = temp[wrap(i + offset, length())];
 	}
 	
 	emit samplesChanged( 0, length()-1 );

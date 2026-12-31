@@ -25,14 +25,15 @@
 #ifndef LMMS_MATH_H
 #define LMMS_MATH_H
 
-#include <QtGlobal>
 #include <algorithm>
+#include <bit>
 #include <cassert>
 #include <cmath>
+#include <concepts>
 #include <cstdint>
 #include <cstring>
 #include <numbers>
-#include <concepts>
+#include <type_traits>
 
 #include "lmms_constants.h"
 
@@ -67,19 +68,64 @@ inline auto fraction(std::floating_point auto x) noexcept
 
 
 // TODO C++23: Make constexpr since std::floor() will be constexpr
-/*!
- * @brief Returns the wrapped fractional part of a float, a value between 0.0f and 1.0f.
- *
- * absFraction( 2.3) =>  0.3
- * absFraction(-2.3) =>  0.7
- *
- * Note that this not the same as the absolute value of the fraction (as the function name suggests).
- * If the result is interpreted as a phase of an oscillator, it makes that negative phases are
- * converted to positive phases.
- */
-inline auto absFraction(std::floating_point auto x) noexcept
+//! @brief Wraps a value to be within the range [0, Period).
+//! This safely converts negative phases into an equivalent positive
+//! phase. If you need something similar but don't know @p Period at
+//! compile-time, use `std::fmod()`.
+//! @param x The value to wrap.
+//! @tparam Period The exclusive upper bound of the range in which to wrap @p x.
+//! @returns A value greater than or equal to 0 and less than Period.
+template<auto Period = 1.0, std::floating_point T>
+requires (Period > 0)
+inline T wrap(T x) noexcept
 {
-	return x - std::floor(x);
+	constexpr auto p = static_cast<T>(Period);
+	constexpr auto r = static_cast<T>(1.0 / Period);
+	return x - p * std::floor(x * r);
+}
+
+
+//! @brief Wraps a value to be within the range [0, Period).
+//! This safely converts negative indicies into an equivalent positive
+//! index.
+//! @param x The value to wrap.
+//! @tparam Period The exclusive upper bound of the range in which to wrap @p x.
+//! @returns A value greater than or equal to 0 and less than Period.
+template<std::integral auto Period, std::integral T>
+requires (1 < Period)
+constexpr T wrap(T x) noexcept
+{
+	// HACK: `std::unsigned_integral auto Period` would require
+	// unsigned literal suffixes at the callsite (no fun), but
+	// std::has_single_bit() only operates on unsigned types.
+	//
+	// If Period is not a power of 2, it ought to share signedness of T
+	// to prevent evil type promotions. If it is a power of 2, force it
+	// to be an unsigned type regardless, and the compiler will
+	// optimize `x % p` down to `x & (p - 1)`, which is significantly
+	// faster.
+	using U = std::make_unsigned_t<T>;
+	constexpr auto u = static_cast<U>(Period);
+	constexpr auto p = static_cast<std::conditional_t<std::has_single_bit(u), U, T>>(Period);
+	const auto m = x % p;
+	// Ternary gets optimized away when T is an unsigned type
+	return m + (m < 0 ? p : 0);
+}
+
+
+//! @brief Wraps a value to be within the range [0, n).
+//! This safely converts negative indicies into an equivalent positive
+//! index.
+//! @param x The value to wrap.
+//! @param n The exclusive upper bound of the range in which to wrap @p x. Must be positive.
+//! @returns A value greater than or equal to 0 and less than @p n.
+template<std::integral T>
+constexpr T wrap(T x, std::integral auto n) noexcept
+{
+	const auto p = static_cast<T>(n); // Prevent evil type promotions
+	const auto m = x % p;
+	// Ternary gets optimized away when T is an unsigned type
+	return m + (m < 0 ? p : 0);
 }
 
 
