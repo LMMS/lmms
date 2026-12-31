@@ -87,18 +87,29 @@ LfoController::~LfoController()
 
 void LfoController::updateValueBuffer()
 {
-	m_phaseOffset = m_phaseModel.value() / 360.0;
-	double phase = m_currentPhase + m_phaseOffset;
-	double phasePrev = 0.0;
-
-	// roll phase up until we're in sync with period counter
-	m_bufferLastUpdated++;
-	if( m_bufferLastUpdated < s_periods )
+	double currentPhase;
+	if (Engine::getSong()->isPlaying() || Engine::getSong()->isExporting())
 	{
-		int diff = s_periods - m_bufferLastUpdated;
-		phase += static_cast<double>( Engine::audioEngine()->framesPerPeriod() ) * diff / m_duration;
-		m_bufferLastUpdated += diff;
+		const double periodsFrac = Engine::getSong()->getFrames() / m_duration;
+		currentPhase = absFraction(periodsFrac);
 	}
+	else
+	{
+		// we dont have an absolute position, so we calculate from the current phase
+		currentPhase = m_currentPhase;
+		// roll phase up until we're in sync with period counter
+		m_bufferLastUpdated++;
+		if( m_bufferLastUpdated < s_periods )
+		{
+			int diff = s_periods - m_bufferLastUpdated;
+			currentPhase += static_cast<double>( Engine::audioEngine()->framesPerPeriod() ) * diff / m_duration;
+			m_bufferLastUpdated += diff;
+		}
+	}
+
+	m_phaseOffset = m_phaseModel.value() / 360.0;
+	double phase =  currentPhase + m_phaseOffset;
+	double phasePrev = phase - 1.0 / m_duration;
 
 	float amount = m_amountModel.value();
 	ValueBuffer *amountBuffer = m_amountModel.valueBuffer();
@@ -111,29 +122,23 @@ void LfoController::updateValueBuffer()
 		float currentSample = 0;
 		switch (waveshape)
 		{
-		case Oscillator::WaveShape::WhiteNoise:
-		{
-			if (absFraction(phase) < absFraction(phasePrev))
-			{
-				// Resample when phase period has completed
-				m_heldSample = m_sampleFunction(phase);
-			}
-			currentSample = m_heldSample;
-			break;
+			case Oscillator::WaveShape::WhiteNoise:
+				if (absFraction(phase) < absFraction(phasePrev))
+				{
+					// Resample when phase period has completed
+					m_heldSample = m_sampleFunction(phase);
+				}
+				currentSample = m_heldSample;
+				break;
+			case Oscillator::WaveShape::UserDefined:
+				currentSample = Oscillator::userWaveSample(m_userDefSampleBuffer.get(), phase);
+				break;
+			default:
+				if (m_sampleFunction != nullptr)
+				{
+					currentSample = m_sampleFunction(phase);
+				}
 		}
-		case Oscillator::WaveShape::UserDefined:
-		{
-			currentSample = Oscillator::userWaveSample(m_userDefSampleBuffer.get(), phase);
-			break;
-		}
-		default:
-		{
-			if (m_sampleFunction != nullptr)
-			{
-				currentSample = m_sampleFunction(phase);
-			}
-		}
-	}
 
 		f = std::clamp(m_baseModel.value() + (*amountPtr * currentSample / 2.0f), 0.0f, 1.0f);
 
