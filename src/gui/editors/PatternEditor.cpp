@@ -58,7 +58,7 @@ PatternEditor::PatternEditor(PatternStore* ps) :
 		Engine::getSong()->getTimeline(Song::PlayMode::Pattern),
 		m_currentPosition, this
 	);
-	connect(m_timeLine->timeline(), &Timeline::positionChanged, this, &PatternEditor::updatePosition);
+	connect(m_timeLine, &TimeLineWidget::positionChanged, this, &PatternEditor::updatePosition);
 	connect(this, &TrackContainerView::trackHeadWidthChanged, m_timeLine, [this](int width){ 
 		m_timeLine->setXOffset(width); 
 		updatePixelsPerBar();
