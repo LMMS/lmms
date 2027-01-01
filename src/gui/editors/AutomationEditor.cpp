@@ -339,25 +339,26 @@ bool AutomationEditor::fineTuneValue(timeMap::iterator node, bool editingOutValu
 {
 	if (node == m_clip->getTimeMap().end()) { return false; }
 
-	// Display dialog to edit the value
+	// Display dialog to edit the value, using the same scale as the value labels
+	const auto* object = m_clip->firstObject();
 	bool ok;
-	double value = QInputDialog::getDouble(
+	const double scaledValue = QInputDialog::getDouble(
 		this,
 		tr("Edit Value"),
 		editingOutValue
 			? tr("New outValue")
 			: tr("New inValue"),
-		editingOutValue
-			? OUTVAL(node)
-			: INVAL(node),
-		m_clip->firstObject()->minValue<float>(),
-		m_clip->firstObject()->maxValue<float>(),
+		object->scaledValue(editingOutValue ? OUTVAL(node) : INVAL(node)),
+		object->scaledValue(object->minValue<float>()),
+		object->scaledValue(object->maxValue<float>()),
 		3,
 		&ok
 	);
 
 	// If dialog failed return false
 	if (!ok) { return false; }
+
+	const float value = object->inverseScaledValue(scaledValue);
 
 	// Set the new inValue/outValue
 	if (editingOutValue)
