@@ -31,13 +31,13 @@
 namespace lmms::gui
 {
 
-class Menu: public QMenu
+class Menu : public QMenu
 {
 public:
-	Menu(const QString &title, QWidget *parent = nullptr): QMenu(title,parent) {};
-	Menu(QWidget *parent = nullptr): QMenu(parent) {};
+	Menu(const QString& title, QWidget* parent = nullptr): QMenu(title, parent) {}
+	Menu(QWidget* parent = nullptr): QMenu(parent) {}
 
-	void keyReleaseEvent(QKeyEvent *event) override;
+	void keyReleaseEvent(QKeyEvent* event) override;
 };
 
 } // namespace lmms::gui
