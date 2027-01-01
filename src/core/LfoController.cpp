@@ -63,11 +63,6 @@ LfoController::LfoController( Model * _parent ) :
 	connect( Engine::audioEngine(), SIGNAL(sampleRateChanged()),
 			this, SLOT(updateDuration()));
 
-	connect( Engine::getSong(), SIGNAL(playbackStateChanged()),
-			this, SLOT(updatePhase()));
-	connect(Engine::getSong(), &Song::playbackPositionJumped,
-			this, &LfoController::updatePhase);
-
 	updateDuration();
 }
 
@@ -150,13 +145,6 @@ void LfoController::updateValueBuffer()
 	m_currentPhase = absFraction(phase - m_phaseOffset);
 	m_bufferLastUpdated = s_periods;
 }
-
-void LfoController::updatePhase()
-{
-	m_currentPhase = ( Engine::getSong()->getFrames() ) / m_duration;
-	m_bufferLastUpdated = s_periods - 1;
-}
-
 
 void LfoController::updateDuration()
 {

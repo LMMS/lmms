@@ -87,7 +87,6 @@ private:
 	std::shared_ptr<const SampleBuffer> m_userDefSampleBuffer = SampleBuffer::emptyBuffer();
 
 protected slots:
-	void updatePhase();
 	void updateSampleFunction();
 	void updateDuration();
 
