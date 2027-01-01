@@ -39,6 +39,7 @@
 #include "DeprecationHelper.h"
 #include "Engine.h"
 #include "FadeButton.h"
+#include "Scrolling.h"
 #include "StringPairDrag.h"
 #include "Track.h"
 #include "TrackGrip.h"
@@ -323,22 +324,12 @@ void TrackView::mouseReleaseEvent( QMouseEvent * me )
 
 void TrackView::wheelEvent(QWheelEvent* we)
 {
-	// Note: we add the values because one of them will be 0. If the alt modifier
-	// is pressed x is non-zero and otherwise y.
-	const int deltaY = we->angleDelta().x() + we->angleDelta().y();
-	if (deltaY == 0)
-	{
-		we->ignore();
-		return;
-	}
-	int const direction = deltaY < 0 ? -1 : 1;
-
 	auto const modKeys = we->modifiers();
 	int stepSize = modKeys == (Qt::ControlModifier | Qt::AltModifier) ? 1 : modKeys == (Qt::ShiftModifier | Qt::AltModifier) ? 5 : 0;
 
 	if (stepSize != 0)
 	{
-		resizeToHeight(height() + stepSize * direction);
+		resizeToHeight(height() + Scrolling::get(stepSize));
 		we->accept();
 		return;
 	}

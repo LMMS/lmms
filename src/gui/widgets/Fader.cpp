@@ -56,6 +56,7 @@
 #include "ConfigManager.h"
 #include "DeprecationHelper.h"
 #include "KeyboardShortcuts.h"
+#include "Scrolling.h"
 #include "SimpleTextFloat.h"
 
 namespace
@@ -270,11 +271,11 @@ void Fader::mouseReleaseEvent(QMouseEvent* mouseEvent)
 void Fader::wheelEvent (QWheelEvent* ev)
 {
 	ev->accept();
-	if (ev->angleDelta().y() == 0) { return; }
 
-	const int direction = (ev->angleDelta().y() > 0 ? 1 : -1) * (ev->inverted() ? -1 : 1);
+	const int steps = Scrolling::get(Scrolling::Flag::DisableNatural);
+	if (steps == 0) { return; }
 
-	const float increment = determineAdjustmentDelta(ev->modifiers()) * direction;
+	const float increment = determineAdjustmentDelta(ev->modifiers()) * steps;
 
 	adjustByDecibelDelta(increment);
 }

@@ -37,6 +37,7 @@ SET(LMMS_SRCS
 	gui/RowTableView.cpp
 	gui/SampleTrackWindow.cpp
 	gui/SampleThumbnailRenderer.cpp
+	gui/Scrolling.cpp
 	gui/SendButtonIndicator.cpp
 	gui/SideBar.cpp
 	gui/SideBarWidget.cpp

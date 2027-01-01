@@ -66,6 +66,7 @@
 #include "PatternStore.h"
 #include "PianoView.h"
 #include "PositionLine.h"
+#include "Scrolling.h"
 #include "SimpleTextFloat.h"
 #include "SongEditor.h"
 #include "StepRecorderWidget.h"
@@ -4072,12 +4073,6 @@ void PianoRoll::resizeEvent(QResizeEvent* re)
 }
 
 
-void PianoRoll::adjustLeftRightScoll(int value)
-{
-	m_leftRightScroll->setValue(m_leftRightScroll->value() -
-							value * 0.3f / m_zoomLevels[m_zoomingModel.value()]);
-}
-
 
 
 void PianoRoll::wheelEvent(QWheelEvent * we )
@@ -4124,15 +4119,14 @@ void PianoRoll::wheelEvent(QWheelEvent * we )
 			}
 		}
 
-		if (nv.size() > 0 && we->angleDelta().y() != 0)
+		const int steps = Scrolling::get(Scrolling::Flag::DisableNatural);
+		if (nv.size() > 0 && steps != 0)
 		{
-			const int step = (we->angleDelta().y() > 0 ? 1 : -1) * (we->inverted() ? -1 : 1);
-
 			if( m_noteEditMode == NoteEditMode::Volume )
 			{
 				for ( Note * n : nv )
 				{
-					volume_t vol = qBound<int>( MinVolume, n->getVolume() + step, MaxVolume );
+					volume_t vol = qBound<int>( MinVolume, n->getVolume() + steps, MaxVolume );
 					n->setVolume( vol );
 				}
 				const bool allVolumesEqual = std::ranges::all_of(nv,
@@ -4150,7 +4144,7 @@ void PianoRoll::wheelEvent(QWheelEvent * we )
 			{
 				for ( Note * n : nv )
 				{
-					panning_t pan = qBound(PanningLeft, static_cast<panning_t>(n->getPanning() + step), PanningRight);
+					panning_t pan = qBound(PanningLeft, static_cast<panning_t>(n->getPanning() + steps), PanningRight);
 					n->setPanning(pan);
 				}
 				const bool allPansEqual = std::ranges::all_of(nv,
@@ -4170,69 +4164,36 @@ void PianoRoll::wheelEvent(QWheelEvent * we )
 	else
 	if( we->modifiers() & Qt::ControlModifier && we->modifiers() & Qt::AltModifier )
 	{
-		int q = m_quantizeModel.value();
-		if((we->angleDelta().x() + we->angleDelta().y()) > 0) // alt + scroll becomes horizontal scroll on KDE
-		{
-			q--;
-		}
-		else if((we->angleDelta().x() + we->angleDelta().y()) < 0) // alt + scroll becomes horizontal scroll on KDE
-		{
-			q++;
-		}
-		q = qBound( 0, q, m_quantizeModel.size() - 1 );
-		m_quantizeModel.setValue( q );
+		m_quantizeModel.setValue(m_quantizeModel.value() - Scrolling::get());
 	}
 	else if( we->modifiers() & Qt::ControlModifier && we->modifiers() & Qt::ShiftModifier )
 	{
-		int l = m_noteLenModel.value();
-		if(we->angleDelta().y() > 0)
-		{
-			l--;
-		}
-		else if(we->angleDelta().y() < 0)
-		{
-			l++;
-		}
-		l = qBound( 0, l, m_noteLenModel.size() - 1 );
-		m_noteLenModel.setValue( l );
+		m_noteLenModel.setValue(m_noteLenModel.value() - Scrolling::get());
 	}
 	else if( we->modifiers() & Qt::ControlModifier )
 	{
-		int z = m_zoomingModel.value();
-		if(we->angleDelta().y() > 0)
-		{
-			z++;
-		}
-		else if(we->angleDelta().y() < 0)
-		{
-			z--;
-		}
-		z = qBound( 0, z, m_zoomingModel.size() - 1 );
-
 		int x = (pos.x() - m_whiteKeyWidth) * TimePos::ticksPerBar();
 		// ticks based on the mouse x-position where the scroll wheel was used
 		int ticks = x / m_ppb;
-		// what would be the ticks in the new zoom level on the very same mouse x
-		int newTicks = x / (DEFAULT_PR_PPB * m_zoomLevels[z]);
+		// update combobox with zooming-factor
+		m_zoomingModel.setValue(m_zoomingModel.value() + Scrolling::get());
+		// ticks in the new zoom level on the very same mouse x
+		int newTicks = x / m_ppb;
 		// scroll so the tick "selected" by the mouse x doesn't move on the screen
 		m_leftRightScroll->setValue(m_leftRightScroll->value() + ticks - newTicks);
-		// update combobox with zooming-factor
-		m_zoomingModel.setValue( z );
-	}
-
-	// FIXME: Reconsider if determining orientation is necessary in Qt6.
-	else if (std::abs(we->angleDelta().x()) > std::abs(we->angleDelta().y())) // scrolling is horizontal
-	{
-		adjustLeftRightScoll(we->angleDelta().x());
-	}
-	else if(we->modifiers() & Qt::ShiftModifier)
-	{
-		adjustLeftRightScoll(we->angleDelta().y());
 	}
 	else
 	{
-		m_topBottomScroll->setValue(m_topBottomScroll->value() -
-							we->angleDelta().y() / 30);
+		// Calculate number of keys to move the vertical scroll bar
+		const float keysPerScroll = roundf(Scrolling::PIXELS_PER_WHEEL_STEP / static_cast<float>(m_keyLineHeight));
+		const int keys = Scrolling::get(keysPerScroll, Scrolling::Flag::HorizontalMods);
+		m_topBottomScroll->setValue(m_topBottomScroll->value() - keys);
+
+		// Calculate number of TimePos-ticks to move the horizontal scroll bar
+		const float ticksPerPixel = TimePos::ticksPerBar() / static_cast<float>(m_ppb);
+		const float ticksPerScroll = roundf(Scrolling::PIXELS_PER_WHEEL_STEP * ticksPerPixel);
+		const int ticks = Scrolling::get(ticksPerScroll, Scrolling::Flag::Horizontal|Scrolling::Flag::HorizontalMods);
+		m_leftRightScroll->setValue(m_leftRightScroll->value() - ticks);
 	}
 }
 
