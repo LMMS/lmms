@@ -1,6 +1,7 @@
 #include "ValueBuffer.h"
 
-#include "interpolation.h"
+#include <algorithm>
+#include <cmath>
 
 namespace lmms
 {
@@ -12,7 +13,7 @@ ValueBuffer::ValueBuffer(int length)
 
 void ValueBuffer::fill(float value)
 {
-	std::fill(begin(), end(), value);
+	std::ranges::fill(*this, value);
 }
 
 float ValueBuffer::value(int offset) const
@@ -38,9 +39,7 @@ int ValueBuffer::length() const
 void ValueBuffer::interpolate(float start, float end_)
 {
 	float i = 0;
-	std::generate(begin(), end(), [&]() {
-		return linearInterpolate( start, end_, i++ / length());
-	});
+	std::generate(begin(), end(), [&]() { return std::lerp(start, end_, i++ / length()); });
 }
 
 

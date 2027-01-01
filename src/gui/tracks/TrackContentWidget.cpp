@@ -29,9 +29,12 @@
 #include <QMenu>
 #include <QPainter>
 
+#include <algorithm>
+
 #include "AutomationClip.h"
 #include "Clipboard.h"
 #include "DataFile.h"
+#include "DeprecationHelper.h"
 #include "Engine.h"
 #include "GuiApplication.h"
 #include "PatternEditor.h"
@@ -43,36 +46,40 @@
 #include "ClipView.h"
 #include "TrackView.h"
 
-
 namespace lmms::gui
 {
 
-/*! Alternate between a darker and a lighter background color every 4 bars
- */
+//! @brief Alternate between a darker and a lighter background color every 4 bars
 const int BARS_PER_GROUP = 4;
 
+//! Lines between bars will disappear if zoomed too far out (i.e. if there are less than 4 pixels between lines)
+const int MIN_PIXELS_BETWEEN_LINES = 4;
 
-/*! \brief Create a new trackContentWidget
- *
- *  Creates a new track content widget for the given track.
- *  The content widget comprises the 'grip bar' and the 'tools' button
- *  for the track's context menu.
- *
- * \param parent The parent track.
- */
 TrackContentWidget::TrackContentWidget( TrackView * parent ) :
 	QWidget( parent ),
 	m_trackView( parent ),
 	m_darkerColor( Qt::SolidPattern ),
 	m_lighterColor( Qt::SolidPattern ),
-	m_gridColor( Qt::SolidPattern ),
-	m_embossColor( Qt::SolidPattern )
+	m_coarseGridColor( Qt::SolidPattern ),
+	m_fineGridColor( Qt::SolidPattern ),
+	m_horizontalColor( Qt::SolidPattern ),
+	m_embossColor( Qt::SolidPattern ),
+	m_coarseGridWidth(2),
+	m_fineGridWidth(1),
+	m_horizontalWidth(1),
+	m_embossWidth(0),
+	m_embossOffset(0)
 {
 	setAcceptDrops( true );
+	setMouseTracking(true);
 
-	connect( parent->trackContainerView(),
-			SIGNAL( positionChanged( const lmms::TimePos& ) ),
-			this, SLOT( changePosition( const lmms::TimePos& ) ) );
+	// Update background if snap size changes
+	connect(getGUI()->songEditor()->m_editor->snappingModel(), &Model::dataChanged,
+			this, &TrackContentWidget::updateBackground);
+
+	// Also update background if proportional snap is enabled/disabled
+	connect(getGUI()->songEditor()->m_editor, &SongEditor::proportionalSnapChanged,
+			this, &TrackContentWidget::updateBackground);
 
 	setStyle( QApplication::style() );
 
@@ -82,15 +89,29 @@ TrackContentWidget::TrackContentWidget( TrackView * parent ) :
 
 
 
-
-
-
 void TrackContentWidget::updateBackground()
-{
+{		
+	// use snapSize to determine number of lines to draw
+	float snapSize = getGUI()->songEditor()->m_editor->getSnapSize();
+
 	const TrackContainerView * tcv = m_trackView->trackContainerView();
 
 	// Assume even-pixels-per-bar. Makes sense, should be like this anyways
 	int ppb = static_cast<int>( tcv->pixelsPerBar() );
+
+	// Coarse grid appears every bar (less frequently if quantization > 1 bar)
+	float coarseGridResolution = (snapSize >= 1) ? snapSize : 1;
+	// Fine grid appears within bars
+	float fineGridResolution = snapSize;
+	// Increase fine grid resolution (size between lines) if it results in less than	
+	// 4 pixels between each line to avoid cluttering
+	float pixelsBetweenLines = ppb * snapSize;
+	if (pixelsBetweenLines < MIN_PIXELS_BETWEEN_LINES) {
+		// Scale fineGridResolution so that there are enough pixels between lines
+		// scaleFactor should be a power of 2
+		int scaleFactor = 1 << static_cast<int>( std::ceil( std::log2( MIN_PIXELS_BETWEEN_LINES / pixelsBetweenLines ) ) );
+		fineGridResolution *= scaleFactor;
+	}
 
 	int w = ppb * BARS_PER_GROUP;
 	int h = height();
@@ -101,22 +122,29 @@ void TrackContentWidget::updateBackground()
 	pmp.fillRect( w, 0, w , h, lighterColor() );
 
 	// draw lines
-	// vertical lines
-	pmp.setPen( QPen( gridColor(), 1 ) );
-	for( float x = 0; x < w * 2; x += ppb )
+	// draw fine grid
+	pmp.setPen( QPen( fineGridColor(), fineGridWidth() ) );
+	for (float x = 0; x < w * 2; x += ppb * fineGridResolution)
 	{
 		pmp.drawLine( QLineF( x, 0.0, x, h ) );
 	}
 
-	pmp.setPen( QPen( embossColor(), 1 ) );
-	for( float x = 1.0; x < w * 2; x += ppb )
+	// draw coarse grid
+	pmp.setPen( QPen( coarseGridColor(), coarseGridWidth() ) );
+	for (float x = 0; x <= w * 2; x += ppb * coarseGridResolution)
 	{
 		pmp.drawLine( QLineF( x, 0.0, x, h ) );
 	}
 
-	// horizontal line
-	pmp.setPen( QPen( gridColor(), 1 ) );
-	pmp.drawLine( 0, h-1, w*2, h-1 );
+	pmp.setPen( QPen( embossColor(), embossWidth() ) );
+	for (float x = (coarseGridWidth() + embossOffset()); x < w * 2; x += ppb * coarseGridResolution)
+	{
+		pmp.drawLine( QLineF( x, 0.0, x, h ) );
+	}
+
+	// draw horizontal line
+	pmp.setPen( QPen( horizontalColor(), horizontalWidth() ) );
+	pmp.drawLine(0, h - (horizontalWidth() + 1) / 2, w * 2, h - (horizontalWidth() + 1) / 2);
 
 	pmp.end();
 
@@ -127,13 +155,6 @@ void TrackContentWidget::updateBackground()
 
 
 
-/*! \brief Adds a ClipView to this widget.
- *
- *  Adds a(nother) ClipView to our list of views.  We also
- *  check that our position is up-to-date.
- *
- * \param clipv The ClipView to add.
- */
 void TrackContentWidget::addClipView( ClipView * clipv )
 {
 	Clip * clip = clipv->getClip();
@@ -148,20 +169,11 @@ void TrackContentWidget::addClipView( ClipView * clipv )
 
 
 
-/*! \brief Removes the given ClipView from this widget.
- *
- *  Removes the given ClipView from our list of views.
- *
- * \param clipv The ClipView to add.
- */
 void TrackContentWidget::removeClipView( ClipView * clipv )
 {
-	clipViewVector::iterator it = std::find( m_clipViews.begin(),
-						m_clipViews.end(),
-						clipv );
-	if( it != m_clipViews.end() )
+	if (auto it = std::ranges::find(m_clipViews, clipv); it != m_clipViews.end())
 	{
-		m_clipViews.erase( it );
+		m_clipViews.erase(it);
 		Engine::getSong()->setModified();
 	}
 }
@@ -169,9 +181,6 @@ void TrackContentWidget::removeClipView( ClipView * clipv )
 
 
 
-/*! \brief Update ourselves by updating all the ClipViews attached.
- *
- */
 void TrackContentWidget::update()
 {
 	for (const auto& clipView : m_clipViews)
@@ -185,12 +194,6 @@ void TrackContentWidget::update()
 
 
 
-// resposible for moving track-content-widgets to appropriate position after
-// change of visible viewport
-/*! \brief Move the trackContentWidget to a new place in time
- *
- * \param newPos The MIDI time to move to.
- */
 void TrackContentWidget::changePosition( const TimePos & newPos )
 {
 	if (m_trackView->trackContainerView() == getGUI()->patternEditor()->m_editor)
@@ -218,53 +221,29 @@ void TrackContentWidget::changePosition( const TimePos & newPos )
 		return;
 	}
 
-	TimePos pos = newPos;
-	if( pos < 0 )
-	{
-		pos = m_trackView->trackContainerView()->currentPosition();
-	}
-
-	const int begin = pos;
-	const int end = endPosition( pos );
+	const TimePos begin = newPos < 0 ? m_trackView->trackContainerView()->currentPosition() : newPos;
 	const float ppb = m_trackView->trackContainerView()->pixelsPerBar();
 
-	setUpdatesEnabled( false );
-	for (const auto& clipView : m_clipViews)
+	setUpdatesEnabled(false);
+	for (ClipView* clipView : m_clipViews)
 	{
 		Clip* clip = clipView->getClip();
 
-		clip->changeLength( clip->length() );
-
-		const int ts = clip->startPosition();
-		const int te = clip->endPosition()-3;
-		if( ( ts >= begin && ts <= end ) ||
-			( te >= begin && te <= end ) ||
-			( ts <= begin && te >= end ) )
+		const auto xPos = static_cast<int>((clip->startPosition() - begin) * ppb / TimePos::ticksPerBar());
+		clipView->move(xPos, clipView->y());
+		if (!clipView->isVisible())
 		{
-			clipView->move(static_cast<int>((ts - begin) * ppb / TimePos::ticksPerBar()), clipView->y());
-			if (!clipView->isVisible())
-			{
-				clipView->show();
-			}
-		}
-		else
-		{
-			clipView->move(-clipView->width() - 10, clipView->y());
+			clipView->show();
 		}
 	}
-	setUpdatesEnabled( true );
+	setUpdatesEnabled(true);
 
-	// redraw background
-//	update();
+	updateBackground();
 }
 
 
 
 
-/*! \brief Return the position of the trackContentWidget in bars.
- *
- * \param mouseX the mouse's current X position in pixels.
- */
 TimePos TrackContentWidget::getPosition( int mouseX )
 {
 	TrackContainerView * tv = m_trackView->trackContainerView();
@@ -277,13 +256,9 @@ TimePos TrackContentWidget::getPosition( int mouseX )
 
 
 
-/*! \brief Respond to a drag enter event on the trackContentWidget
- *
- * \param dee the Drag Enter Event to respond to
- */
 void TrackContentWidget::dragEnterEvent( QDragEnterEvent * dee )
 {
-	TimePos clipPos = getPosition( dee->pos().x() );
+	TimePos clipPos = getPosition(position(dee).x());
 	if( canPasteSelection( clipPos, dee ) == false )
 	{
 		dee->ignore();
@@ -291,18 +266,13 @@ void TrackContentWidget::dragEnterEvent( QDragEnterEvent * dee )
 	else
 	{
 		StringPairDrag::processDragEnterEvent( dee, "clip_" +
-						QString::number( getTrack()->type() ) );
+						QString::number( static_cast<int>(getTrack()->type()) ) );
 	}
 }
 
 
 
 
-/*! \brief Returns whether a selection of Clips can be pasted into this
- *
- * \param clipPos the position of the Clip slot being pasted on
- * \param de the DropEvent generated
- */
 bool TrackContentWidget::canPasteSelection( TimePos clipPos, const QDropEvent* de )
 {
 	const QMimeData * mimeData = de->mimeData();
@@ -314,7 +284,6 @@ bool TrackContentWidget::canPasteSelection( TimePos clipPos, const QDropEvent* d
 		: canPasteSelection( clipPos, mimeData, true );
 }
 
-// Overloaded method to make it possible to call this method without a Drag&Drop event
 bool TrackContentWidget::canPasteSelection( TimePos clipPos, const QMimeData* md , bool allowSameBar )
 {
 	// For decodeKey() and decodeValue()
@@ -325,8 +294,7 @@ bool TrackContentWidget::canPasteSelection( TimePos clipPos, const QMimeData* md
 	QString value = decodeValue( md );
 
 	// We can only paste into tracks of the same type
-	if( type != ( "clip_" + QString::number( t->type() ) ) ||
-		m_trackView->trackContainerView()->fixedClips() == true )
+	if (type != ("clip_" + QString::number(static_cast<int>(t->type()))))
 	{
 		return false;
 	}
@@ -345,10 +313,9 @@ bool TrackContentWidget::canPasteSelection( TimePos clipPos, const QMimeData* md
 	const int initialTrackIndex = tiAttr.value().toInt();
 
 	// Get the current track's index
-	const TrackContainer::TrackList tracks = t->trackContainer()->tracks();
-	const int currentTrackIndex = tracks.indexOf( t );
-
-	// Don't paste if we're on the same bar and allowSameBar is false
+	const TrackContainer::TrackList& tracks = t->trackContainer()->tracks();
+	const auto currentTrackIt = std::ranges::find(tracks, t);
+	const int currentTrackIndex = currentTrackIt != tracks.end() ? std::distance(tracks.begin(), currentTrackIt) : -1;
 	auto sourceTrackContainerId = metadata.attributeNode( "trackContainerId" ).value().toUInt();
 	if( !allowSameBar && sourceTrackContainerId == t->trackContainer()->id() &&
 			clipPos == grabbedClipBar && currentTrackIndex == initialTrackIndex )
@@ -360,6 +327,14 @@ bool TrackContentWidget::canPasteSelection( TimePos clipPos, const QMimeData* md
 	QDomElement clipParent = dataFile.content().firstChildElement("clips");
 	QDomNodeList clipNodes = clipParent.childNodes();
 
+	// If we are pasting into the PatternEditor, only a single Clip is allowed to be pasted
+	// so we don't have the unexpected behavior of pasting on different PatternTracks
+	if (m_trackView->trackContainerView()->fixedClips() == true &&
+			clipNodes.length() > 1)
+	{
+		return false;
+	}
+
 	// Determine if all the Clips will land on a valid track
 	for( int i = 0; i < clipNodes.length(); i++ )
 	{
@@ -368,13 +343,13 @@ bool TrackContentWidget::canPasteSelection( TimePos clipPos, const QMimeData* md
 		int finalTrackIndex = trackIndex + currentTrackIndex - initialTrackIndex;
 
 		// Track must be in TrackContainer's tracks
-		if( finalTrackIndex < 0 || finalTrackIndex >= tracks.size() )
+		if (finalTrackIndex < 0 || static_cast<std::size_t>(finalTrackIndex) >= tracks.size())
 		{
 			return false;
 		}
 
 		// Track must be of the same type
-		auto startTrackType = clipElement.attributeNode("trackType").value().toInt();
+		auto startTrackType = static_cast<Track::Type>(clipElement.attributeNode("trackType").value().toInt());
 		Track * endTrack = tracks.at( finalTrackIndex );
 		if( startTrackType != endTrack->type() )
 		{
@@ -385,11 +360,7 @@ bool TrackContentWidget::canPasteSelection( TimePos clipPos, const QMimeData* md
 	return true;
 }
 
-/*! \brief Pastes a selection of Clips onto the track
- *
- * \param clipPos the position of the Clip slot being pasted on
- * \param de the DropEvent generated
- */
+
 bool TrackContentWidget::pasteSelection( TimePos clipPos, QDropEvent * de )
 {
 	const QMimeData * mimeData = de->mimeData();
@@ -403,7 +374,7 @@ bool TrackContentWidget::pasteSelection( TimePos clipPos, QDropEvent * de )
 	return pasteSelection( clipPos, mimeData, true );
 }
 
-// Overloaded method so we can call it without a Drag&Drop event
+
 bool TrackContentWidget::pasteSelection( TimePos clipPos, const QMimeData * md, bool skipSafetyCheck )
 {
 	// For decodeKey() and decodeValue()
@@ -435,8 +406,9 @@ bool TrackContentWidget::pasteSelection( TimePos clipPos, const QMimeData * md, 
 	TimePos grabbedClipPos = clipPosAttr.value().toInt();
 
 	// Snap the mouse position to the beginning of the dropped bar, in ticks
-	const TrackContainer::TrackList tracks = getTrack()->trackContainer()->tracks();
-	const int currentTrackIndex = tracks.indexOf( getTrack() );
+	const TrackContainer::TrackList& tracks = getTrack()->trackContainer()->tracks();
+	const auto currentTrackIt = std::ranges::find(tracks, getTrack());
+	const int currentTrackIndex = currentTrackIt != tracks.end() ? std::distance(tracks.begin(), currentTrackIt) : -1;
 
 	bool wasSelection = m_trackView->trackContainerView()->rubberBand()->selectedObjects().count();
 
@@ -504,13 +476,11 @@ bool TrackContentWidget::pasteSelection( TimePos clipPos, const QMimeData * md, 
 }
 
 
-/*! \brief Respond to a drop event on the trackContentWidget
- *
- * \param de the Drop Event to respond to
- */
 void TrackContentWidget::dropEvent( QDropEvent * de )
 {
-	TimePos clipPos = TimePos( getPosition( de->pos().x() ) );
+	const auto pos = position(de);
+
+	TimePos clipPos = TimePos(getPosition(pos.x()));
 	if( pasteSelection( clipPos, de ) == true )
 	{
 		de->accept();
@@ -520,16 +490,14 @@ void TrackContentWidget::dropEvent( QDropEvent * de )
 
 
 
-/*! \brief Respond to a mouse press on the trackContentWidget
- *
- * \param me the mouse press event to respond to
- */
 void TrackContentWidget::mousePressEvent( QMouseEvent * me )
 {
+	const auto pos = position(me);
+
 	// Enable box select if control is held when clicking an empty space
 	// (If we had clicked a Clip it would have intercepted the mouse event)
 	if( me->modifiers() & Qt::ControlModifier ){
-		getGUI()->songEditor()->m_editor->setEditMode(SongEditor::EditMode::SelectMode);
+		getGUI()->songEditor()->m_editor->setEditMode(SongEditor::EditMode::Select);
 	}
 	// Forward event to allow box select if the editor supports it and is in that mode
 	if( m_trackView->trackContainerView()->allowRubberband() == true )
@@ -551,9 +519,9 @@ void TrackContentWidget::mousePressEvent( QMouseEvent * me )
 			so.at( i )->setSelected( false);
 		}
 		getTrack()->addJournalCheckPoint();
-		const TimePos pos = getPosition( me->x() ).getBar() *
-						TimePos::ticksPerBar();
-		getTrack()->createClip(pos);
+		const float snapSize = getGUI()->songEditor()->m_editor->getSnapSize();
+		const TimePos timePos = TimePos(getPosition(pos.x())).quantize(snapSize, true);
+		getTrack()->createClip(timePos);
 	}
 }
 
@@ -569,10 +537,6 @@ void TrackContentWidget::mouseReleaseEvent( QMouseEvent * me )
 
 
 
-/*! \brief Repaint the trackContentWidget on command
- *
- * \param pe the Paint Event to respond to
- */
 void TrackContentWidget::paintEvent( QPaintEvent * pe )
 {
 	// Assume even-pixels-per-bar. Makes sense, should be like this anyways
@@ -582,21 +546,17 @@ void TrackContentWidget::paintEvent( QPaintEvent * pe )
 	// Don't draw background on Pattern Editor
 	if (m_trackView->trackContainerView() != getGUI()->patternEditor()->m_editor)
 	{
-		p.drawTiledPixmap( rect(), m_background, QPoint(
-				tcv->currentPosition().getBar() * ppb, 0 ) );
+		p.drawTiledPixmap(rect(), m_background, QPoint(
+				tcv->currentPosition().getTicks() * ppb / TimePos::ticksPerBar(), 0));
 	}
 }
 
 
 
 
-/*! \brief Updates the background tile pixmap on size changes.
- *
- * \param resizeEvent the resize event to pass to base class
- */
 void TrackContentWidget::resizeEvent( QResizeEvent * resizeEvent )
 {
-	// Update backgroud
+	// Update background
 	updateBackground();
 	// Force redraw
 	QWidget::resizeEvent( resizeEvent );
@@ -605,9 +565,6 @@ void TrackContentWidget::resizeEvent( QResizeEvent * resizeEvent )
 
 
 
-/*! \brief Return the track shown by the trackContentWidget
- *
- */
 Track * TrackContentWidget::getTrack()
 {
 	return m_trackView->getTrack();
@@ -616,10 +573,6 @@ Track * TrackContentWidget::getTrack()
 
 
 
-/*! \brief Return the end position of the trackContentWidget in Bars.
- *
- * \param posStart the starting position of the Widget (from getPosition())
- */
 TimePos TrackContentWidget::endPosition( const TimePos & posStart )
 {
 	const float ppb = m_trackView->trackContainerView()->pixelsPerBar();
@@ -646,7 +599,7 @@ void TrackContentWidget::contextMenuEvent( QContextMenuEvent * cme )
 
 	QMenu contextMenu( this );
 	QAction *pasteA = contextMenu.addAction( embed::getIconPixmap( "edit_paste" ),
-					tr( "Paste" ), [this, cme](){ contextMenuAction( cme, Paste ); } );
+					tr( "Paste" ), [this, cme](){ contextMenuAction( cme, ContextMenuAction::Paste ); } );
 	// If we can't paste in the current TCW for some reason, disable the action so the user knows
 	pasteA->setEnabled( canPasteSelection( getPosition( cme->x() ), getMimeData() ) ? true : false );
 
@@ -660,7 +613,7 @@ void TrackContentWidget::contextMenuAction( QContextMenuEvent * cme, ContextMenu
 
 	switch( action )
 	{
-		case Paste:
+		case ContextMenuAction::Paste:
 		// Paste the selection on the TimePos of the context menu event
 		TimePos clipPos = getPosition( cme->x() );
 
@@ -668,41 +621,6 @@ void TrackContentWidget::contextMenuAction( QContextMenuEvent * cme, ContextMenu
 		break;
 	}
 }
-
-
-
-// qproperty access methods
-//! \brief CSS theming qproperty access method
-QBrush TrackContentWidget::darkerColor() const
-{ return m_darkerColor; }
-
-//! \brief CSS theming qproperty access method
-QBrush TrackContentWidget::lighterColor() const
-{ return m_lighterColor; }
-
-//! \brief CSS theming qproperty access method
-QBrush TrackContentWidget::gridColor() const
-{ return m_gridColor; }
-
-//! \brief CSS theming qproperty access method
-QBrush TrackContentWidget::embossColor() const
-{ return m_embossColor; }
-
-//! \brief CSS theming qproperty access method
-void TrackContentWidget::setDarkerColor( const QBrush & c )
-{ m_darkerColor = c; }
-
-//! \brief CSS theming qproperty access method
-void TrackContentWidget::setLighterColor( const QBrush & c )
-{ m_lighterColor = c; }
-
-//! \brief CSS theming qproperty access method
-void TrackContentWidget::setGridColor( const QBrush & c )
-{ m_gridColor = c; }
-
-//! \brief CSS theming qproperty access method
-void TrackContentWidget::setEmbossColor( const QBrush & c )
-{ m_embossColor = c; }
 
 
 } // namespace lmms::gui

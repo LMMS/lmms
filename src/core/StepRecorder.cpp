@@ -22,6 +22,8 @@
 
 #include <QKeyEvent>
 
+#include <vector>
+
 #include "MidiClip.h"
 #include "StepRecorderWidget.h"
 #include "PianoRoll.h"
@@ -84,14 +86,14 @@ void StepRecorder::notePressed(const Note & n)
 	{
 		m_isStepInProgress = true;
 
-		//move curser one step forwards
+		//move cursor one step forwards
 		stepForwards();
 	}
 
 	StepNote* stepNote = findCurStepNote(n.key());
 	if(stepNote == nullptr)
 	{
-		m_curStepNotes.append(new StepNote(Note(m_curStepLength, m_curStepStartPos, n.key(), n.getVolume(), n.getPanning())));
+		m_curStepNotes.push_back(new StepNote(Note(m_curStepLength, m_curStepStartPos, n.key(), n.getVolume(), n.getPanning())));
 		m_pianoRoll.update();
 	}
 	else if (stepNote->isReleased())
@@ -115,7 +117,7 @@ void StepRecorder::noteReleased(const Note & n)
 			m_updateReleasedTimer.start(REMOVE_RELEASED_NOTE_TIME_THRESHOLD_MS);
 		}
 
-		//check if all note are released, apply notes to clips (or dimiss if length is zero) and prepare to record next step
+		//check if all note are released, apply notes to clips (or dismiss if length is zero) and prepare to record next step
 		if(allCurStepNotesReleased())
 		{
 			if(m_curStepLength > 0)
@@ -175,15 +177,15 @@ void StepRecorder::setStepsLength(const TimePos& newLength)
 	updateWidget();
 }
 
-QVector<Note*> StepRecorder::getCurStepNotes()
+std::vector<Note*> StepRecorder::getCurStepNotes()
 {
-	QVector<Note*> notes;
+	std::vector<Note*> notes;
 
 	if(m_isStepInProgress)
 	{
-		for(StepNote* stepNote: m_curStepNotes)
+		for (StepNote* stepNote: m_curStepNotes)
 		{
-			notes.append(&stepNote->m_note);
+			notes.push_back(&stepNote->m_note);
 		}
 	}
 
@@ -288,18 +290,13 @@ void StepRecorder::removeNotesReleasedForTooLong()
 	int nextTimout = std::numeric_limits<int>::max();
 	bool notesRemoved = false;
 
-	QMutableVectorIterator<StepNote*> itr(m_curStepNotes);
-	while (itr.hasNext())
+	for (const auto& stepNote : m_curStepNotes)
 	{
-		StepNote* stepNote = itr.next();
-
-		if(stepNote->isReleased())
+		if (stepNote->isReleased())
 		{
-			const int timeSinceReleased = stepNote->timeSinceReleased(); // capture value to avoid wraparound when calculting nextTimout
+			const int timeSinceReleased = stepNote->timeSinceReleased(); // capture value to avoid wraparound when calculating nextTimout
 			if (timeSinceReleased >= REMOVE_RELEASED_NOTE_TIME_THRESHOLD_MS)
 			{
-				delete stepNote;
-				itr.remove();
 				notesRemoved = true;
 			}
 			else
@@ -308,6 +305,17 @@ void StepRecorder::removeNotesReleasedForTooLong()
 			}
 		}
 	}
+
+	std::erase_if(m_curStepNotes, [](auto stepNote)
+	{
+		bool shouldRemove = stepNote->isReleased() && stepNote->timeSinceReleased() >= REMOVE_RELEASED_NOTE_TIME_THRESHOLD_MS;
+		if (shouldRemove)
+		{
+			delete stepNote;
+		}
+
+		return shouldRemove;
+	});
 
 	if(notesRemoved)
 	{
@@ -320,7 +328,7 @@ void StepRecorder::removeNotesReleasedForTooLong()
 	}
 	else
 	{
-		// no released note found for next timout, stop timer
+		// no released note found for next timeout, stop timer
 		m_updateReleasedTimer.stop();
 	}
 }

@@ -41,16 +41,16 @@
 #include <QCursor>
 #include <QKeyEvent>
 #include <QPainter>
-#include <QPainterPath>
+#include <QPainterPath>  // IWYU pragma: keep
 #include <QVBoxLayout>
 
 #include "AutomatableModelView.h"
+#include "DeprecationHelper.h"
 #include "PianoView.h"
 #include "Piano.h"
 #include "CaptionMenu.h"
-#include "embed.h"
 #include "Engine.h"
-#include "gui_templates.h"
+#include "FontHelper.h"
 #include "InstrumentTrack.h"
 #include "Song.h"
 #include "StringPairDrag.h"
@@ -60,71 +60,27 @@ namespace lmms::gui
 {
 
 
-/*! The scale of C Major - white keys only.
- */
+//! @brief The scale of C Major - white keys only.
 auto WhiteKeys = std::array
 {
-	Key_C, Key_D, Key_E, Key_F, Key_G, Key_A, Key_H
+	Key::C, Key::D, Key::E, Key::F, Key::G, Key::A, Key::H
 } ;
-
-
-QPixmap * PianoView::s_whiteKeyPm = nullptr;           /*!< A white key released */
-QPixmap * PianoView::s_blackKeyPm = nullptr;           /*!< A black key released */
-QPixmap * PianoView::s_whiteKeyPressedPm = nullptr;    /*!< A white key pressed */
-QPixmap * PianoView::s_blackKeyPressedPm = nullptr;    /*!< A black key pressed */
-QPixmap * PianoView::s_whiteKeyDisabledPm = nullptr;   /*!< A white key disabled */
-QPixmap * PianoView::s_blackKeyDisabledPm = nullptr;   /*!< A black key disabled */
-
 
 const int PIANO_BASE = 11;          /*!< The height of the root note display */
 const int PW_WHITE_KEY_WIDTH = 10;  /*!< The width of a white key */
 const int PW_BLACK_KEY_WIDTH = 8;   /*!< The width of a black key */
 const int PW_WHITE_KEY_HEIGHT = 57; /*!< The height of a white key */
 const int PW_BLACK_KEY_HEIGHT = 38; /*!< The height of a black key */
-const int LABEL_TEXT_SIZE = 7;      /*!< The height of the key label text */
+const int LABEL_TEXT_SIZE = 8;      /*!< The height of the key label text */
 
 
 
 
-/*! \brief Create a new keyboard display view
- *
- *  \param _parent the parent instrument plugin window
- *  \todo are the descriptions of the m_startkey and m_lastkey properties correct?
- */
-PianoView::PianoView(QWidget *parent) :
-	QWidget(parent),                 /*!< Our parent */
-	ModelView(nullptr, this),        /*!< Our view Model */
-	m_piano(nullptr),                /*!< Our piano Model */
-	m_startKey(Key_C + Octave_3*KeysPerOctave), /*!< The first key displayed? */
-	m_lastKey(-1),                   /*!< The last key displayed? */
-	m_movedNoteModel(nullptr)        /*!< Key marker which is being moved */
+PianoView::PianoView(QWidget *parent)
+	: QWidget(parent)
+	, ModelView(nullptr, this)
+	, m_startKey{Octave::Octave_3 + Key::C}
 {
-	if (s_whiteKeyPm == nullptr)
-	{
-		s_whiteKeyPm = new QPixmap(embed::getIconPixmap("white_key"));
-	}
-	if (s_blackKeyPm == nullptr)
-	{
-		s_blackKeyPm = new QPixmap(embed::getIconPixmap("black_key"));
-	}
-	if (s_whiteKeyPressedPm == nullptr)
-	{
-		s_whiteKeyPressedPm = new QPixmap(embed::getIconPixmap("white_key_pressed"));
-	}
-	if (s_blackKeyPressedPm == nullptr)
-	{
-		s_blackKeyPressedPm = new QPixmap(embed::getIconPixmap("black_key_pressed"));
-	}
-	if (s_whiteKeyDisabledPm == nullptr)
-	{
-		s_whiteKeyDisabledPm = new QPixmap(embed::getIconPixmap("white_key_disabled"));
-	}
-	if (s_blackKeyDisabledPm == nullptr)
-	{
-		s_blackKeyDisabledPm = new QPixmap(embed::getIconPixmap("black_key_disabled"));
-	}
-
-	setAttribute(Qt::WA_OpaquePaintEvent, true);
 	setFocusPolicy(Qt::StrongFocus);
 
 	// Black keys are drawn halfway between successive white keys, so they do not
@@ -138,7 +94,7 @@ PianoView::PianoView(QWidget *parent) :
 	m_pianoScroll = new QScrollBar( Qt::Horizontal, this );
 	m_pianoScroll->setSingleStep( 1 );
 	m_pianoScroll->setPageStep( 20 );
-	m_pianoScroll->setValue(Octave_3 * Piano::WhiteKeysPerOctave);
+	m_pianoScroll->setValue(static_cast<int>(Octave::Octave_3) * Piano::WhiteKeysPerOctave);
 
 	// and connect it to this widget
 	connect( m_pianoScroll, SIGNAL(valueChanged(int)),
@@ -147,7 +103,7 @@ PianoView::PianoView(QWidget *parent) :
 	// create a layout for ourselves
 	auto layout = new QVBoxLayout(this);
 	layout->setSpacing( 0 );
-	layout->setMargin( 0 );
+	layout->setContentsMargins(0, 0, 0, 0);
 	layout->addSpacing( PIANO_BASE+PW_WHITE_KEY_HEIGHT );
 	layout->addWidget( m_pianoScroll );
 
@@ -155,14 +111,10 @@ PianoView::PianoView(QWidget *parent) :
 	connect(Engine::getSong(), SIGNAL(keymapListChanged(int)), this, SLOT(update()));
 }
 
-/*! \brief Map a keyboard key being pressed to a note in our keyboard view
- *
- *  \param _k The keyboard scan code of the key being pressed.
- *  \todo check the scan codes for ',' = c, 'L' = c#, '.' = d, ':' = d#,
- *     '/' = d, '[' = f', '=' = f'#, ']' = g' - Paul's additions
- */
-int PianoView::getKeyFromKeyEvent( QKeyEvent * _ke )
+static int getKeyOffsetFromKeyEvent( QKeyEvent * _ke )
 {
+	// TODO: check the scan codes for ',' = c, 'L' = c#, '.' = d, ':' = d#,
+	// '/' = d, '[' = f', '=' = f'#, ']' = g' - Paul's additions
 #ifdef LMMS_BUILD_APPLE
 	const int k = _ke->nativeVirtualKey();
 #else
@@ -212,7 +164,9 @@ int PianoView::getKeyFromKeyEvent( QKeyEvent * _ke )
 		case 27: return 31; // ]
 	}
 #endif // LMMS_BUILD_WIN32
-#if defined(LMMS_BUILD_LINUX) || defined(LMMS_BUILD_OPENBSD) || defined(LMMS_BUILD_FREEBSD)
+
+// TODO: Simplify by moving remaining platforms into else block or split into dedicated headers
+#if defined(LMMS_BUILD_LINUX) || defined(LMMS_BUILD_OPENBSD) || defined(LMMS_BUILD_FREEBSD) || defined(LMMS_BUILD_CYGWIN)
 	switch( k )
 	{
 		case 52: return 0; // Z  = C
@@ -297,12 +251,12 @@ int PianoView::getKeyFromKeyEvent( QKeyEvent * _ke )
 	return -100;
 }
 
+int PianoView::getKeyFromKeyEvent( QKeyEvent * ke )
+{
+	const auto key = static_cast<Key>(getKeyOffsetFromKeyEvent(ke));
+	return DefaultOctave + key - KeysPerOctave;
+}
 
-
-
-/*! \brief Register a change to this piano display view
- *
- */
 void PianoView::modelChanged()
 {
 	m_piano = castModel<Piano>();
@@ -320,86 +274,69 @@ void PianoView::modelChanged()
 
 
 
-// gets the key from the given mouse-position
-/*! \brief Get the key from the mouse position in the piano display
- *
- *  First we determine it roughly by the position of the point given in
- *  white key widths from our start.  We then add in any black keys that
- *  might have been skipped over (they take a key number, but no 'white
- *  key' space).  We then add in our starting key number.
- *
- *  We then determine whether it was a black key that was pressed by
- *  checking whether it was within the vertical range of black keys.
- *  Black keys sit exactly between white keys on this keyboard, so
- *  we then shift the note down or up if we were in the left or right
- *  half of the white note.  We only do this, of course, if the white
- *  note has a black key on that side, so to speak.
- *
- *  This function returns const because there is a linear mapping from
- *  the point given to the key returned that never changes.
- *
- *  \param _p The point that the mouse was pressed.
- */
-int PianoView::getKeyFromMouse( const QPoint & _p ) const
+int PianoView::getKeyFromMouse(const QPoint& p) const
 {
-	int offset = _p.x() % PW_WHITE_KEY_WIDTH;
-	if( offset < 0 ) offset += PW_WHITE_KEY_WIDTH;
-	int key_num = ( _p.x() - offset) / PW_WHITE_KEY_WIDTH;
+	// The left-most key visible in the piano display is always white
+	const int startingWhiteKey = m_pianoScroll->value();
 
-	for( int i = 0; i <= key_num; ++i )
+	// Adjust the mouse x position as if x == 0 was the left side of the lowest key
+	const int adjX = p.x() + (startingWhiteKey * PW_WHITE_KEY_WIDTH);
+
+	// Can early return for notes too low
+	if (adjX <= 0) { return 0; }
+
+	// Now we can calculate the key number (in only white keys) and the octave
+	const int whiteKey = adjX / PW_WHITE_KEY_WIDTH;
+	const int octave = whiteKey / Piano::WhiteKeysPerOctave;
+
+	// Calculate for full octaves
+	int key = octave * KeysPerOctave;
+
+	// Adjust for white notes in the current octave
+	// (WhiteKeys maps each white key to the number of notes to their left in the octave)
+	key += static_cast<int>(WhiteKeys[whiteKey % Piano::WhiteKeysPerOctave]);
+
+	// Might be a black key, which would require further adjustment
+	if (p.y() < PIANO_BASE + PW_BLACK_KEY_HEIGHT)
 	{
-		if ( Piano::isBlackKey( m_startKey+i ) )
-		{
-			++key_num;
-		}
-	}
-	for( int i = 0; i >= key_num; --i )
-	{
-		if ( Piano::isBlackKey( m_startKey+i ) )
-		{
-			--key_num;
-		}
-	}
+		// Maps white keys to neighboring black keys
+		static constexpr std::array neighboringKeyMap {
+			std::pair{ 0, 1 }, // C --> no B#; C#
+			std::pair{ 1, 1 }, // D --> C#; D#
+			std::pair{ 1, 0 }, // E --> D#; no E#
+			std::pair{ 0, 1 }, // F --> no E#; F#
+			std::pair{ 1, 1 }, // G --> F#; G#
+			std::pair{ 1, 1 }, // A --> G#; A#
+			std::pair{ 1, 0 }, // B --> A#; no B#
+		};
 
-	key_num += m_startKey;
+		const auto neighboringBlackKeys = neighboringKeyMap[whiteKey % Piano::WhiteKeysPerOctave];
+		const int offset = adjX - (whiteKey * PW_WHITE_KEY_WIDTH); // mouse X offset from white key
 
-	// is it a black key?
-	if( _p.y() < PIANO_BASE + PW_BLACK_KEY_HEIGHT )
-	{
-		// then do extra checking whether the mouse-cursor is over
-		// a black key
-		if( key_num > 0 && Piano::isBlackKey( key_num-1 ) &&
-			offset <= ( PW_WHITE_KEY_WIDTH / 2 ) -
-					( PW_BLACK_KEY_WIDTH / 2 ) )
+		if (offset < PW_BLACK_KEY_WIDTH / 2)
 		{
-			--key_num;
+			// At the location of a (possibly non-existent) black key on the left side
+			key -= neighboringBlackKeys.first;
 		}
-		if( key_num < NumKeys - 1 && Piano::isBlackKey( key_num+1 ) &&
-			offset >= ( PW_WHITE_KEY_WIDTH -
-					PW_BLACK_KEY_WIDTH / 2 ) )
+		else if (offset > PW_WHITE_KEY_WIDTH - (PW_BLACK_KEY_WIDTH / 2))
 		{
-			++key_num;
+			// At the location of a (possibly non-existent) black key on the right side
+			key += neighboringBlackKeys.second;
 		}
+
+		// For white keys in between black keys, no further adjustment is needed
 	}
 
-	// some range-checking-stuff
-	return qBound( 0, key_num, NumKeys - 1 );
+	return std::clamp(key, 0, NumKeys - 1);
 }
 
 
 
 
-// handler for scrolling-event
-/*! \brief Handle the scrolling on the piano display view
- *
- *  We need to update our start key position based on the new position.
- *
- *  \param _new_pos the new key position.
- */
-void PianoView::pianoScrolled(int new_pos)
+void PianoView::pianoScrolled(int newPos)
 {
-	m_startKey = WhiteKeys[new_pos % Piano::WhiteKeysPerOctave] +
-		(new_pos / Piano::WhiteKeysPerOctave) * KeysPerOctave;
+	m_startKey = static_cast<Octave>(newPos / Piano::WhiteKeysPerOctave)
+		+ WhiteKeys[newPos % Piano::WhiteKeysPerOctave];
 
 	update();
 }
@@ -407,11 +344,6 @@ void PianoView::pianoScrolled(int new_pos)
 
 
 
-/*! \brief Handle a context menu selection on the piano display view
- *
- *  \param me the ContextMenuEvent to handle.
- *  \todo Is this right, or does this create the context menu?
- */
 void PianoView::contextMenuEvent(QContextMenuEvent *me)
 {
 	if (me->pos().y() > PIANO_BASE || m_piano == nullptr ||
@@ -434,33 +366,17 @@ void PianoView::contextMenuEvent(QContextMenuEvent *me)
 
 
 
-// handler for mouse-click-event
-/*! \brief Handle a mouse click on this piano display view
- *
- *  We first determine the key number using the getKeyFromMouse() method.
- *
- *  If we're below the 'root key selection' area,
- *  we set the volume of the note to be proportional to the vertical
- *  position on the keyboard - lower down the key is louder, within the
- *  boundaries of the (white or black) key pressed.  We then tell the
- *  instrument to play that note, scaling for MIDI max loudness = 127.
- *
- *  If we're in the 'root key selection' area, of course, we set the
- *  root key to be that key.
- *
- *  We finally update ourselves to show the key press
- *
- *  \param me the mouse click to handle.
- */
 void PianoView::mousePressEvent(QMouseEvent *me)
 {
 	if (me->button() == Qt::LeftButton && m_piano != nullptr)
 	{
+		const auto pos = position(me);
+
 		// get pressed key
-		int key_num = getKeyFromMouse(me->pos());
-		if (me->pos().y() > PIANO_BASE)
+		int key_num = getKeyFromMouse(pos);
+		if (pos.y() > PIANO_BASE)
 		{
-			int y_diff = me->pos().y() - PIANO_BASE;
+			int y_diff = pos.y() - PIANO_BASE;
 			int velocity = static_cast<int>(
 				static_cast<float>(y_diff) / getKeyHeight(key_num) *
 				m_piano->instrumentTrack()->midiPort()->baseVelocity());
@@ -491,7 +407,7 @@ void PianoView::mousePressEvent(QMouseEvent *me)
 			}
 			else
 			{
-				m_movedNoteModel->setInitValue(static_cast<float>(key_num));
+				m_movedNoteModel->setValue(static_cast<float>(key_num));
 				if (m_movedNoteModel == m_piano->instrumentTrack()->baseNoteModel()) { emit baseNoteChanged(); }	// TODO: not actually used by anything?
 			}
 		}
@@ -508,14 +424,6 @@ void PianoView::mousePressEvent(QMouseEvent *me)
 
 
 
-// handler for mouse-release-event
-/*! \brief Handle a mouse release event on the piano display view
- *
- *  If a key was pressed by the in the mousePressEvent() function, we
- *  turn the note off.
- *
- *  \param _me the mousePressEvent to handle.
- */
 void PianoView::mouseReleaseEvent( QMouseEvent * )
 {
 	if( m_lastKey != -1 )
@@ -537,20 +445,6 @@ void PianoView::mouseReleaseEvent( QMouseEvent * )
 
 
 
-// handler for mouse-move-event
-/*! \brief Handle a mouse move event on the piano display view
- *
- *  This handles the user dragging the mouse across the keys.  It uses
- *  code from mousePressEvent() and mouseReleaseEvent(), also correcting
- *  for if the mouse movement has stayed within one key and if the mouse
- *  has moved outside the vertical area of the keyboard (which is still
- *  allowed but won't make the volume go up to 11).
- *
- *  \param _me the ContextMenuEvent to handle.
- *  \todo Paul Wayper thinks that this code should be refactored to
- *  reduce or remove the duplication between this, the mousePressEvent()
- *  and mouseReleaseEvent() methods.
- */
 void PianoView::mouseMoveEvent( QMouseEvent * _me )
 {
 	if( m_piano == nullptr )
@@ -558,8 +452,10 @@ void PianoView::mouseMoveEvent( QMouseEvent * _me )
 		return;
 	}
 
-	int key_num = getKeyFromMouse( _me->pos() );
-	int y_diff = _me->pos().y() - PIANO_BASE;
+	const auto pos = position(_me);
+
+	int key_num = getKeyFromMouse(pos);
+	int y_diff = pos.y() - PIANO_BASE;
 	int velocity = (int)( (float) y_diff /
 		( Piano::isWhiteKey( key_num ) ?
 			PW_WHITE_KEY_HEIGHT : PW_BLACK_KEY_HEIGHT ) *
@@ -590,7 +486,7 @@ void PianoView::mouseMoveEvent( QMouseEvent * _me )
 		}
 		if( _me->buttons() & Qt::LeftButton )
 		{
-			if( _me->pos().y() > PIANO_BASE )
+			if (pos.y() > PIANO_BASE)
 			{
 				m_piano->midiEventProcessor()->processInEvent( MidiEvent( MidiNoteOn, -1, key_num, velocity ) );
 				m_piano->setKeyState( key_num, true );
@@ -599,7 +495,7 @@ void PianoView::mouseMoveEvent( QMouseEvent * _me )
 			else if (m_movedNoteModel != nullptr)
 			{
 				// upper section, move the base / first / last note marker
-				m_movedNoteModel->setInitValue(static_cast<float>(key_num));
+				m_movedNoteModel->setValue(static_cast<float>(key_num));
 			}
 		}
 		// and let the user see that he pressed a key... :)
@@ -615,18 +511,9 @@ void PianoView::mouseMoveEvent( QMouseEvent * _me )
 
 
 
-/*! \brief Handle a key press event on the piano display view
- *
- *  We determine our key number from the getKeyFromKeyEvent() method,
- *  and pass the event on to the piano's handleKeyPress() method if
- *  auto-repeat is off.
- *
- *  \param _ke the KeyEvent to handle.
- */
 void PianoView::keyPressEvent( QKeyEvent * _ke )
 {
-	const int key_num = getKeyFromKeyEvent( _ke ) +
-				( DefaultOctave - 1 ) * KeysPerOctave;
+	const int key_num = getKeyFromKeyEvent( _ke );
 
 	if( _ke->isAutoRepeat() == false && key_num > -1 )
 	{
@@ -646,16 +533,9 @@ void PianoView::keyPressEvent( QKeyEvent * _ke )
 
 
 
-/*! \brief Handle a key release event on the piano display view
- *
- *  The same logic as the keyPressEvent() method.
- *
- *  \param _ke the KeyEvent to handle.
- */
 void PianoView::keyReleaseEvent( QKeyEvent * _ke )
 {
-	const int key_num = getKeyFromKeyEvent( _ke ) +
-				( DefaultOctave - 1 ) * KeysPerOctave;
+	const int key_num = getKeyFromKeyEvent( _ke );
 	if( _ke->isAutoRepeat() == false && key_num > -1 )
 	{
 		if( m_piano != nullptr )
@@ -674,12 +554,6 @@ void PianoView::keyReleaseEvent( QKeyEvent * _ke )
 
 
 
-/*! \brief Handle the focus leaving the piano display view
- *
- *  Turn off all notes if we lose focus.
- *
- *  \todo Is there supposed to be a parameter given here?
- */
 void PianoView::focusOutEvent( QFocusEvent * )
 {
 	if( m_piano == nullptr )
@@ -722,13 +596,6 @@ void PianoView::focusInEvent( QFocusEvent * )
 
 
 
-/*! \brief update scrollbar range after resize
- *
- *  After resizing we need to adjust range of scrollbar for not allowing
- *  to scroll too far to the right.
- *
- *  \param event resize-event object (unused)
- */
 void PianoView::resizeEvent(QResizeEvent* event)
 {
 	QWidget::resizeEvent(event);
@@ -738,21 +605,7 @@ void PianoView::resizeEvent(QResizeEvent* event)
 
 
 
-
-/*! \brief Convert a key number to an X coordinate in the piano display view
- *
- *  We can immediately discard the trivial case of when the key number is
- *  less than our starting key.  We then iterate through the keys from the
- *  start key to this key, adding the width of each key as we go.  For
- *  black keys, and the first white key if there is no black key between
- *  two white keys, we add half a white key width; for that second white
- *  key, we add a whole width.  That takes us to the boundary of a white
- *  key - subtract half a width to get to the middle.
- *
- *  \param _key_num the keyboard key to translate
- *  \todo is this description of what the method does correct?
- *  \todo replace the final subtract with initialising x to width/2.
- */
+// TODO: Replace the final subtract with initialising x to width / 2.
 int PianoView::getKeyX( int _key_num ) const
 {
 	int k = m_startKey;
@@ -793,35 +646,30 @@ int PianoView::getKeyX( int _key_num ) const
 }
 
 
-/*! \brief Return the width of a given key
- */
+
 int PianoView::getKeyWidth(int key_num) const
 {
 	return Piano::isWhiteKey(key_num) ? PW_WHITE_KEY_WIDTH : PW_BLACK_KEY_WIDTH;
 }
 
-/*! \brief Return the height of a given key
- */
 int PianoView::getKeyHeight(int key_num) const
 {
 	return Piano::isWhiteKey(key_num) ? PW_WHITE_KEY_HEIGHT : PW_BLACK_KEY_HEIGHT;
 }
 
 
-/*! \brief Return model and title of the marker closest to the given key
- */
 IntModel* PianoView::getNearestMarker(int key, QString* title)
 {
 	const int base = m_piano->instrumentTrack()->baseNote();
 	const int first = m_piano->instrumentTrack()->firstKey();
 	const int last = m_piano->instrumentTrack()->lastKey();
 
-	if (abs(key - base) < abs(key - first) && abs(key - base) < abs(key - last))
+	if (std::abs(key - base) < std::abs(key - first) && std::abs(key - base) < std::abs(key - last))
 	{
 		if (title) {*title = tr("Base note");}
 		return m_piano->instrumentTrack()->baseNoteModel();
 	}
-	else if (abs(key - first) < abs(key - last))
+	else if (std::abs(key - first) < std::abs(key - last))
 	{
 		if (title) {*title = tr("First note");}
 		return m_piano->instrumentTrack()->firstKeyModel();
@@ -834,19 +682,12 @@ IntModel* PianoView::getNearestMarker(int key, QString* title)
 }
 
 
-/*! \brief Paint the piano display view in response to an event
- *
- *  This method draws the piano and the 'root note' base.  It draws
- *  the base first, then all the white keys, then all the black keys.
- *
- *  \todo Is there supposed to be a parameter given here?
- */
 void PianoView::paintEvent( QPaintEvent * )
 {
 	QPainter p( this );
 
 	// set smaller font for printing number of every octave
-	p.setFont( pointSize<LABEL_TEXT_SIZE>( p.font() ) );
+	p.setFont(adjustedToPixelSize(p.font(), LABEL_TEXT_SIZE));
 
 
 	// draw bar above the keyboard (there will be the labels
@@ -899,21 +740,21 @@ void PianoView::paintEvent( QPaintEvent * )
 		{
 			if (m_piano && m_piano->isKeyPressed(cur_key))
 			{
-				p.drawPixmap(x, PIANO_BASE, *s_whiteKeyPressedPm);
+				p.drawPixmap(x, PIANO_BASE, m_whiteKeyPressedPm);
 			}
 			else
 			{
-				p.drawPixmap(x, PIANO_BASE, *s_whiteKeyPm);
+				p.drawPixmap(x, PIANO_BASE, m_whiteKeyPm);
 			}
 		}
 		else
 		{
-			p.drawPixmap(x, PIANO_BASE, *s_whiteKeyDisabledPm);
+			p.drawPixmap(x, PIANO_BASE, m_whiteKeyDisabledPm);
 		}
 
 		x += PW_WHITE_KEY_WIDTH;
 
-		if ((Keys)(cur_key % KeysPerOctave) == Key_C)
+		if ((Key)(cur_key % KeysPerOctave) == Key::C)
 		{
 			// label key of note C with "C" and number of current octave
 			p.drawText(x - PW_WHITE_KEY_WIDTH, LABEL_TEXT_SIZE + 2,
@@ -927,22 +768,22 @@ void PianoView::paintEvent( QPaintEvent * )
 	int white_cnt = 0;
 
 	int startKey = m_startKey;
-	if (startKey > 0 && Piano::isBlackKey(static_cast<Keys>(--startKey)))
+	if (startKey > 0 && Piano::isBlackKey(--startKey))
 	{
 		if (m_piano && m_piano->instrumentTrack()->isKeyMapped(startKey))
 		{
 			if (m_piano && m_piano->isKeyPressed(startKey))
 			{
-				p.drawPixmap(0 - PW_WHITE_KEY_WIDTH / 2, PIANO_BASE, *s_blackKeyPressedPm);
+				p.drawPixmap(0 - PW_WHITE_KEY_WIDTH / 2, PIANO_BASE, m_blackKeyPressedPm);
 			}
 			else
 			{
-				p.drawPixmap(0 - PW_WHITE_KEY_WIDTH / 2, PIANO_BASE, *s_blackKeyPm);
+				p.drawPixmap(0 - PW_WHITE_KEY_WIDTH / 2, PIANO_BASE, m_blackKeyPm);
 			}
 		}
 		else
 		{
-			p.drawPixmap(0 - PW_WHITE_KEY_WIDTH / 2, PIANO_BASE, *s_blackKeyDisabledPm);
+			p.drawPixmap(0 - PW_WHITE_KEY_WIDTH / 2, PIANO_BASE, m_blackKeyDisabledPm);
 		}
 	}
 
@@ -956,16 +797,16 @@ void PianoView::paintEvent( QPaintEvent * )
 			{
 				if (m_piano && m_piano->isKeyPressed(cur_key))
 				{
-					p.drawPixmap(x + PW_WHITE_KEY_WIDTH / 2, PIANO_BASE, *s_blackKeyPressedPm);
+					p.drawPixmap(x + PW_WHITE_KEY_WIDTH / 2, PIANO_BASE, m_blackKeyPressedPm);
 				}
 				else
 				{
-					p.drawPixmap(x + PW_WHITE_KEY_WIDTH / 2, PIANO_BASE, *s_blackKeyPm);
+					p.drawPixmap(x + PW_WHITE_KEY_WIDTH / 2, PIANO_BASE, m_blackKeyPm);
 				}
 			}
 			else
 			{
-				p.drawPixmap(x + PW_WHITE_KEY_WIDTH / 2, PIANO_BASE, *s_blackKeyDisabledPm);
+				p.drawPixmap(x + PW_WHITE_KEY_WIDTH / 2, PIANO_BASE, m_blackKeyDisabledPm);
 			}
 			x += PW_WHITE_KEY_WIDTH;
 			white_cnt = 0;

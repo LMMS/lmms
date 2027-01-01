@@ -22,11 +22,13 @@
  *
  */
 
-#ifndef PIANO_H
-#define PIANO_H
+#ifndef LMMS_PIANO_H
+#define LMMS_PIANO_H
 
-#include "Note.h"
+#include <array>
+
 #include "Model.h"
+#include "Note.h"
 
 namespace lmms
 {
@@ -38,14 +40,21 @@ class MidiEventProcessor;
 class Piano final : public Model
 {
 public:
-	enum KeyTypes
+	enum class KeyType
 	{
-		WhiteKey,
-		BlackKey
+		White,
+		Black
 	} ;
 
+	//! @brief Create a new keyboard display
+	//!
+	//! @param track The InstrumentTrack window to attach to
 	Piano(InstrumentTrack* track);
 
+	//! @brief Turn a key on or off
+	//!
+	//! @param key the key number to change
+	//! @param state the state to set the key to
 	void setKeyState(int key, bool state);
 
 	bool isKeyPressed(int key) const
@@ -53,7 +62,15 @@ public:
 		return m_pressedKeys[key];
 	}
 
+	//! @brief Handle a note being pressed on our keyboard display
+	//!
+	//! @param key the key being pressed
+	//! @param midiVelocity An optional MIDI velocity override
 	void handleKeyPress(int key, int midiVelocity = -1);
+
+	//! @brief Handle a note being released on our keyboard display
+	//!
+	//! @param key the key being releassed
 	void handleKeyRelease(int key);
 
 	InstrumentTrack* instrumentTrack() const
@@ -89,5 +106,4 @@ private:
 
 } // namespace lmms
 
-#endif
-
+#endif // LMMS_PIANO_H

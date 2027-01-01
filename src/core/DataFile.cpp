@@ -26,6 +26,8 @@
 
 #include "DataFile.h"
 
+#include <array>
+#include <algorithm>
 #include <cmath>
 #include <map>
 
@@ -34,19 +36,24 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QMessageBox>
+#include <QRegularExpression>
+#include <QSaveFile>
 
 #include "base64.h"
 #include "ConfigManager.h"
+#include "DeprecationHelper.h"
 #include "Effect.h"
 #include "embed.h"
 #include "GuiApplication.h"
 #include "LocaleHelper.h"
+#include "Note.h"
 #include "PluginFactory.h"
 #include "ProjectVersion.h"
 #include "SongEditor.h"
 #include "TextFloat.h"
 #include "Track.h"
 #include "PathUtil.h"
+#include "UpgradeExtendedNoteRange.h"
 
 #include "lmmsversion.h"
 
@@ -65,18 +72,23 @@ const DataFile::ResourcesMap DataFile::ELEMENTS_WITH_RESOURCES = {
 
 // Vector with all the upgrade methods
 const std::vector<DataFile::UpgradeMethod> DataFile::UPGRADE_METHODS = {
-	&DataFile::upgrade_0_2_1_20070501   ,   &DataFile::upgrade_0_2_1_20070508,
-	&DataFile::upgrade_0_3_0_rc2        ,   &DataFile::upgrade_0_3_0,
-	&DataFile::upgrade_0_4_0_20080104   ,   &DataFile::upgrade_0_4_0_20080118,
-	&DataFile::upgrade_0_4_0_20080129   ,   &DataFile::upgrade_0_4_0_20080409,
-	&DataFile::upgrade_0_4_0_20080607   ,   &DataFile::upgrade_0_4_0_20080622,
-	&DataFile::upgrade_0_4_0_beta1      ,   &DataFile::upgrade_0_4_0_rc2,
-	&DataFile::upgrade_1_0_99           ,   &DataFile::upgrade_1_1_0,
-	&DataFile::upgrade_1_1_91           ,   &DataFile::upgrade_1_2_0_rc3,
-	&DataFile::upgrade_1_3_0            ,   &DataFile::upgrade_noHiddenClipNames,
-	&DataFile::upgrade_automationNodes  ,   &DataFile::upgrade_extendedNoteRange,
-	&DataFile::upgrade_defaultTripleOscillatorHQ,
-	&DataFile::upgrade_mixerRename      ,   &DataFile::upgrade_bbTcoRename,
+	&DataFile::upgrade_0_2_1_20070501           , &DataFile::upgrade_0_2_1_20070508,
+	&DataFile::upgrade_0_3_0_rc2                , &DataFile::upgrade_0_3_0,
+	&DataFile::upgrade_0_4_0_20080104           , &DataFile::upgrade_0_4_0_20080118,
+	&DataFile::upgrade_0_4_0_20080129           , &DataFile::upgrade_0_4_0_20080409,
+	&DataFile::upgrade_0_4_0_20080607           , &DataFile::upgrade_0_4_0_20080622,
+	&DataFile::upgrade_0_4_0_beta1              , &DataFile::upgrade_0_4_0_rc2,
+	&DataFile::upgrade_1_0_99                   , &DataFile::upgrade_1_1_0,
+	&DataFile::upgrade_1_1_91                   , &DataFile::upgrade_1_2_0_rc3,
+	&DataFile::upgrade_1_3_0                    ,
+	&DataFile::upgrade_mixerRename              , &DataFile::upgrade_bbTcoRename,
+	&DataFile::upgrade_hoistTrackName           , &DataFile::upgrade_noHiddenClipNames,
+	&DataFile::upgrade_automationNodes          , &DataFile::upgrade_extendedNoteRange,
+	&DataFile::upgrade_defaultTripleOscillatorHQ, &DataFile::upgrade_sampleAndHold,
+	&DataFile::upgrade_midiCCIndexing           , &DataFile::upgrade_loopsRename,
+	&DataFile::upgrade_noteTypes                , &DataFile::upgrade_fixCMTDelays,
+	&DataFile::upgrade_fixBassLoopsTypo         , &DataFile::findProblematicLadspaPlugins,
+	&DataFile::upgrade_noHiddenAutomationTracks,
 };
 
 // Vector of all versions that have upgrade routines.
@@ -97,17 +109,16 @@ namespace
 		QString m_name;
 	};
 
-	const auto s_types = std::array<TypeDescStruct, DataFile::TypeCount>
-	{
-		TypeDescStruct{ DataFile::UnknownType, "unknown" },
-		TypeDescStruct{ DataFile::SongProject, "song" },
-		TypeDescStruct{ DataFile::SongProjectTemplate, "songtemplate" },
-		TypeDescStruct{ DataFile::InstrumentTrackSettings, "instrumenttracksettings" },
-		TypeDescStruct{ DataFile::DragNDropData, "dnddata" },
-		TypeDescStruct{ DataFile::ClipboardData, "clipboard-data" },
-		TypeDescStruct{ DataFile::JournalData, "journaldata" },
-		TypeDescStruct{ DataFile::EffectSettings, "effectsettings" },
-		TypeDescStruct{ DataFile::MidiClip, "midiclip" }
+	const auto s_types = std::array{
+		TypeDescStruct{ DataFile::Type::Unknown, "unknown" },
+		TypeDescStruct{ DataFile::Type::SongProject, "song" },
+		TypeDescStruct{ DataFile::Type::SongProjectTemplate, "songtemplate" },
+		TypeDescStruct{ DataFile::Type::InstrumentTrackSettings, "instrumenttracksettings" },
+		TypeDescStruct{ DataFile::Type::DragNDropData, "dnddata" },
+		TypeDescStruct{ DataFile::Type::ClipboardData, "clipboard-data" },
+		TypeDescStruct{ DataFile::Type::JournalData, "journaldata" },
+		TypeDescStruct{ DataFile::Type::EffectSettings, "effectsettings" },
+		TypeDescStruct{ DataFile::Type::MidiClip, "midiclip" }
 	};
 }
 
@@ -128,6 +139,8 @@ DataFile::DataFile( Type type ) :
 	root.setAttribute( "type", typeName( type ) );
 	root.setAttribute( "creator", "LMMS" );
 	root.setAttribute( "creatorversion", LMMS_VERSION );
+	root.setAttribute("creatorplatform", QSysInfo::kernelType());
+	root.setAttribute("creatorplatformtype", QSysInfo::productType());
 	appendChild( root );
 
 	m_head = createElement( "head" );
@@ -213,7 +226,7 @@ bool DataFile::validate( QString extension )
 			return true;
 		}
 		break;
-	case Type::UnknownType:
+	case Type::Unknown:
 		if (! ( extension == "mmp" || extension == "mpt" || extension == "mmpz" ||
 				extension == "xpf" || extension == "xml" ||
 				( extension == "xiz" && ! getPluginFactory()->pluginSupportingExtension(extension).isNull()) ||
@@ -229,8 +242,11 @@ bool DataFile::validate( QString extension )
 		{
 			return true;
 		}
-		if( extension == "wav" || extension == "ogg" ||
-				extension == "ds" )
+		if( extension == "wav" || extension == "ogg" || extension == "ds"
+#ifdef LMMS_HAVE_SNDFILE_MP3
+				|| extension == "mp3"
+#endif
+				)
 		{
 			return true;
 		}
@@ -250,7 +266,7 @@ QString DataFile::nameWithExtension( const QString & _fn ) const
 
 	switch( type() )
 	{
-		case SongProject:
+		case Type::SongProject:
 			if( extension != "mmp" &&
 					extension != "mpt" &&
 					extension != "mmpz" )
@@ -263,13 +279,13 @@ QString DataFile::nameWithExtension( const QString & _fn ) const
 				return _fn + ".mmp";
 			}
 			break;
-		case SongProjectTemplate:
+		case Type::SongProjectTemplate:
 			if( extension != "mpt" )
 			{
 				return _fn + ".mpt";
 			}
 			break;
-		case InstrumentTrackSettings:
+		case Type::InstrumentTrackSettings:
 			if( extension != "xpf" )
 			{
 				return _fn + ".xpf";
@@ -285,8 +301,8 @@ QString DataFile::nameWithExtension( const QString & _fn ) const
 
 void DataFile::write( QTextStream & _strm )
 {
-	if( type() == SongProject || type() == SongProjectTemplate
-					|| type() == InstrumentTrackSettings )
+	if( type() == Type::SongProject || type() == Type::SongProjectTemplate
+					|| type() == Type::InstrumentTrackSettings )
 	{
 		cleanMetaNodes( documentElement() );
 	}
@@ -300,7 +316,7 @@ void DataFile::write( QTextStream & _strm )
 bool DataFile::writeFile(const QString& filename, bool withResources)
 {
 	// Small lambda function for displaying errors
-	auto showError = [this](QString title, QString body){
+	auto showError = [](QString title, QString body){
 		if (gui::getGUI() != nullptr)
 		{
 			QMessageBox mb;
@@ -342,7 +358,7 @@ bool DataFile::writeFile(const QString& filename, bool withResources)
 		if (QDir(bundleDir).exists())
 		{
 			showError(SongEditor::tr("Operation denied"),
-				SongEditor::tr("A bundle folder with that name already eists on the "
+				SongEditor::tr("A bundle folder with that name already exists on the "
 				"selected path. Can't overwrite a project bundle. Please select a different "
 				"name."));
 
@@ -374,12 +390,12 @@ bool DataFile::writeFile(const QString& filename, bool withResources)
 		}
 	}
 
-	QFile outfile (fullNameTemp);
+	QSaveFile outfile(fullNameTemp);
 
 	if (!outfile.open(QIODevice::WriteOnly | QIODevice::Truncate))
 	{
 		showError(SongEditor::tr("Could not write file"),
-			SongEditor::tr("Could not open %1 for writing. You probably are not permitted to"
+			SongEditor::tr("Could not open %1 for writing. You probably are not permitted to "
 				"write to this file. Please make sure you have write-access to "
 				"the file and try again.").arg(fullName));
 
@@ -400,30 +416,29 @@ bool DataFile::writeFile(const QString& filename, bool withResources)
 		write( ts );
 	}
 
-	outfile.close();
-
-	// make sure the file has been written correctly
-	if( QFileInfo( outfile.fileName() ).size() > 0 )
+	if (!outfile.commit())
 	{
-		if( ConfigManager::inst()->value( "app", "disablebackup" ).toInt() )
-		{
-			// remove current file
-			QFile::remove( fullName );
-		}
-		else
-		{
-			// remove old backup file
-			QFile::remove( fullNameBak );
-			// move current file to backup file
-			QFile::rename( fullName, fullNameBak );
-		}
-		// move temporary file to current file
-		QFile::rename( fullNameTemp, fullName );
-
-		return true;
+		showError(SongEditor::tr("Could not write file"),
+			SongEditor::tr("An unknown error has occurred and the file could not be saved."));
+		return false;
 	}
 
-	return false;
+	if (ConfigManager::inst()->value("app", "disablebackup").toInt())
+	{
+		// remove current file
+		QFile::remove(fullName);
+	}
+	else
+	{
+		// remove old backup file
+		QFile::remove(fullNameBak);
+		// move current file to backup file
+		QFile::rename(fullName, fullNameBak);
+	}
+	// move temporary file to current file
+	QFile::rename(fullNameTemp, fullName);
+
+	return true;
 }
 
 
@@ -513,20 +528,6 @@ bool DataFile::copyResources(const QString& resourcesDir)
 
 
 
-/**
- * @brief This recursive method will go through all XML nodes of the DataFile
- *        and check whether any of them have local paths. If they are not on
- *        our list of elements that can have local paths we return true,
- *        indicating that we potentially have plugins with local paths that
- *        would be a security issue. The Song class can then abort loading
- *        this project.
- * @param parent The parent node being iterated. When called
- *        without arguments, this will be an empty element that will be
- *        ignored (since the second parameter will be true).
- * @param firstCall Defaults to true, and indicates to this recursive
- *        method whether this is the first call. If it is it will use the
- *        root element as the parent.
- */
 bool DataFile::hasLocalPlugins(QDomElement parent /* = QDomElement()*/, bool firstCall /* = true*/) const
 {
 	// If this is the first iteration of the recursion we use the root element
@@ -584,21 +585,21 @@ bool DataFile::hasLocalPlugins(QDomElement parent /* = QDomElement()*/, bool fir
 
 DataFile::Type DataFile::type( const QString& typeName )
 {
-	for( int i = 0; i < TypeCount; ++i )
-	{
-		if( s_types[i].m_name == typeName )
-		{
-			return static_cast<DataFile::Type>( i );
-		}
-	}
+	const auto it = std::ranges::find(s_types, typeName, &TypeDescStruct::m_name);
+	if (it != s_types.end()) { return it->m_type; }
 
 	// compat code
 	if( typeName == "channelsettings" )
 	{
-		return DataFile::InstrumentTrackSettings;
+		return Type::InstrumentTrackSettings;
 	}
 
-	return UnknownType;
+	if (typeName == "pattern")
+	{
+		return Type::MidiClip;
+	}
+
+	return Type::Unknown;
 }
 
 
@@ -606,12 +607,7 @@ DataFile::Type DataFile::type( const QString& typeName )
 
 QString DataFile::typeName( Type type )
 {
-	if( type >= UnknownType && type < TypeCount )
-	{
-		return s_types[type].m_name;
-	}
-
-	return s_types[UnknownType].m_name;
+	return s_types[static_cast<std::size_t>(type)].m_name;
 }
 
 
@@ -637,6 +633,32 @@ void DataFile::cleanMetaNodes( QDomElement _de )
 			}
 		}
 		node = node.nextSibling();
+	}
+}
+
+void DataFile::mapSrcAttributeInElementsWithResources(const QMap<QString, QString>& map)
+{
+	for (const auto& [elem, srcAttrs] : ELEMENTS_WITH_RESOURCES)
+	{
+		auto elements = elementsByTagName(elem);
+
+		for (const auto& srcAttr : srcAttrs)
+		{
+			for (int i = 0; i < elements.length(); ++i)
+			{
+				auto item = elements.item(i).toElement();
+
+				if (item.isNull() || !item.hasAttribute(srcAttr)) { continue; }
+
+				const QString srcVal = item.attribute(srcAttr);
+
+				const auto it = map.constFind(srcVal);
+				if (it != map.constEnd())
+				{
+					item.setAttribute(srcAttr, *it);
+				}
+			}
+		}
 	}
 }
 
@@ -970,14 +992,13 @@ void DataFile::upgrade_0_4_0_20080622()
 		el.setTagName( "automationpattern" );
 	}
 
-	list = elementsByTagName( "bbtrack" );
-	for( int i = 0; !list.item( i ).isNull(); ++i )
+	std::array typoedThings{elementsByTagName("bbtrack"), elementsByTagName("bbtco")};
+	const auto typo = QRegularExpression{"^Beat/Baseline "};
+	const auto fixed = QString{"Beat/Bassline "};
+	for (auto& t : typoedThings) for (auto i = 0; i < t.length(); ++i)
 	{
-		QDomElement el = list.item( i ).toElement();
-		QString s = el.attribute( "name" );
-		s.replace( QRegExp( "^Beat/Baseline " ),
-						"Beat/Bassline " );
-		el.setAttribute( "name", s );
+		auto el = t.item(i).toElement();
+		el.setAttribute("name", el.attribute("name").replace(typo, fixed));
 	}
 }
 
@@ -995,19 +1016,19 @@ void DataFile::upgrade_0_4_0_beta1()
 		if( !k.isEmpty() )
 		{
 			const QList<QVariant> l =
-				base64::decode( k, QVariant::List ).toList();
+				base64::decode(k, QMetaType::QVariantList).toList();
 			if( !l.isEmpty() )
 			{
 				QString name = l[0].toString();
 				QVariant u = l[1];
 				EffectKey::AttributeMap m;
 				// VST-effect?
-				if( u.type() == QVariant::String )
+				if (typeId(u) == QMetaType::QString)
 				{
 					m["file"] = u.toString();
 				}
 				// LADSPA-effect?
-				else if( u.type() == QVariant::StringList )
+				else if (typeId(u) == QMetaType::QStringList)
 				{
 					const QStringList sl = u.toStringList();
 					m["plugin"] = sl.value( 0 );
@@ -1046,7 +1067,6 @@ void DataFile::upgrade_0_4_0_rc2()
 		el.setAttribute( "shape", QString("%1").arg(s) );
 	}
 }
-
 
 void DataFile::upgrade_1_0_99()
 {
@@ -1111,7 +1131,7 @@ void DataFile::upgrade_1_1_91()
 	{
 		QDomElement el = list.item( i ).toElement();
 		QString s = el.attribute( "src" );
-		s.replace( QRegExp("/samples/bassloopes/"), "/samples/bassloops/" );
+		s.replace(QRegularExpression("/samples/bassloopes/"), "/samples/bassloops/");
 		el.setAttribute( "src", s );
 	}
 
@@ -1159,7 +1179,7 @@ static void upgradeElement_1_2_0_rc2_42( QDomElement & el )
 		int syncmode = el.attribute( "syncmode" ).toInt();
 		QStringList names;
 		QDomNamedNodeMap atts = el.attributes();
-		for( uint i = 0; i < atts.length(); i++ )
+		for (auto i = 0; i < atts.length(); i++)
 		{
 			QString name = atts.item( i ).nodeName();
 			if( name.endsWith( "_numerator" ) )
@@ -1196,12 +1216,11 @@ void DataFile::upgrade_1_2_0_rc3()
 								"pattern" );
 		for( int j = 0; !patterns.item( j ).isNull(); ++j )
 		{
-			int patternLength, steps;
 			QDomElement el = patterns.item( j ).toElement();
 			if( el.attribute( "len" ) != "" )
 			{
-				patternLength = el.attribute( "len" ).toInt();
-				steps = patternLength / 12;
+				int patternLength = el.attribute( "len" ).toInt();
+				int steps = patternLength / 12;
 				el.setAttribute( "steps", steps );
 			}
 		}
@@ -1458,7 +1477,7 @@ void DataFile::upgrade_1_3_0()
 							if(num == 4)
 							{
 								// don't modify port 4, but some other ones:
-								int zoom_port;
+								int zoom_port = 0;
 								if (plugin == "Equalizer5Band")
 									zoom_port = 36;
 								else if (plugin == "Equalizer8Band")
@@ -1612,13 +1631,79 @@ void DataFile::upgrade_1_3_0()
 			}
 		}
 	}
+
+	// Prior to v1.3, colors were stored as a raw integer. These must be
+	// upgraded to hex values
+	std::array colorfulThings{
+		elementsByTagName("track"),
+		elementsByTagName("mixerchannel"),
+		elementsByTagName("automationclip"), elementsByTagName("automationpattern"), // old <automationclip>
+		elementsByTagName("patternclip"), elementsByTagName("bbtco"), // old <patternclip>
+		elementsByTagName("sampleclip"), elementsByTagName("sampletco"), // old <sampleclip>
+		elementsByTagName("midiclip"), elementsByTagName("pattern") // old <midiclip>
+	};
+	for (auto &t : colorfulThings) for (auto i = 0; i < t.length(); ++i)
+	{
+		auto el = t.item(i).toElement();
+		if (!el.hasAttribute("color")) continue;
+		const auto s = el.attribute("color");
+		if (QColor{s}.isValid()) continue; // TODO Qt 6.4: Use QColor::isValidColorName()
+		bool ok;
+		if (auto i = s.toUInt(&ok); ok)
+		{
+			if (auto c = QColor{i}; c.isValid()) { el.setAttribute("color", c.name()); }
+		}
+	}
+}
+
+void DataFile::upgrade_noHiddenAutomationTracks()
+{
+	// convert global automation tracks to non-hidden
+	QDomElement song = firstChildElement("lmms-project")
+		.firstChildElement("song");
+	QDomElement trackContainer = song.firstChildElement("trackcontainer");
+	QDomElement globalAutomationTrack = song.firstChildElement("track");
+	if (!globalAutomationTrack.isNull()
+		&& globalAutomationTrack.attribute("type").toInt() == static_cast<int>(Track::Type::HiddenAutomation))
+	{
+		// global automation clips
+		QDomNodeList automationClips = globalAutomationTrack.elementsByTagName("automationclip");
+		QList<QDomNode> tracksToInsert;
+		for (int i = 0; i < automationClips.length(); ++i)
+		{
+			QDomElement automationClip = automationClips.item(i).toElement();
+			// If automationClip has time nodes, move it to trackcontainer
+			// There are times when an <object> node is present without an
+			// object with the same ID in the file, so we ignore that node
+			if (automationClip.elementsByTagName("time").length() > 1)
+			{
+				QDomElement automationTrackForClip = createElement("track");
+				automationTrackForClip.setAttribute("muted", QString::number(false));
+				automationTrackForClip.setAttribute("solo", QString::number(false));
+				automationTrackForClip.setAttribute("type",
+					QString::number(static_cast<int>(Track::Type::Automation)));
+				automationTrackForClip.setAttribute("name",
+					automationClip.attribute("name", "Automation Track"));
+				QDomElement at = createElement("automationtrack");
+				automationTrackForClip.appendChild(at);
+				automationTrackForClip.appendChild(automationClips.item(i).cloneNode());
+				tracksToInsert.prepend(automationTrackForClip); // To preserve orders
+			}
+		}
+
+		// Insert the tracks at the beginning of trackContainer, preserving their order
+		for (const auto& track : tracksToInsert) {
+			trackContainer.insertBefore(track, trackContainer.firstChild());
+		}
+
+		// Remove the track object just in case
+		globalAutomationTrack.parentNode().removeChild(globalAutomationTrack);
+	}
 }
 
 void DataFile::upgrade_noHiddenClipNames()
 {
-	QDomNodeList tracks = elementsByTagName("track");
-
-	auto clearDefaultNames = [](QDomNodeList clips, QString trackName)
+	constexpr auto clearDefaultNames = [](QDomNodeList clips, QString trackName)
 	{
 		for (int j = 0; j < clips.size(); ++j)
 		{
@@ -1628,24 +1713,20 @@ void DataFile::upgrade_noHiddenClipNames()
 		}
 	};
 
+	auto tracks = elementsByTagName("track");
 	for (int i = 0; i < tracks.size(); ++i)
 	{
-		QDomElement track = tracks.item(i).toElement();
-		QString trackName = track.attribute("name", "");
-
-		QDomNodeList instClips = track.elementsByTagName("pattern");
-		QDomNodeList autoClips = track.elementsByTagName("automationpattern");
-		QDomNodeList bbClips = track.elementsByTagName("bbtco");
-
-		clearDefaultNames(instClips, trackName);
-		clearDefaultNames(autoClips, trackName);
-		clearDefaultNames(bbClips, trackName);
+		auto track = tracks.item(i).toElement();
+		const auto trackName = track.attribute("name", "");
+		clearDefaultNames(track.elementsByTagName("midiclip"), trackName);
+		clearDefaultNames(track.elementsByTagName("automationclip"), trackName);
+		clearDefaultNames(track.elementsByTagName("patternclip"), trackName);
 	}
 }
 
 void DataFile::upgrade_automationNodes()
 {
-	QDomNodeList autoPatterns = elementsByTagName("automationpattern");
+	QDomNodeList autoPatterns = elementsByTagName("automationclip");
 
 	// Go through all automation patterns
 	for (int i = 0; i < autoPatterns.size(); ++i)
@@ -1669,90 +1750,72 @@ void DataFile::upgrade_automationNodes()
 	}
 }
 
-
-/** \brief Note range has been extended to match MIDI specification
- *
- * The non-standard note range previously affected all MIDI-based instruments
- * except OpulenZ, and made them sound an octave lower than they should (#1857).
- */
-void DataFile::upgrade_extendedNoteRange()
+// Convert the negative length notes to StepNotes
+void DataFile::upgrade_noteTypes()
 {
-	auto affected = [](const QDomElement& instrument)
-	{
-		return instrument.attribute("name") == "zynaddsubfx" ||
-			instrument.attribute("name") == "vestige" ||
-			instrument.attribute("name") == "lv2instrument" ||
-			instrument.attribute("name") == "carlapatchbay" ||
-			instrument.attribute("name") == "carlarack";
-	};
+	const auto notes = elementsByTagName("note");
 
-	if (!elementsByTagName("song").item(0).isNull())
+	for (int i = 0; i < notes.size(); ++i)
 	{
-		// Dealing with a project file, go through all the tracks
-		QDomNodeList tracks = elementsByTagName("track");
-		for (int i = 0; !tracks.item(i).isNull(); i++)
+		auto note = notes.item(i).toElement();
+
+		const auto noteSize = note.attribute("len").toInt();
+		if (noteSize < 0)
 		{
-			// Ignore BB container tracks
-			if (tracks.item(i).toElement().attribute("type").toInt() == 1) { continue; }
-
-			QDomNodeList instruments = tracks.item(i).toElement().elementsByTagName("instrument");
-			if (instruments.isEmpty()) { continue; }
-			QDomElement instrument = instruments.item(0).toElement();
-			// Raise the base note of every instrument by 12 to compensate for the change
-			// of A4 key code from 57 to 69. This ensures that notes are labeled correctly.
-			instrument.parentNode().toElement().setAttribute(
-				"basenote",
-				instrument.parentNode().toElement().attribute("basenote").toInt() + 12);
-			// Raise the pitch of all notes in patterns assigned to instruments not affected
-			// by #1857 by an octave. This negates the base note change for normal instruments,
-			// but leaves the MIDI-based instruments sounding an octave lower, preserving their
-			// pitch in existing projects.
-			if (!affected(instrument))
-			{
-				QDomNodeList patterns = tracks.item(i).toElement().elementsByTagName("pattern");
-				for (int i = 0; !patterns.item(i).isNull(); i++)
-				{
-					QDomNodeList notes = patterns.item(i).toElement().elementsByTagName("note");
-					for (int i = 0; !notes.item(i).isNull(); i++)
-					{
-						notes.item(i).toElement().setAttribute(
-							"key",
-							notes.item(i).toElement().attribute("key").toInt() + 12
-						);
-					}
-				}
-			}
+			note.setAttribute("len", DefaultTicksPerBar / 16);
+			note.setAttribute("type", static_cast<int>(Note::Type::Step));
 		}
 	}
-	else
+}
+
+void DataFile::upgrade_fixCMTDelays()
+{
+	static const QMap<QString, QString> nameMap {
+		{ "delay_0,01s", "delay_0.01s" },
+		{ "delay_0,1s", "delay_0.1s" },
+		{ "fbdelay_0,01s", "fbdelay_0.01s" },
+		{ "fbdelay_0,1s", "fbdelay_0.1s" }
+	};
+
+	const auto effects = elementsByTagName("effect");
+
+	for (int i = 0; i < effects.size(); ++i)
 	{
-		// Dealing with a preset, not a song
-		QDomNodeList presets = elementsByTagName("instrumenttrack");
-		if (presets.item(0).isNull()) { return; }
-		QDomElement preset = presets.item(0).toElement();
-		// Common correction for all instrument presets (make base notes match the new MIDI range).
-		// NOTE: Many older presets do not have any basenote defined, assume they were "made for 57".
-		// (Specifying a default like this also happens to fix a FileBrowser bug where previews of presets
-		// with undefined basenote always play with the basenote inherited from previously played preview.)
-		int oldBase = preset.attribute("basenote", "57").toInt();
-		preset.setAttribute("basenote", oldBase + 12);
-		// Extra correction for Zyn, VeSTige, LV2 and Carla (to preserve the original buggy behavior).
-		QDomNodeList instruments = presets.item(0).toElement().elementsByTagName("instrument");
-		if (instruments.isEmpty()) { return; }
-		QDomElement instrument = instruments.item(0).toElement();
-		if (affected(instrument))
+		auto effect = effects.item(i).toElement();
+
+		// We are only interested in LADSPA plugins
+		if (effect.attribute("name") != "ladspaeffect") { continue; }
+
+		// Fetch all attributes (LMMS) beneath the LADSPA effect so that we can check the value of the plugin attribute (XML)
+		auto attributes = effect.elementsByTagName("attribute");
+		for (int j = 0; j < attributes.size(); ++j)
 		{
-			preset.setAttribute("basenote", preset.attribute("basenote").toInt() + 12);
+			auto attribute = attributes.item(j).toElement();
+
+			if (attribute.attribute("name") == "plugin")
+			{
+				const auto attributeValue = attribute.attribute("value");
+
+				const auto it = nameMap.constFind(attributeValue);
+				if (it != nameMap.constEnd())
+				{
+					attribute.setAttribute("value", *it);
+				}
+			}
 		}
 	}
 }
 
 
-/** \brief TripleOscillator switched to using high-quality, alias-free oscillators by default
- *
- * Older projects were made without this feature and would sound differently if loaded
- * with the new default setting. This upgrade routine preserves their old behavior.
- */
+void DataFile::upgrade_extendedNoteRange()
+{
+	auto root = documentElement();
+	UpgradeExtendedNoteRange upgradeExtendedNoteRange(root);
+
+	upgradeExtendedNoteRange.upgrade();
+}
+
+
 void DataFile::upgrade_defaultTripleOscillatorHQ()
 {
 	QDomNodeList tripleoscillators = elementsByTagName("tripleoscillator");
@@ -1775,26 +1838,56 @@ void DataFile::upgrade_mixerRename()
 {
 	// Change nodename <fxmixer> to <mixer>
 	QDomNodeList fxmixer = elementsByTagName("fxmixer");
-	for (int i = 0; !fxmixer.item(i).isNull(); ++i)
+	for (int i = 0; i < fxmixer.length(); ++i)
 	{
-		fxmixer.item(i).toElement().setTagName("mixer");
+		auto item = fxmixer.item(i).toElement();
+		if (item.isNull())
+		{
+			continue;
+		}
+		item.setTagName("mixer");
 	}
 
 	// Change nodename <fxchannel> to <mixerchannel>
 	QDomNodeList fxchannel = elementsByTagName("fxchannel");
-	for (int i = 0; !fxchannel.item(i).isNull(); ++i)
+	for (int i = 0; i < fxchannel.length(); ++i)
 	{
-		fxchannel.item(i).toElement().setTagName("mixerchannel");
+		auto item = fxchannel.item(i).toElement();
+		if (item.isNull())
+		{
+			continue;
+		}
+		item.setTagName("mixerchannel");
 	}
 
 	// Change the attribute fxch of element <instrumenttrack> to mixch
 	QDomNodeList fxch = elementsByTagName("instrumenttrack");
-	for(int i = 0; !fxch.item(i).isNull(); ++i)
+	for (int i = 0; i < fxch.length(); ++i)
 	{
-		if(fxch.item(i).toElement().hasAttribute("fxch"))
+		auto item = fxch.item(i).toElement();
+		if (item.isNull())
 		{
-			fxch.item(i).toElement().setAttribute("mixch", fxch.item(i).toElement().attribute("fxch"));
-			fxch.item(i).toElement().removeAttribute("fxch");
+			continue;
+		}
+		if (item.hasAttribute("fxch"))
+		{
+			item.setAttribute("mixch", item.attribute("fxch"));
+			item.removeAttribute("fxch");
+		}
+	}
+	// Change the attribute fxch of element <sampletrack> to mixch
+	fxch = elementsByTagName("sampletrack");
+	for (int i = 0; i < fxch.length(); ++i)
+	{
+		auto item = fxch.item(i).toElement();
+		if (item.isNull())
+		{
+			continue;
+		}
+		if (item.hasAttribute("fxch"))
+		{
+			item.setAttribute("mixch", item.attribute("fxch"));
+			item.removeAttribute("fxch");
 		}
 	}
 }
@@ -1825,14 +1918,177 @@ void DataFile::upgrade_bbTcoRename()
 	for (int i = 0; !elements.item(i).isNull(); ++i)
 	{
 		auto e = elements.item(i).toElement();
-		static_assert(Track::PatternTrack == 1, "Must be type=1 for backwards compatibility");
-		if (e.attribute("type").toInt() == Track::PatternTrack)
+		static_assert(Track::Type::Pattern == static_cast<Track::Type>(1), "Must be type=1 for backwards compatibility");
+		if (static_cast<Track::Type>(e.attribute("type").toInt()) == Track::Type::Pattern)
 		{
 			e.setAttribute("name", e.attribute("name").replace("Beat/Bassline", "Pattern"));
 		}
 	}
 }
 
+
+// Set LFO speed to 0.01 on projects made before sample-and-hold PR
+void DataFile::upgrade_sampleAndHold()
+{
+	QDomNodeList elements = elementsByTagName("lfocontroller");
+	for (int i = 0; i < elements.length(); ++i)
+	{
+		if (elements.item(i).isNull()) { continue; }
+		auto e = elements.item(i).toElement();
+		// Correct old random wave LFO speeds
+		if (e.attribute("wave").toInt() == 6)
+		{
+			e.setAttribute("speed", 0.01f);
+		}
+	}
+}
+
+
+static QMap<QString, QString> buildReplacementMap()
+{
+	static constexpr auto loopBPMs = std::array{
+		std::pair{"bassloops/briff01", "140"},
+		std::pair{"bassloops/briff01", "140"},
+		std::pair{"bassloops/rave_bass01", "180"},
+		std::pair{"bassloops/rave_bass02", "180"},
+		std::pair{"bassloops/tb303_01", "123"},
+		std::pair{"bassloops/techno_bass01", "140"},
+		std::pair{"bassloops/techno_bass02", "140"},
+		std::pair{"bassloops/techno_synth01", "140"},
+		std::pair{"bassloops/techno_synth02", "140"},
+		std::pair{"bassloops/techno_synth03", "130"},
+		std::pair{"bassloops/techno_synth04", "140"},
+		std::pair{"beats/909beat01", "122"},
+		std::pair{"beats/break01", "168"},
+		std::pair{"beats/break02", "141"},
+		std::pair{"beats/break03", "168"},
+		std::pair{"beats/electro_beat01", "120"},
+		std::pair{"beats/electro_beat02", "119"},
+		std::pair{"beats/house_loop01", "142"},
+		std::pair{"beats/jungle01", "168"},
+		std::pair{"beats/rave_hihat01", "180"},
+		std::pair{"beats/rave_hihat02", "180"},
+		std::pair{"beats/rave_kick01", "180"},
+		std::pair{"beats/rave_kick02", "180"},
+		std::pair{"beats/rave_snare01", "180"},
+		std::pair{"latin/latin_brass01", "140"},
+		std::pair{"latin/latin_guitar01", "126"},
+		std::pair{"latin/latin_guitar02", "140"},
+		std::pair{"latin/latin_guitar03", "120"},
+	};
+
+	QMap<QString, QString> namesToNamesWithBPMsMap;
+
+	auto insertEntry = [&namesToNamesWithBPMsMap](const QString& originalName, const QString& bpm, const QString& prefix = "", const QString& extension = "ogg")
+	{
+		const QString original = prefix + originalName + "." + extension;
+		const QString replacement = prefix + originalName + " - " + bpm + " BPM." + extension;
+
+		namesToNamesWithBPMsMap.insert(original, replacement);
+	};
+
+	for (const auto & loopBPM : loopBPMs)
+	{
+		insertEntry(loopBPM.first, loopBPM.second);
+		insertEntry(loopBPM.first, loopBPM.second, "factorysample:");
+	}
+
+	return namesToNamesWithBPMsMap;
+}
+
+// Change loops' filenames in <sampleclip>s
+void DataFile::upgrade_loopsRename()
+{
+	static const QMap<QString, QString> namesToNamesWithBPMsMap = buildReplacementMap();
+
+	mapSrcAttributeInElementsWithResources(namesToNamesWithBPMsMap);
+}
+
+void DataFile::upgrade_midiCCIndexing()
+{
+	static constexpr std::array attributesToUpdate{"inputcontroller", "outputcontroller"};
+
+	QDomNodeList elements = elementsByTagName("Midicontroller");
+	for(int i = 0; i < elements.length(); i++)
+	{
+		if (elements.item(i).isNull()) { continue; }
+		auto element = elements.item(i).toElement();
+		for (const char* attrName : attributesToUpdate)
+		{
+			if (element.hasAttribute(attrName))
+			{
+				int cc = element.attribute(attrName).toInt();
+				element.setAttribute(attrName, cc - 1);
+			}
+		}
+	}
+}
+
+void DataFile::findProblematicLadspaPlugins()
+{
+	// This is not an upgrade but a check for potentially problematic LADSPA
+	// controls. See #5738 for more details.
+
+	const QDomNodeList ladspacontrols = elementsByTagName("ladspacontrols");
+
+	uint numberOfProblematicPlugins = 0;
+
+	for (int i = 0; i < ladspacontrols.size(); ++i)
+	{
+		const QDomElement ladspacontrol = ladspacontrols.item(i).toElement();
+
+		const auto attributes = ladspacontrol.attributes();
+		for (int j = 0; j < attributes.length(); ++j)
+		{
+			const auto attribute = attributes.item(j);
+			const auto name = attribute.nodeName();
+			if (name != "ports" && name.startsWith("port"))
+			{
+				++numberOfProblematicPlugins;
+				break;
+			}
+		}
+	}
+
+	if (numberOfProblematicPlugins > 0)
+	{
+		QMessageBox::warning(nullptr, QObject::tr("LADSPA plugins"),
+			QObject::tr("The project contains %1 LADSPA plugin(s) which might have not been restored correctly! Please check the project.").arg(numberOfProblematicPlugins));
+	}
+}
+
+void DataFile::upgrade_fixBassLoopsTypo()
+{
+	static const QMap<QString, QString> replacementMap = {
+		{ "bassloopes/briff01.ogg", "bassloops/briff01 - 140 BPM.ogg" },
+		{ "bassloopes/rave_bass01.ogg", "bassloops/rave_bass01 - 180 BPM.ogg" },
+		{ "bassloopes/rave_bass02.ogg", "bassloops/rave_bass02 - 180 BPM.ogg" },
+		{ "bassloopes/tb303_01.ogg","bassloops/tb303_01 - 123 BPM.ogg" },
+		{ "bassloopes/techno_bass01.ogg", "bassloops/techno_bass01 - 140 BPM.ogg" },
+		{ "bassloopes/techno_bass02.ogg", "bassloops/techno_bass02 - 140 BPM.ogg" },
+		{ "bassloopes/techno_synth01.ogg", "bassloops/techno_synth01 - 140 BPM.ogg" },
+		{ "bassloopes/techno_synth02.ogg", "bassloops/techno_synth02 - 140 BPM.ogg" },
+		{ "bassloopes/techno_synth03.ogg", "bassloops/techno_synth03 - 130 BPM.ogg" },
+		{ "bassloopes/techno_synth04.ogg", "bassloops/techno_synth04 - 140 BPM.ogg" }
+	};
+
+	mapSrcAttributeInElementsWithResources(replacementMap);
+}
+
+void DataFile::upgrade_hoistTrackName()
+{
+	auto tracks = elementsByTagName("track");
+	for (auto i = 0; i < tracks.length(); ++i)
+	{
+		auto track = tracks.item(i).toElement();
+		if (!track.attribute("name", "").isEmpty()) continue;
+		auto child = tracks.item(i).firstChild().toElement();
+		// First child should always be a <*track>; see Track::saveTrack()
+		if (!child.hasAttribute("name")) continue;
+		track.setAttribute("name", child.attribute("name"));
+		child.removeAttribute("name");
+	}
+}
 
 void DataFile::upgrade()
 {
@@ -1853,8 +2109,10 @@ void DataFile::upgrade()
 	documentElement().setAttribute( "type", typeName( type() ) );
 	documentElement().setAttribute( "creator", "LMMS" );
 	documentElement().setAttribute( "creatorversion", LMMS_VERSION );
+	documentElement().setAttribute("creatorplatform", QSysInfo::kernelType());
+	documentElement().setAttribute("creatorplatformtype", QSysInfo::productType());
 
-	if( type() == SongProject || type() == SongProjectTemplate )
+	if( type() == Type::SongProject || type() == Type::SongProjectTemplate )
 	{
 		// Time-signature
 		if ( !m_head.hasAttribute( "timesig_numerator" ) )
@@ -1877,13 +2135,13 @@ void DataFile::loadData( const QByteArray & _data, const QString & _sourceFile )
 {
 	QString errorMsg;
 	int line = -1, col = -1;
-	if( !setContent( _data, &errorMsg, &line, &col ) )
+	if (!lmms::setContent(*this, _data, &errorMsg, &line, &col))
 	{
 		// parsing failed? then try to uncompress data
 		QByteArray uncompressed = qUncompress( _data );
 		if( !uncompressed.isEmpty() )
 		{
-			if( setContent( uncompressed, &errorMsg, &line, &col ) )
+			if (lmms::setContent(*this, uncompressed, &errorMsg, &line, &col))
 			{
 				line = col = -1;
 			}
@@ -1932,8 +2190,8 @@ void DataFile::loadData( const QByteArray & _data, const QString & _sourceFile )
 		ProjectVersion createdWith = root.attribute("creatorversion");
 		ProjectVersion openedWith = LMMS_VERSION;
 
-		if (createdWith.setCompareType(ProjectVersion::Minor)
-		 !=  openedWith.setCompareType(ProjectVersion::Minor)
+		if (createdWith.setCompareType(ProjectVersion::CompareType::Minor)
+		 !=  openedWith.setCompareType(ProjectVersion::CompareType::Minor)
 		 && gui::getGUI() != nullptr && root.attribute("type") == "song"
 		){
 			auto projectType = _sourceFile.endsWith(".mpt") ?
@@ -1983,6 +2241,5 @@ unsigned int DataFile::legacyFileVersion()
 	// Convert the iterator to an index, which is our file version (starting at 0)
 	return std::distance( UPGRADE_VERSIONS.begin(), firstRequiredUpgrade );
 }
-
 
 } // namespace lmms

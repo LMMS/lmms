@@ -22,14 +22,12 @@
  *
  */
 
-#ifndef LINKEDMODELGROUPVIEWS_H
-#define LINKEDMODELGROUPVIEWS_H
-
+#ifndef LMMS_GUI_LINKED_MODEL_GROUP_VIEWS_H
+#define LMMS_GUI_LINKED_MODEL_GROUP_VIEWS_H
 
 #include <cstddef>
 #include <memory>
 #include <QWidget>
-
 
 namespace lmms
 {
@@ -42,7 +40,7 @@ class LinkedModelGroups;
 namespace gui
 {
 
-class Control;
+class Control;  // IWYU pragma: keep
 
 /**
 	@file LinkedModelGroupViews.h
@@ -64,12 +62,11 @@ class Control;
 class LinkedModelGroupView : public QWidget
 {
 public:
-	/**
-		@param colNum numbers of columns for the controls
-			(link LEDs not counted)
-	*/
-	LinkedModelGroupView(QWidget* parent, LinkedModelGroup* model,
-		std::size_t colNum);
+	//! @param parent The parent widget
+	//! @param model The linked model group
+	//! @param colNum numbers of columns for the controls (link LEDs not counted)
+	LinkedModelGroupView(QWidget* parent, LinkedModelGroup* model, std::size_t colNum);
+
 	~LinkedModelGroupView() override = default;
 
 	//! Reconnect models if model changed
@@ -120,4 +117,4 @@ private:
 
 } // namespace lmms
 
-#endif // LINKEDMODELGROUPVIEWS_H
+#endif // LMMS_GUI_LINKED_MODEL_GROUP_VIEWS_H

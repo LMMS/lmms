@@ -25,6 +25,8 @@
 #include "PatternEditor.h"
 
 #include <QAction>
+#include <QDomElement>
+#include <QVBoxLayout>
 
 #include "ClipView.h"
 #include "ComboBox.h"
@@ -35,6 +37,7 @@
 #include "PatternTrack.h"
 #include "Song.h"
 #include "StringPairDrag.h"
+#include "TimeLineWidget.h"
 #include "TrackView.h"
 
 #include "MidiClip.h"
@@ -46,9 +49,27 @@ namespace lmms::gui
 
 PatternEditor::PatternEditor(PatternStore* ps) :
 	TrackContainerView(ps),
-	m_ps(ps)
+	m_ps(ps),
+	m_maxClipLength(TimePos::ticksPerBar())
 {
 	setModel(ps);
+
+	m_timeLine = new TimeLineWidget(trackHeadWidth(), 32, pixelsPerBar(),
+		Engine::getSong()->getTimeline(Song::PlayMode::Pattern),
+		m_currentPosition, this
+	);
+	connect(m_timeLine->timeline(), &Timeline::positionChanged, this, &PatternEditor::updatePosition);
+	connect(this, &TrackContainerView::trackHeadWidthChanged, m_timeLine, [this](int width){ 
+		m_timeLine->setXOffset(width); 
+		updatePixelsPerBar();
+	});
+	static_cast<QVBoxLayout*>(layout())->insertWidget(0, m_timeLine);
+
+	connect(m_ps, &PatternStore::trackUpdated,
+		this, &PatternEditor::updateMaxSteps);
+
+	setFocusPolicy(Qt::StrongFocus);
+	setFocus();
 }
 
 
@@ -69,16 +90,17 @@ void PatternEditor::cloneSteps()
 
 void PatternEditor::removeSteps()
 {
-	TrackContainer::TrackList tl = model()->tracks();
+	const TrackContainer::TrackList& tl = model()->tracks();
 
 	for (const auto& track : tl)
 	{
-		if (track->type() == Track::InstrumentTrack)
+		if (track->type() == Track::Type::Instrument)
 		{
 			auto p = static_cast<MidiClip*>(track->getClip(m_ps->currentPattern()));
 			p->removeSteps();
 		}
 	}
+	updateMaxSteps();
 }
 
 
@@ -86,7 +108,7 @@ void PatternEditor::removeSteps()
 
 void PatternEditor::addSampleTrack()
 {
-	(void) Track::create( Track::SampleTrack, model() );
+	(void) Track::create( Track::Type::Sample, model() );
 }
 
 
@@ -94,7 +116,7 @@ void PatternEditor::addSampleTrack()
 
 void PatternEditor::addAutomationTrack()
 {
-	(void) Track::create( Track::AutomationTrack, model() );
+	(void) Track::create( Track::Type::Automation, model() );
 }
 
 
@@ -113,11 +135,14 @@ void PatternEditor::removeViewsForPattern(int pattern)
 void PatternEditor::saveSettings(QDomDocument& doc, QDomElement& element)
 {
 	MainWindow::saveWidgetState( parentWidget(), element );
+	element.setAttribute("trackheadwidth", trackHeadWidth());
 }
 
 void PatternEditor::loadSettings(const QDomElement& element)
 {
 	MainWindow::restoreWidgetState(parentWidget(), element);
+	setTrackHeadWidth(element.attribute("trackheadwidth", QString::number(trackHeadWidth())).toInt());
+	updateMaxSteps();
 }
 
 
@@ -135,10 +160,10 @@ void PatternEditor::dropEvent(QDropEvent* de)
 
 		// Ensure pattern clips exist
 		bool hasValidPatternClips = false;
-		if (t->getClips().size() == m_ps->numOfPatterns())
+		if (t->getClips().size() == static_cast<std::size_t>(m_ps->numOfPatterns()))
 		{
 			hasValidPatternClips = true;
-			for (int i = 0; i < t->getClips().size(); ++i)
+			for (auto i = std::size_t{0}; i < t->getClips().size(); ++i)
 			{
 				if (t->getClips()[i]->startPosition() != TimePos(i, 0))
 				{
@@ -160,27 +185,61 @@ void PatternEditor::dropEvent(QDropEvent* de)
 	{
 		TrackContainerView::dropEvent( de );
 	}
+	updateMaxSteps();
 }
 
 
+void PatternEditor::resizeEvent(QResizeEvent* re)
+{
+	updatePixelsPerBar();
+	setMaxTrackHeadWidth(width() - MinPatternWidthPixels - 2 * ClipView::BORDER_WIDTH);
+}
 
 
 void PatternEditor::updatePosition()
 {
 	//realignTracks();
-	emit positionChanged( m_currentPosition );
+	for (const auto& trackView : trackViews())
+	{
+		trackView->update();
+	}
+	emit positionChanged(m_currentPosition);
 }
 
+void PatternEditor::updatePixelsPerBar()
+{
+	setPixelsPerBar(m_maxClipLength != 0
+		? (width() - trackHeadWidth()) * TimePos::ticksPerBar() / m_maxClipLength
+		: (width() - trackHeadWidth()));
+	m_timeLine->setPixelsPerBar(pixelsPerBar());
+}
 
+void PatternEditor::updateMaxSteps()
+{
+	const TrackContainer::TrackList& tl = model()->tracks();
+
+	m_maxClipLength = 0;
+	for (const auto& track : tl)
+	{
+		auto clip = track->getClip(m_ps->currentPattern());
+		if (track->type() == Track::Type::Automation || track->type() == Track::Type::Sample)
+		{
+			// The length of automation and sample clips is updated to match the pattern length.
+			clip->updateLength();
+		}
+		m_maxClipLength = std::max(m_maxClipLength, static_cast<tick_t>(clip->length()));
+	}
+	updatePixelsPerBar();
+}
 
 
 void PatternEditor::makeSteps( bool clone )
 {
-	TrackContainer::TrackList tl = model()->tracks();
+	const TrackContainer::TrackList& tl = model()->tracks();
 
 	for (const auto& track : tl)
 	{
-		if (track->type() == Track::InstrumentTrack)
+		if (track->type() == Track::Type::Instrument)
 		{
 			auto p = static_cast<MidiClip*>(track->getClip(m_ps->currentPattern()));
 			if( clone )
@@ -192,6 +251,7 @@ void PatternEditor::makeSteps( bool clone )
 			}
 		}
 	}
+	updateMaxSteps();
 }
 
 // Creates a clone of the current pattern track with the same content, but no clips in the song editor
@@ -233,15 +293,7 @@ PatternEditorWindow::PatternEditorWindow(PatternStore* ps) :
 	connect(m_toolBar, SIGNAL(dragEntered(QDragEnterEvent*)), m_editor, SLOT(dragEnterEvent(QDragEnterEvent*)));
 	connect(m_toolBar, SIGNAL(dropped(QDropEvent*)), m_editor, SLOT(dropEvent(QDropEvent*)));
 
-	// TODO: Use style sheet
-	if (ConfigManager::inst()->value("ui", "compacttrackbuttons").toInt())
-	{
-		setMinimumWidth(TRACK_OP_WIDTH_COMPACT + DEFAULT_SETTINGS_WIDGET_WIDTH_COMPACT + 2 * ClipView::BORDER_WIDTH + 384);
-	}
-	else
-	{
-		setMinimumWidth(TRACK_OP_WIDTH + DEFAULT_SETTINGS_WIDGET_WIDTH + 2 * ClipView::BORDER_WIDTH + 384);
-	}
+	setMinimumWidth(MINIMUM_TRACK_WIDTH + 2 * ClipView::BORDER_WIDTH + PatternEditor::MinPatternWidthPixels);
 
 	m_playAction->setToolTip(tr("Play/pause current pattern (Space)"));
 	m_stopAction->setToolTip(tr("Stop playback of current pattern (Space)"));
@@ -285,6 +337,7 @@ PatternEditorWindow::PatternEditorWindow(PatternStore* ps) :
 
 	connect(&ps->m_patternComboBoxModel, SIGNAL(dataChanged()),
 			m_editor, SLOT(updatePosition()));
+	connect(&ps->m_patternComboBoxModel, &ComboBoxModel::dataChanged, m_editor, &PatternEditor::updateMaxSteps);
 
 	auto viewNext = new QAction(this);
 	connect(viewNext, SIGNAL(triggered()), m_patternComboBox, SLOT(selectNext()));
@@ -300,13 +353,13 @@ PatternEditorWindow::PatternEditorWindow(PatternStore* ps) :
 
 QSize PatternEditorWindow::sizeHint() const
 {
-	return {minimumWidth() + 10, 300};
+	return {m_editor->trackHeadWidth() + 2 * ClipView::BORDER_WIDTH + PatternEditor::MinPatternWidthPixels, 300};
 }
 
 
 void PatternEditorWindow::play()
 {
-	if (Engine::getSong()->playMode() != Song::Mode_PlayPattern)
+	if (Engine::getSong()->playMode() != Song::PlayMode::Pattern)
 	{
 		Engine::getSong()->playPattern();
 	}

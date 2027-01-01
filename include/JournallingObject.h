@@ -22,12 +22,12 @@
  *
  */
 
-#ifndef JOURNALLING_OBJECT_H
-#define JOURNALLING_OBJECT_H
+#ifndef LMMS_JOURNALLING_OBJECT_H
+#define LMMS_JOURNALLING_OBJECT_H
 
 #include <QStack>
 
-#include "lmms_basics.h"
+#include "LmmsTypes.h"
 #include "SerializingObject.h"
 
 namespace lmms
@@ -65,6 +65,9 @@ public:
 
 	void restoreState( const QDomElement & _this ) override;
 
+
+	void cloneState( QDomDocument & _doc, QDomElement & _parent );
+
 	inline bool isJournalling() const
 	{
 		return m_journalling;
@@ -98,10 +101,10 @@ private:
 
 	QStack<bool> m_journallingStateStack;
 
+	static void replaceJournalIDs(QDomElement current);
 } ;
 
 
 } // namespace lmms
 
-#endif
-
+#endif // LMMS_JOURNALLING_OBJECT_H

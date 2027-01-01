@@ -24,8 +24,12 @@
  */
 
 #include "MidiClient.h"
-#include "MidiPort.h"
 
+#include <array>
+
+#include <algorithm>
+
+#include "MidiPort.h"
 
 namespace lmms
 {
@@ -71,11 +75,9 @@ void MidiClient::removePort( MidiPort* port )
 		return;
 	}
 
-	QVector<MidiPort *>::Iterator it =
-		std::find( m_midiPorts.begin(), m_midiPorts.end(), port );
-	if( it != m_midiPorts.end() )
+	if (auto it = std::ranges::find(m_midiPorts, port); it != m_midiPorts.end())
 	{
-		m_midiPorts.erase( it );
+		m_midiPorts.erase(it);
 	}
 }
 

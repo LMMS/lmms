@@ -25,14 +25,17 @@
 
 #include <array>
 
-#include <QFile>
 #include <QApplication>
+#include <QFile>
+#include <QFileInfo>
 #include <QPainter>
-#include <QPainterPath>
+#include <QPainterPath>  // IWYU pragma: keep
 #include <QStyleFactory>
 #include <QStyleOption>
 
+#include "embed.h"
 #include "LmmsStyle.h"
+#include "TextFloat.h"
 
 
 namespace lmms::gui
@@ -137,6 +140,29 @@ LmmsStyle::LmmsStyle() :
 	file.open( QIODevice::ReadOnly );
 	qApp->setStyleSheet( file.readAll() );
 
+	m_styleReloader.addPath(QFileInfo{file}.absoluteFilePath());
+	connect(&m_styleReloader, &QFileSystemWatcher::fileChanged, this,
+		[this](const QString& path)
+		{
+			if (auto file = QFile{path}; file.exists())
+			{
+				file.open(QIODevice::ReadOnly);
+				qApp->setStyleSheet(file.readAll());
+				TextFloat::displayMessage(
+					tr("Theme updated"),
+					tr("LMMS theme file %1 has been reloaded.").arg(file.fileName()),
+					embed::getIconPixmap("colorize"),
+					3000
+				);
+				// Handle delete + overwrite events
+				if (!m_styleReloader.files().contains(path))
+				{
+					m_styleReloader.addPath(path);
+				}
+			}
+		}
+	);
+
 	if( s_palette != nullptr ) { qApp->setPalette( *s_palette ); }
 
 	setBaseStyle( QStyleFactory::create( "Fusion" ) );
@@ -189,7 +215,7 @@ void LmmsStyle::drawComplexControl( ComplexControl control,
 /*	else if( control == CC_ScrollBar )
 	{
 		painter->fillRect( option->rect, QApplication::palette().color( QPalette::Active,
-							QPalette::Background ) );
+							QPalette::Window ) );
 
 	}*/
 	QProxyStyle::drawComplexControl( control, option, painter, widget );

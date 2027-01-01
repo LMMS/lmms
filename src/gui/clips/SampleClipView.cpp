@@ -27,13 +27,22 @@
 #include <QApplication>
 #include <QMenu>
 #include <QPainter>
+#include <QGraphicsView>
+#include <QLineEdit>
+#include <QVBoxLayout>
 
+#include "FileDialog.h"
+#include "GuiApplication.h"
+#include "AutomationEditor.h"
 #include "embed.h"
+#include "FontHelper.h"
 #include "PathUtil.h"
-#include "SampleBuffer.h"
 #include "SampleClip.h"
+#include "SampleThumbnailRenderer.h"
 #include "Song.h"
 #include "StringPairDrag.h"
+#include "TrackContainerView.h"
+#include "TrackView.h"
 
 namespace lmms::gui
 {
@@ -42,10 +51,41 @@ namespace lmms::gui
 SampleClipView::SampleClipView( SampleClip * _clip, TrackView * _tv ) :
 	ClipView( _clip, _tv ),
 	m_clip( _clip ),
-	m_paintPixmap()
+	m_paintPixmap(),
+	m_paintPixmapXPosition(0)
 {
+	auto renameLineEditScene = new QGraphicsScene{};
+	m_renameLineEdit = new QLineEdit{m_clip->getName(), nullptr};
+
 	// update UI and tooltip
 	updateSample();
+
+	// Initialize renaming-related data
+	{
+		m_renameLineEdit->setFont(adjustedToPixelSize(font(), DEFAULT_FONT_SIZE));
+		m_renameLineEdit->setReadOnly(true);
+
+		m_renameLineEditView = new QGraphicsView{};
+		m_renameLineEditView->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+		m_renameLineEditView->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+		m_renameLineEditView->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+		m_renameLineEditView->setScene(renameLineEditScene);
+
+		m_renameLineEditView->setStyleSheet("background: transparent; border: 0px;");
+
+		renameLineEditScene->addWidget(m_renameLineEdit);
+
+		auto mainLayout = new QVBoxLayout{this};
+		mainLayout->setContentsMargins(0, 0, 0, 0);
+		mainLayout->setSpacing(0);
+
+		mainLayout->addWidget(m_renameLineEditView, 0, Qt::AlignTop | Qt::AlignLeft);
+
+		m_renameLineEditView->hide();
+
+		connect(m_renameLineEdit, &QLineEdit::editingFinished, this, &SampleClipView::renameFinished);
+	}
+
 
 	// track future changes of SampleClip
 	connect(m_clip, SIGNAL(sampleChanged()), this, SLOT(updateSample()));
@@ -55,14 +95,37 @@ SampleClipView::SampleClipView( SampleClip * _clip, TrackView * _tv ) :
 	setStyle( QApplication::style() );
 }
 
+void SampleClipView::keyPressEvent(QKeyEvent* ke)
+{
+	// Only care about key inputs if in rename process
+	if (!m_inRename) { return; }
+
+	if (ke->key() == Qt::Key_Enter || ke->key() == Qt::Key_Return)
+	{
+		renameFinished();
+	}
+	else if (ke->key() == Qt::Key_Escape)
+	{
+		m_renameCancelled = true;
+		renameFinished();
+	}
+	else
+	{
+		ke->ignore();
+	}
+}
+
 void SampleClipView::updateSample()
 {
 	update();
+
 	// set tooltip to filename so that user can see what sample this
 	// sample-clip contains
-	setToolTip(m_clip->m_sampleBuffer->audioFile() != "" ?
-					PathUtil::toAbsolute(m_clip->m_sampleBuffer->audioFile()) :
-					tr( "Double-click to open sample" ) );
+	setToolTip(
+		!m_clip->m_sample.sampleFile().isEmpty()
+			? PathUtil::toAbsolute(m_clip->m_sample.sampleFile())
+			: tr("Double-click to open sample")
+	);
 }
 
 
@@ -83,7 +146,28 @@ void SampleClipView::constructContextMenu(QMenu* cm)
 		SLOT(reverseSample())
 	);
 
+	cm->addAction(
+		embed::getIconPixmap("automation_ghost_note"),
+		tr("Set as ghost in automation editor"),
+		this,
+		SLOT(setAutomationGhost())
+	);
 
+	cm->addSeparator();
+
+	auto resetNameAction = cm->addAction(
+			embed::getIconPixmap("reload"),
+			tr("Reset name"),
+			this,
+			SLOT(resetClipName()));
+	resetNameAction->setEnabled(m_clip->sampleLength() != 0);
+
+	auto renameAction = cm->addAction(
+			embed::getIconPixmap("edit_rename"),
+			tr("Change name"),
+			this,
+			SLOT(renameClip()));
+	renameAction->setEnabled(m_clip->sampleLength() != 0);
 }
 
 
@@ -112,12 +196,10 @@ void SampleClipView::dropEvent( QDropEvent * _de )
 	}
 	else if( StringPairDrag::decodeKey( _de ) == "sampledata" )
 	{
-		m_clip->m_sampleBuffer->loadFromBase64(
-					StringPairDrag::decodeValue( _de ) );
+		m_clip->setSampleBuffer(SampleBuffer::fromBase64(StringPairDrag::decodeValue(_de)));
 		m_clip->updateLength();
 		update();
 		_de->accept();
-		Engine::getSong()->setModified();
 	}
 	else
 	{
@@ -171,19 +253,22 @@ void SampleClipView::mouseReleaseEvent(QMouseEvent *_me)
 
 void SampleClipView::mouseDoubleClickEvent( QMouseEvent * )
 {
-	QString af = m_clip->m_sampleBuffer->openAudioFile();
+	if (m_trackView->trackContainerView()->knifeMode()) { return; }
 
-	if ( af.isEmpty() ) {} //Don't do anything if no file is loaded
-	else if ( af == m_clip->m_sampleBuffer->audioFile() )
-	{	//Instead of reloading the existing file, just reset the size
-		int length = (int) ( m_clip->m_sampleBuffer->frames() / Engine::framesPerTick() );
-		m_clip->changeLength(length);
+	const QString selectedAudioFile = FileDialog::openAudioFile();
+
+	if (selectedAudioFile.isEmpty()) { return; }
+	
+	if (!m_clip->hasSampleFileLoaded(selectedAudioFile))
+	{
+		auto sampleBuffer = SampleBuffer::fromFile(selectedAudioFile);
+		if (sampleBuffer != SampleBuffer::emptyBuffer())
+		{
+			m_clip->setSampleBuffer(sampleBuffer);
+			m_clip->fileChanged(selectedAudioFile);
+		}
 	}
-	else
-	{	//Otherwise load the new file as ususal
-		m_clip->setSampleFile( af );
-		Engine::getSong()->setModified();
-	}
+	m_clip->updateLength();
 }
 
 
@@ -195,15 +280,22 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 
 	if( !needsUpdate() )
 	{
-		painter.drawPixmap( 0, 0, m_paintPixmap );
+		painter.drawPixmap(m_paintPixmapXPosition, 0, m_paintPixmap);
 		return;
 	}
 
 	setNeedsUpdate( false );
 
-	if (m_paintPixmap.isNull() || m_paintPixmap.size() != size())
+	const auto trackViewWidth = getTrackView()->rect().width();
+
+	// Use the clip's height to avoid artifacts when rendering while something else is overlaying the clip.
+	const auto viewPortRect = QRect(0, 0, trackViewWidth * 2, rect().height());
+
+	m_paintPixmapXPosition = std::max(0, pe->rect().x() - trackViewWidth);
+
+	if (m_paintPixmap.isNull() || m_paintPixmap.size() != viewPortRect.size())
 	{
-		m_paintPixmap = QPixmap(size());
+		m_paintPixmap = QPixmap(viewPortRect.size());
 	}
 
 	QPainter p( &m_paintPixmap );
@@ -231,11 +323,7 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 		p.fillRect( rect(), c );
 	}
 
-	auto clipColor = m_clip->hasColor()
-			? (m_clip->usesCustomClipColor()
-				? m_clip->color()
-				: m_clip->getTrack()->color())
-			: painter.pen().brush().color();
+	auto clipColor = m_clip->color().value_or(m_clip->getTrack()->color().value_or(painter.pen().brush().color()));
 
 	p.setPen(clipColor);
 
@@ -259,28 +347,43 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 	float nom = Engine::getSong()->getTimeSigModel().getNumerator();
 	float den = Engine::getSong()->getTimeSigModel().getDenominator();
 	float ticksPerBar = DefaultTicksPerBar * nom / den;
+	float offsetStart = m_clip->startTimeOffset() / ticksPerBar * pixelsPerBar();
+	float sampleLength = m_clip->sampleLength() * ppb / ticksPerBar;
 
-	float offset =  m_clip->startTimeOffset() / ticksPerBar * pixelsPerBar();
-	QRect r = QRect( offset, spacing,
-			qMax( static_cast<int>( m_clip->sampleLength() * ppb / ticksPerBar ), 1 ), rect().bottom() - 2 * spacing );
-	m_clip->m_sampleBuffer->visualize( p, r, pe->rect() );
+	const auto& sample = m_clip->m_sample;
+	const auto sampleRextX = static_cast<int>(offsetStart) - m_paintPixmapXPosition;
+	const auto param = SampleThumbnailRenderer::VisualizationParameters{.cache = m_clip->sampleThumbnailCache(),
+		.rect = QRect(sampleRextX, spacing, sampleLength, height() - spacing),
+		.amplification = sample.amplification(),
+		.reversed = sample.reversed()};
 
-	QString name = PathUtil::cleanName(m_clip->m_sampleBuffer->audioFile());
-	paintTextLabel(name, p);
+	SampleThumbnailRenderer::visualize(p, param);
+
+	if (!m_inRename) // Otherwise replaced by renaming QLineEdit
+	{
+		paintTextLabel(m_clip->getNameRef(), p);
+	}
+	else
+	{
+		m_renameLineEdit->setFixedWidth(std::min(width(), m_renameLineEditMaxWidth));
+	}
 
 	// disable antialiasing for borders, since its not needed
 	p.setRenderHint( QPainter::Antialiasing, false );
 
 	// inner border
 	p.setPen( c.lighter( 135 ) );
-	p.drawRect( 1, 1, rect().right() - BORDER_WIDTH,
+	p.drawRect(
+		-m_paintPixmapXPosition + 1,
+		1,
+		rect().right() - BORDER_WIDTH,
 		rect().bottom() - BORDER_WIDTH );
 
 	// outer border
 	p.setPen( c.darker( 200 ) );
-	p.drawRect( 0, 0, rect().right(), rect().bottom() );
+	p.drawRect(-m_paintPixmapXPosition, 0, rect().right(), rect().bottom());
 
-	// draw the 'muted' pixmap only if the clip was manualy muted
+	// draw the 'muted' pixmap only if the clip was manually muted
 	if( m_clip->isMuted() )
 	{
 		const int spacing = BORDER_WIDTH;
@@ -291,6 +394,7 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 
 	if ( m_marker )
 	{
+		p.setPen(markerColor());
 		p.drawLine(m_markerPos, rect().bottom(), m_markerPos, rect().top());
 	}
 	// recording sample tracks is not possible at the moment
@@ -310,7 +414,7 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 
 	p.end();
 
-	painter.drawPixmap( 0, 0, m_paintPixmap );
+	painter.drawPixmap(m_paintPixmapXPosition, 0, m_paintPixmap);
 }
 
 
@@ -318,43 +422,84 @@ void SampleClipView::paintEvent( QPaintEvent * pe )
 
 void SampleClipView::reverseSample()
 {
-	m_clip->sampleBuffer()->setReversed(!m_clip->sampleBuffer()->reversed());
+	m_clip->m_sample.setReversed(!m_clip->m_sample.reversed());
+	m_clip->setStartTimeOffset(m_clip->length() - m_clip->startTimeOffset() - m_clip->sampleLength());
 	Engine::getSong()->setModified();
 	update();
 }
 
 
 
-
-//! Split this Clip.
-/*! \param pos the position of the split, relative to the start of the clip */
-bool SampleClipView::splitClip( const TimePos pos )
+void SampleClipView::setAutomationGhost()
 {
-	setMarkerEnabled( false );
-
-	const TimePos splitPos = m_initialClipPos + pos;
-
-	//Don't split if we slid off the Clip or if we're on the clip's start/end
-	//Cutting at exactly the start/end position would create a zero length
-	//clip (bad), and a clip the same length as the original one (pointless).
-	if ( splitPos > m_initialClipPos && splitPos < m_initialClipEnd )
-	{
-		m_clip->getTrack()->addJournalCheckPoint();
-		m_clip->getTrack()->saveJournallingState( false );
-
-		auto rightClip = new SampleClip(*m_clip);
-
-		m_clip->changeLength( splitPos - m_initialClipPos );
-
-		rightClip->movePosition( splitPos );
-		rightClip->changeLength( m_initialClipEnd - splitPos );
-		rightClip->setStartTimeOffset( m_clip->startTimeOffset() - m_clip->length() );
-
-		m_clip->getTrack()->restoreJournallingState();
-		return true;
-	}
-	else { return false; }
+	auto aEditor = gui::getGUI()->automationEditor();
+	aEditor->setGhostSample(m_clip);
+	aEditor->parentWidget()->show();
+	aEditor->show();
+	aEditor->setFocus();
 }
 
+
+void SampleClipView::resetClipName()
+{
+	m_clip->resetName();
+	update();
+}
+
+
+void SampleClipView::renameClip()
+{
+	m_inRename = true;
+	m_renameLineEdit->setReadOnly(false);
+
+	m_renameLineEdit->setText(m_clip->getNameRef());
+
+	QFontMetrics fontMetrics(font());
+	// Multiply width by 1.2 to give some breathing room
+	m_renameLineEditMaxWidth = fontMetrics.horizontalAdvance(m_clip->getNameRef()) * 1.2;
+
+	m_renameLineEdit->setFixedWidth(m_renameLineEditMaxWidth);
+	m_renameLineEditView->setFixedSize(m_renameLineEdit->width(), m_renameLineEdit->height());
+
+	update();
+
+	m_renameLineEditView->show();
+
+	m_renameLineEditView->setFocus();
+	m_renameLineEdit->selectAll();
+	m_renameLineEdit->setFocus();
+
+	update();
+}
+
+
+
+void SampleClipView::renameFinished()
+{
+	m_inRename = false;
+
+	m_renameLineEdit->deselect();
+	m_renameLineEdit->setReadOnly(true);
+	m_renameLineEdit->setFixedWidth(m_renameLineEdit->width());
+
+	if (!m_renameCancelled)
+	{
+		auto newName = m_renameLineEdit->text();
+
+		if (!newName.isEmpty() && m_clip->getNameRef() != newName)
+		{
+			m_clip->setName(newName);
+			m_renameLineEdit->setText(newName);
+			Engine::getSong()->setModified();
+		}
+	}
+
+	setFocus();
+	m_renameLineEditView->hide();
+
+	m_renameCancelled = false;
+
+	update();
+}
 
 } // namespace lmms::gui

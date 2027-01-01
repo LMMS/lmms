@@ -40,7 +40,7 @@ std::set<LV2_URID> Lv2Options::s_supportedOptions;
 
 bool Lv2Options::isOptionSupported(LV2_URID key)
 {
-	return s_supportedOptions.find(key) != s_supportedOptions.end();
+	return s_supportedOptions.contains(key);
 }
 
 
@@ -91,6 +91,16 @@ void Lv2Options::initOption(LV2_URID key, uint32_t size, LV2_URID type,
 	const auto valResult = m_optionValues.emplace(key, std::move(value));
 	Q_ASSERT(optResult.second);
 	Q_ASSERT(valResult.second);
+}
+
+
+
+
+void Lv2Options::clear()
+{
+	m_options.clear();
+	m_optionValues.clear();
+	m_optionByUrid.clear();
 }
 
 

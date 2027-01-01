@@ -1,9 +1,15 @@
-IF(NOT LMMS_SUPPORT_VST)
+if(NOT LMMS_HAVE_VST)
 	RETURN()
 ENDIF()
 
 INCLUDE(BuildPlugin)
 INCLUDE(ExternalProject)
+
+# CMake 4.5: ExternalProject_Add() sets CMAKE_INSTALL_PREFIX to <INSTALL_DIR>.
+# This doesn't affect the code below because we skip the install step anyway.
+IF(POLICY CMP0225)
+	CMAKE_POLICY(SET CMP0225 NEW)
+ENDIF()
 
 # These variables are not meant to be used normally, except packaging
 SET(REMOTE_VST_PLUGIN_FILEPATH_32 "32/RemoteVstPlugin32" CACHE STRING "Relative file path to RemoteVstPlugin32")
@@ -33,6 +39,7 @@ set(export_variables
 		"LMMS_BUILD_WIN32"
 		"PLUGIN_DIR"
 		"LMMS_HAVE_LIBRT"
+		"USE_WERROR"
 )
 
 SET(EXTERNALPROJECT_CMAKE_ARGS
@@ -47,11 +54,11 @@ foreach(var ${export_variables})
 endforeach()
 
 # build 32 bit version of RemoteVstPlugin
-IF(WANT_VST_32)
+if(LMMS_HAVE_VST_32)
 	INCLUDE("${CMAKE_CURRENT_LIST_DIR}/RemoteVstPlugin32.cmake")
 ENDIF()
 # build 64 bit version of RemoteVstPlugin
-IF(WANT_VST_64)
+if(LMMS_HAVE_VST_64)
 	INCLUDE("${CMAKE_CURRENT_LIST_DIR}/RemoteVstPlugin64.cmake")
 ENDIF()
 

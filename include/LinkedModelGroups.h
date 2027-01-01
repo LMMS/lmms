@@ -22,14 +22,12 @@
  *
  */
 
-#ifndef LINKEDMODELGROUPS_H
-#define LINKEDMODELGROUPS_H
-
+#ifndef LMMS_LINKED_MODEL_GROUPS_H
+#define LMMS_LINKED_MODEL_GROUPS_H
 
 #include <cstddef>
 
 #include "Model.h"
-
 
 class QDomDocument;
 class QDomElement;
@@ -83,19 +81,13 @@ public:
 	template<class Functor>
 	void foreach_model(const Functor& ftor)
 	{
-		for (auto itr = m_models.begin(); itr != m_models.end(); ++itr)
-		{
-			ftor(itr->first, itr->second);
-		}
+		for (auto& [name, info] : m_models) { ftor(name, info); }
 	}
 
 	template<class Functor>
 	void foreach_model(const Functor& ftor) const
 	{
-		for (auto itr = m_models.cbegin(); itr != m_models.cend(); ++itr)
-		{
-			ftor(itr->first, itr->second);
-		}
+		for (const auto& [name, info] : m_models) { ftor(name, info); }
 	}
 
 	std::size_t modelNum() const { return m_models.size(); }
@@ -110,7 +102,7 @@ public:
 
 signals:
 	// NOTE: when separating core from UI, this will need to be removed
-	// (who would kno if the client is Qt, i.e. it may not have slots at all)
+	// (who would know if the client is Qt, i.e. it may not have slots at all)
 	// In this case you'd e.g. send the UI something like
 	// "/added <model meta info>"
 	void modelAdded(lmms::AutomatableModel* added);
@@ -133,6 +125,8 @@ public:
 
 private:
 	//! models for the controls
+	//! @note The AutomatableModels behind the ModelInfo are not owned,
+	//!   but referenced after `addModel` is being called.
 	std::map<std::string, ModelInfo> m_models;
 };
 
@@ -178,4 +172,4 @@ public:
 
 } // namespace lmms
 
-#endif // LINKEDMODELGROUPS_H
+#endif // LMMS_LINKED_MODEL_GROUPS_H

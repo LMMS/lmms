@@ -22,15 +22,14 @@
  *
  */
 
-#ifndef PLUGIN_H
-#define PLUGIN_H
+#ifndef LMMS_PLUGIN_H
+#define LMMS_PLUGIN_H
 
 #include <QStringList>
 #include <QMap>
 
 #include "JournallingObject.h"
 #include "Model.h"
-#include "MemoryManager.h"
 
 
 class QWidget;
@@ -71,10 +70,9 @@ class PluginView;
 */
 class LMMS_EXPORT Plugin : public Model, public JournallingObject
 {
-	MM_OPERATORS
 	Q_OBJECT
 public:
-	enum PluginTypes
+	enum class Type
 	{
 		Instrument,	// instrument being used in channel-track
 		Effect,		// effect-plugin for effect-board
@@ -97,7 +95,7 @@ public:
 		const char * description;
 		const char * author;
 		int version;
-		PluginTypes type;
+		Type type;
 		const PixmapLoader * logo;
 		const char * supportedFileTypes; //!< csv list of extensions
 
@@ -181,7 +179,7 @@ public:
 
 			using KeyList = QList<Key>;
 
-			SubPluginFeatures( Plugin::PluginTypes type ) :
+			SubPluginFeatures( Plugin::Type type ) :
 				m_type( type )
 			{
 			}
@@ -227,7 +225,7 @@ public:
 			}
 
 		protected:
-			const Plugin::PluginTypes m_type;
+			const Plugin::Type m_type;
 		} ;
 
 		SubPluginFeatures * subPluginFeatures;
@@ -236,11 +234,17 @@ public:
 	// typedef a list so we can easily work with list of plugin descriptors
 	using DescriptorList = QList<Descriptor*>;
 
-	//! Constructor of a plugin
+	//! @brief Constructor of a plugin
+	//! @param descriptor The plugin @ref Descriptor
+	//! @param parent The parent Model
 	//! @param key Sub plugins must pass a key here, optional otherwise.
-	//!   See the key() function
-	Plugin(const Descriptor * descriptor, Model * parent,
-		const Descriptor::SubPluginFeatures::Key *key = nullptr);
+	//! See the key() function
+	Plugin(
+		const Descriptor* descriptor,
+		Model* parent,
+		const Descriptor::SubPluginFeatures::Key* key = nullptr
+	);
+
 	~Plugin() override = default;
 
 	//! Return display-name out of sub plugin or descriptor
@@ -250,7 +254,7 @@ public:
 	const PixmapLoader *logo() const;
 
 	//! Return plugin type
-	inline PluginTypes type() const
+	inline Type type() const
 	{
 		return m_descriptor->type;
 	}
@@ -274,22 +278,23 @@ public:
 	//! loaded/processed with the help of this plugin
 	virtual void loadFile( const QString & file );
 
-	//! Called if external source needs to change something but we cannot
-	//! reference the class header.  Should return null if not key not found.
-	virtual AutomatableModel* childModel( const QString & modelName );
-
 	//! Overload if the argument passed to the plugin is a subPluginKey
-	//! If you can not pass the key and are aware that it's stored in
-	//! Engine::pickDndPluginKey(), use this function, too
-	static Plugin * instantiateWithKey(const QString& pluginName, Model * parent,
-					const Descriptor::SubPluginFeatures::Key *key,
-					bool keyFromDnd = false);
+	//! If you can not pass the key and are aware that it's stored in Engine::pickDndPluginKey(), use this function, too
+	static Plugin* instantiateWithKey(
+		const QString& pluginName,
+		Model* parent,
+		const Descriptor::SubPluginFeatures::Key* key,
+		bool keyFromDnd = false
+	);
 
-	//! Return an instance of a plugin whose name matches to given one
-	//! if specified plugin couldn't be loaded, it creates a dummy-plugin
-	//! @param data Anything the plugin expects. If this is a pointer to a sub plugin key,
-	//!   use instantiateWithKey instead
-	static Plugin * instantiate(const QString& pluginName, Model * parent, void *data);
+	//! Return an instance of a plugin whose name matches to given one.
+	//!
+	//! If specified plugin couldn't be loaded, it creates a dummy-plugin.
+	//!
+	//! @param pluginName The name of the desired plugin to search for
+	//! @param parent The parent Model
+	//! @param data Anything the plugin expects. If this is a pointer to a sub plugin key, use instantiateWithKey instead
+	static Plugin* instantiate(const QString& pluginName, Model* parent, void* data);
 
 	//! Create a view for the model
 	gui::PluginView * createView( QWidget * parent );
@@ -312,4 +317,4 @@ private:
 
 } // namespace lmms
 
-#endif
+#endif // LMMS_PLUGIN_H

@@ -25,7 +25,6 @@
 
 #include "TabBar.h"
 #include "TabButton.h"
-#include "gui_templates.h"
 
 
 namespace lmms::gui
@@ -37,14 +36,14 @@ TabBar::TabBar( QWidget * _parent, QBoxLayout::Direction _dir ) :
 	m_layout( new QBoxLayout( _dir, this ) ),
 	m_exclusive( false )
 {
-	m_layout->setMargin( 8 );
+	m_layout->setContentsMargins(8, 8, 8, 8);
 	m_layout->setSpacing( 0 );
 
 	setLayout( m_layout );
 }
 
 TabButton * TabBar::addTab( QWidget * _w, const QString & _text, int _id,
-				bool _add_stretch, bool _text_is_tooltip )
+				bool _add_stretch, bool _text_is_tooltip, bool fixWidgetToParentSize )
 {
 	// already tab with id?
 	if( m_tabs.contains( _id ) )
@@ -83,12 +82,12 @@ TabButton * TabBar::addTab( QWidget * _w, const QString & _text, int _id,
 		m_layout->addStretch();
 	}
 
-
-	// we assume, parent-widget is a widget acting as widget-stack so all
-	// widgets have the same size and only the one on the top is visible
-	_w->setFixedSize( _w->parentWidget()->size() );
-
-	b->setFont( pointSize<8>( b->font() ) );
+	if (fixWidgetToParentSize)
+	{
+		// we assume, parent-widget is a widget acting as widget-stack so all
+		// widgets have the same size and only the one on the top is visible
+		_w->setFixedSize( _w->parentWidget()->size() );
+	}
 
 	return( b );
 }
@@ -99,10 +98,10 @@ TabButton * TabBar::addTab( QWidget * _w, const QString & _text, int _id,
 void TabBar::removeTab( int _id )
 {
 	// find tab-button and delete it
-	if( m_tabs.find( _id ) != m_tabs.end() )
+	if( m_tabs.contains( _id ) )
 	{
 		delete m_tabs[_id].first;
-		m_tabs.erase( m_tabs.find( _id ) );
+		m_tabs.remove( _id );
 	}
 }
 
@@ -144,7 +143,7 @@ int TabBar::activeTab()
 
 bool TabBar::tabState( int _id )
 {
-	if( m_tabs.find( _id ) == m_tabs.end() )
+	if( !m_tabs.contains( _id ) )
 	{
 		return( false );
 	}
@@ -156,7 +155,7 @@ bool TabBar::tabState( int _id )
 
 void TabBar::setTabState( int _id, bool _checked )
 {
-	if( m_tabs.find( _id ) != m_tabs.end() )
+	if( m_tabs.contains( _id ) )
 	{
 		m_tabs[_id].first->setChecked( _checked );
 	}
@@ -176,7 +175,7 @@ void TabBar::hideAll( int _exception )
 		}
 		it.value().second->hide();
 	}
-	if( m_tabs.find( _exception ) != m_tabs.end() )
+	if( m_tabs.contains( _exception ) )
 	{
 		if( tabState( _exception ) )
 		{

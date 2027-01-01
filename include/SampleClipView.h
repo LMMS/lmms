@@ -22,12 +22,13 @@
  *
  */
 
-#ifndef SAMPLE_CLIP_VIEW_H
-#define SAMPLE_CLIP_VIEW_H
+#ifndef LMMS_GUI_SAMPLE_CLIP_VIEW_H
+#define LMMS_GUI_SAMPLE_CLIP_VIEW_H
 
 #include "ClipView.h"
 
-
+class QGraphicsView;
+class QLineEdit;
 
 namespace lmms
 {
@@ -46,9 +47,14 @@ public:
 	SampleClipView( SampleClip * _clip, TrackView * _tv );
 	~SampleClipView() override = default;
 
+	void keyPressEvent(QKeyEvent* ke) override;
+
 public slots:
 	void updateSample();
 	void reverseSample();
+	void setAutomationGhost();
+	void resetClipName();
+	void renameClip();
 
 
 
@@ -60,12 +66,19 @@ protected:
 	void dropEvent( QDropEvent * _de ) override;
 	void mouseDoubleClickEvent( QMouseEvent * ) override;
 	void paintEvent( QPaintEvent * ) override;
+	void renameFinished();
 
 
 private:
 	SampleClip * m_clip;
 	QPixmap m_paintPixmap;
-	bool splitClip( const TimePos pos ) override;
+	long m_paintPixmapXPosition;
+
+	QGraphicsView* m_renameLineEditView;
+	QLineEdit* m_renameLineEdit;
+	bool m_inRename = false;
+	bool m_renameCancelled = false; // Whether the user escaped the renaming QLineEdit
+	int m_renameLineEditMaxWidth = 100; // Used to set the maximum width for the renaming QLineEdit
 } ;
 
 
@@ -73,4 +86,4 @@ private:
 
 } // namespace lmms
 
-#endif
+#endif // LMMS_GUI_SAMPLE_CLIP_VIEW_H

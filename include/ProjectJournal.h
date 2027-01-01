@@ -22,13 +22,14 @@
  *
  */
 
-#ifndef PROJECT_JOURNAL_H
-#define PROJECT_JOURNAL_H
+#ifndef LMMS_PROJECT_JOURNAL_H
+#define LMMS_PROJECT_JOURNAL_H
 
 #include <QHash>
 #include <QStack>
+#include <set>
 
-#include "lmms_basics.h"
+#include "LmmsTypes.h"
 #include "DataFile.h"
 
 
@@ -69,6 +70,9 @@ public:
 	// alloc new ID and register object _obj to it
 	jo_id_t allocID( JournallingObject * _obj );
 
+	//Create a new id without registering any object
+	jo_id_t generateId();
+
 	// if there's already something known about ID _id, but it is currently
 	// unused (e.g. after jouralling object was deleted), register object
 	// _obj to this id
@@ -104,7 +108,7 @@ private:
 
 	struct CheckPoint
 	{
-		CheckPoint( jo_id_t initID = 0, const DataFile& initData = DataFile( DataFile::JournalData ) ) :
+		CheckPoint( jo_id_t initID = 0, const DataFile& initData = DataFile( DataFile::Type::JournalData ) ) :
 			joID( initID ),
 			data( initData )
 		{
@@ -115,6 +119,7 @@ private:
 	using CheckPointStack = QStack<CheckPoint>;
 
 	JoIdMap m_joIDs;
+	std::set<jo_id_t> m_unregisteredIds;
 
 	CheckPointStack m_undoCheckPoints;
 	CheckPointStack m_redoCheckPoints;
@@ -126,5 +131,4 @@ private:
 
 } // namespace lmms
 
-#endif
-
+#endif // LMMS_PROJECT_JOURNAL_H

@@ -23,21 +23,21 @@
  *
  */
 
-#ifndef INSTRUMENT_TRACK_H
-#define INSTRUMENT_TRACK_H
+#ifndef LMMS_INSTRUMENT_TRACK_H
+#define LMMS_INSTRUMENT_TRACK_H
 
-#include "AudioPort.h"
+#include "AudioBusHandle.h"
 #include "InstrumentFunctions.h"
 #include "InstrumentSoundShaping.h"
 #include "Microtuner.h"
 #include "Midi.h"
 #include "MidiEventProcessor.h"
 #include "MidiPort.h"
+#include "MixerChannelLcdModel.h"
 #include "NotePlayHandle.h"
 #include "Piano.h"
 #include "Plugin.h"
 #include "Track.h"
-
 
 namespace lmms
 {
@@ -51,7 +51,7 @@ namespace gui
 
 class InstrumentTrackView;
 class InstrumentTrackWindow;
-class InstrumentMiscView;
+class InstrumentTuningView;
 class MidiCCRackView;
 
 } // namespace gui
@@ -60,14 +60,13 @@ class MidiCCRackView;
 class LMMS_EXPORT InstrumentTrack : public Track, public MidiEventProcessor
 {
 	Q_OBJECT
-	MM_OPERATORS
 	mapPropertyFromModel(int,getVolume,setVolume,m_volumeModel);
 public:
 	InstrumentTrack( TrackContainer* tc );
 	~InstrumentTrack() override;
 
 	// used by instrument
-	void processAudioBuffer( sampleFrame * _buf, const fpp_t _frames,
+	void processAudioBuffer( SampleFrame* _buf, const f_cnt_t _frames,
 							NotePlayHandle * _n );
 
 	MidiEvent applyMasterKey( const MidiEvent& event );
@@ -87,7 +86,7 @@ public:
 
 	// for capturing note-play-events -> need that for arpeggio,
 	// filter and so on
-	void playNote( NotePlayHandle * _n, sampleFrame * _working_buffer );
+	void playNote( NotePlayHandle * _n, SampleFrame* _working_buffer );
 
 	QString instrumentName() const;
 	const Instrument *instrument() const
@@ -122,7 +121,7 @@ public:
 	}
 
 	// play everything in given frame-range - creates note-play-handles
-	bool play( const TimePos & _start, const fpp_t _frames,
+	bool play( const TimePos & _start, const f_cnt_t _frames,
 						const f_cnt_t _frame_base, int _clip_num = -1 ) override;
 	// create new view for me
 	gui::TrackView* createView( gui::TrackContainerView* tcv ) override;
@@ -132,8 +131,7 @@ public:
 
 
 	// called by track
-	void saveTrackSpecificSettings( QDomDocument & _doc,
-							QDomElement & _parent ) override;
+	void saveTrackSpecificSettings(QDomDocument& doc, QDomElement& parent, bool presetMode) override;
 	void loadTrackSpecificSettings( const QDomElement & _this ) override;
 
 	using Track::setJournalling;
@@ -144,9 +142,9 @@ public:
 				const Plugin::Descriptor::SubPluginFeatures::Key* key = nullptr,
 				bool keyFromDnd = false);
 
-	AudioPort * audioPort()
+	AudioBusHandle* audioBusHandle()
 	{
-		return &m_audioPort;
+		return &m_audioBusHandle;
 	}
 
 	MidiPort * midiPort()
@@ -175,10 +173,24 @@ public:
 	}
 
 	bool keyRangeImport() const;
+
+	//! @brief Check if there is a valid mapping for the given key and it is within defined of range.
 	bool isKeyMapped(int key) const;
+
+	//! @brief Return first mapped key, based on currently selected keymap or user selection.
+	//! @return Number ranging from 0 to NumKeys -1
 	int firstKey() const;
+
+	//! @brief Return last mapped key, based on currently selected keymap or user selection.
+	//! @return Number ranging from 0 to NumKeys -1
 	int lastKey() const;
+
+	//! @brief Return base key number, based on currently selected keymap or user selection.
+	//! @return Number ranging from 0 to NumKeys -1
 	int baseNote() const;
+
+	//! @brief Return frequency assigned to the base key, based on currently selected keymap.
+	//! @return Frequency in Hz
 	float baseFreq() const;
 
 	Piano *pianoModel()
@@ -238,13 +250,17 @@ public:
 	
 	void replaceInstrument(DataFile dataFile);
 
-	void autoAssignMidiDevice( bool );
+	//! @brief Automatically assign a midi controller to this track, based on the midiautoassign setting
+	//! @param assign Set to true to connect the midi device, set to false to disconnect
+	void autoAssignMidiDevice(bool assign);
+
+	//! Returns a non-owning pointer to the model for the knob at the given index in the track's MIDI CC rack
+	FloatModel* midiCCModel(int index) const { return m_midiCCModel[index].get(); }
 
 signals:
 	void instrumentChanged();
 	void midiNoteOn( const lmms::Note& );
 	void midiNoteOff( const lmms::Note& );
-	void nameChanged();
 	void newNote();
 	void endNote();
 
@@ -263,7 +279,6 @@ protected slots:
 	void updatePitch();
 	void updatePitchRange();
 	void updateMixerChannel();
-
 
 private:
 	void processCCEvent(int controller);
@@ -294,11 +309,11 @@ private:
 	FloatModel m_volumeModel;
 	FloatModel m_panningModel;
 
-	AudioPort m_audioPort;
+	AudioBusHandle m_audioBusHandle;
 
 	FloatModel m_pitchModel;
 	IntModel m_pitchRangeModel;
-	IntModel m_mixerChannelModel;
+	MixerChannelLcdModel m_mixerChannelModel;
 	BoolModel m_useMasterPitchModel;
 
 	Instrument * m_instrument;
@@ -316,7 +331,7 @@ private:
 	friend class gui::InstrumentTrackView;
 	friend class gui::InstrumentTrackWindow;
 	friend class NotePlayHandle;
-	friend class gui::InstrumentMiscView;
+	friend class gui::InstrumentTuningView;
 	friend class gui::MidiCCRackView;
 
 } ;
@@ -325,4 +340,4 @@ private:
 
 } // namespace lmms
 
-#endif
+#endif // LMMS_INSTRUMENT_TRACK_H
