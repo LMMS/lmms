@@ -128,6 +128,7 @@ void TrackLabelButton::renameFinished()
 void TrackLabelButton::nameChanged()
 {
 	setText( elideName( m_trackView->getTrack()->name() ) );
+	updateGeometry();
 }
 
 
@@ -212,6 +213,30 @@ void TrackLabelButton::paintEvent(QPaintEvent* pe)
 	}
 	QToolButton::paintEvent(pe);
 }
+
+
+QSize TrackLabelButton::sizeHint() const
+{
+	// QToolButton computes its size hint from the text it currently shows, but
+	// resizeEvent() replaces that text with an elided version. Basing the hint on
+	// the displayed text means every shrink lowers the hint, letting the layout
+	// shrink the button further until the name disappears. Base it on the full
+	// track name instead so the hint does not depend on the current width.
+	const int spacing = 16;
+	const int textWidth = fontMetrics().horizontalAdvance(m_trackView->getTrack()->displayName());
+	return QSize(iconSize().width() + spacing + textWidth, height());
+}
+
+
+
+
+QSize TrackLabelButton::minimumSizeHint() const
+{
+	// Allow the button to shrink down to just its icon; elideName() handles the text.
+	return QSize(iconSize().width() + 8, height());
+}
+
+
 
 
 void TrackLabelButton::resizeEvent(QResizeEvent *_re)

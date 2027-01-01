@@ -44,6 +44,9 @@ public:
 	TrackLabelButton( TrackView * _tv, QWidget * _parent );
 	~TrackLabelButton() override = default;
 
+	QSize sizeHint() const override;
+	QSize minimumSizeHint() const override;
+
 
 public slots:
 	void rename();
