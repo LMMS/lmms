@@ -200,7 +200,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 
 	// General scroll area.
 	auto generalScroll = new QScrollArea(general_w);
-	generalScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+	generalScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 	generalScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
 	// General controls widget.
@@ -384,6 +384,20 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 
 	// Performance widget.
 	auto performance_w = new QWidget(settings_w);
+	
+	// Add Scrollbar.
+	auto performanceScroll = new QScrollArea(performance_w);
+	performanceScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+	performanceScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	
+	// Performance Controls.
+	auto performanceControls = new QWidget(performance_w);
+	
+	// Add Layout.
+	auto performanceControlsLayout = new QVBoxLayout(performanceControls);
+	performanceControlsLayout->setSpacing(10);
+	performanceControlsLayout->setContentsMargins(0, 0, 0, 0);
+	
 	auto performance_layout = new QVBoxLayout(performance_w);
 	performance_layout->setSpacing(10);
 	performance_layout->setContentsMargins(0, 0, 0, 0);
@@ -392,7 +406,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 
 
 	// Autosave tab.
-	QGroupBox * autoSaveBox = new QGroupBox(tr("Autosave"), performance_w);
+	QGroupBox * autoSaveBox = new QGroupBox(tr("Autosave"), performanceControls);
 	QVBoxLayout * autoSaveLayout = new QVBoxLayout(autoSaveBox);
 	QHBoxLayout * autoSaveSubLayout = new QHBoxLayout();
 
@@ -431,7 +445,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 
 
 	// UI effect vs. performance tab.
-	QGroupBox * uiFxBox = new QGroupBox(tr("User interface (UI) effects vs. performance"), performance_w);
+	QGroupBox * uiFxBox = new QGroupBox(tr("User interface (UI) effects vs. performance"), performanceControls);
 	QVBoxLayout * uiFxLayout = new QVBoxLayout(uiFxBox);
 
 	addCheckBox(tr("Smooth scroll in song editor"), uiFxBox, uiFxLayout,
@@ -441,7 +455,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 
 
 	// Plugins group
-	QGroupBox * pluginsBox = new QGroupBox(tr("Plugins"), performance_w);
+	QGroupBox * pluginsBox = new QGroupBox(tr("Plugins"), performanceControls);
 	QVBoxLayout * pluginsLayout = new QVBoxLayout(pluginsBox);
 
 	m_vstEmbedLbl = new QLabel(pluginsBox);
@@ -477,15 +491,35 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 
 
 	// Performance layout ordering.
-	performance_layout->addWidget(autoSaveBox);
-	performance_layout->addWidget(uiFxBox);
-	performance_layout->addWidget(pluginsBox);
-	performance_layout->addStretch();
+	performanceControlsLayout->addWidget(autoSaveBox);
+	performanceControlsLayout->addWidget(uiFxBox);
+	performanceControlsLayout->addWidget(pluginsBox);
+	performanceControlsLayout->addStretch();
+	
+	performanceScroll->setWidget(performanceControls);
+	performanceScroll->setWidgetResizable(true);
+	performance_layout->addWidget(performanceScroll, 1);
+	
+	
 
 
 
 	// Audio widget.
 	auto audio_w = new QWidget(settings_w);
+	
+	// Add scrolling.
+	auto audioScroll = new QScrollArea(audio_w);
+	audioScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+	audioScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	
+	// Audio controls.
+	auto audioControls = new QWidget(audio_w);
+	
+	// Create a layout.
+	auto audioControlsLayout = new QVBoxLayout(audioControls);
+	audioControlsLayout->setSpacing(10);
+	audioControlsLayout->setContentsMargins(0, 0, 0, 0);
+	
 	auto audio_layout = new QVBoxLayout(audio_w);
 	audio_layout->setSpacing(10);
 	audio_layout->setContentsMargins(0, 0, 0, 0);
@@ -493,14 +527,14 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 			tr("Audio"));
 
 	// Audio interface group
-	QGroupBox * audioInterfaceBox = new QGroupBox(tr("Audio interface"), audio_w);
+	QGroupBox * audioInterfaceBox = new QGroupBox(tr("Audio interface"), audioControls);
 	QVBoxLayout * audioInterfaceLayout = new QVBoxLayout(audioInterfaceBox);
 
 	m_audioInterfaces = new QComboBox(audioInterfaceBox);
 	audioInterfaceLayout->addWidget(m_audioInterfaces);
 
 	// Ifaces-settings-widget.
-	auto as_w = new QWidget(audio_w);
+	auto as_w = new QWidget(audioControls);
 
 	auto as_w_layout = new QHBoxLayout(as_w);
 	as_w_layout->setSpacing(0);
@@ -568,7 +602,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 
 	connect(m_audioInterfaces, &QComboBox::textActivated, this, &SetupDialog::audioInterfaceChanged);
 
-	auto sampleRateBox = new QGroupBox{tr("Sample rate"), audio_w};
+	auto sampleRateBox = new QGroupBox{tr("Sample rate"), audioControls};
 
 	m_sampleRateSlider = new QSlider{Qt::Horizontal};
 	m_sampleRateSlider->setRange(0, SUPPORTED_SAMPLERATES.size() - 1);
@@ -607,7 +641,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 		[setSampleRate] { setSampleRate(SUPPORTED_SAMPLERATES.front()); });
 
 	// Buffer size group
-	QGroupBox * bufferSizeBox = new QGroupBox(tr("Buffer size"), audio_w);
+	QGroupBox * bufferSizeBox = new QGroupBox(tr("Buffer size"), audioControls);
 	QVBoxLayout * bufferSizeLayout = new QVBoxLayout(bufferSizeBox);
 	QHBoxLayout * bufferSizeSubLayout = new QHBoxLayout();
 
@@ -643,7 +677,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 
 	setBufferSize(m_bufferSizeSlider->value());
 
-	const auto otherBox = new QGroupBox(tr("Other"), audio_w);
+	const auto otherBox = new QGroupBox(tr("Other"), audioControls);
 	const auto otherBoxLayout = new QVBoxLayout{otherBox};
 
 	const auto enableMixSanitizationCheckbox = addCheckBox(tr("Enable mix sanitization"), otherBox, otherBoxLayout,
@@ -652,12 +686,16 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 												 "corrupted audio, but may negatively impact performance."));
 
 	// Audio layout ordering.
-	audio_layout->addWidget(audioInterfaceBox);
-	audio_layout->addWidget(as_w);
-	audio_layout->addWidget(sampleRateBox);
-	audio_layout->addWidget(bufferSizeBox);
-	audio_layout->addWidget(otherBox);
-	audio_layout->addStretch();
+	audioControlsLayout->addWidget(audioInterfaceBox);
+	audioControlsLayout->addWidget(as_w);
+	audioControlsLayout->addWidget(sampleRateBox);
+	audioControlsLayout->addWidget(bufferSizeBox);
+	audioControlsLayout->addWidget(otherBox);
+	audioControlsLayout->addStretch();
+	
+	audioScroll->setWidget(audioControls);
+	audioScroll->setWidgetResizable(true);
+	audio_layout->addWidget(audioScroll, 1);
 
 
 
@@ -792,7 +830,7 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 
 	// Paths scroll area.
 	auto pathsScroll = new QScrollArea(paths_w);
-	pathsScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+	pathsScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 	pathsScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
 	// Path selectors widget.
