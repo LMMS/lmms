@@ -67,7 +67,7 @@ public:
 	AutomationClip( AutomationTrack * _auto_track );
 	~AutomationClip() override = default;
 
-	bool addObject( AutomatableModel * _obj, bool _search_dup = true );
+	bool addObject(AutomatableModel* _obj);
 
 	const AutomatableModel * firstObject() const;
 	const objectVector& objects() const;

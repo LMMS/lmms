@@ -85,12 +85,12 @@ AutomationClip::AutomationClip( const AutomationClip & _clip_to_copy ) :
 	}
 }
 
-bool AutomationClip::addObject( AutomatableModel * _obj, bool _search_dup )
+bool AutomationClip::addObject(AutomatableModel* _obj)
 {
 	assert(_obj != nullptr);
 	QMutexLocker m(&m_clipMutex);
 
-	if (_search_dup && std::find(m_objects.begin(), m_objects.end(), _obj) != m_objects.end())
+	if (std::find(m_objects.begin(), m_objects.end(), _obj) != m_objects.end())
 	{
 		return false;
 	}
@@ -979,7 +979,7 @@ AutomationClip * AutomationClip::globalAutomationClip(
 	}
 
 	auto a = new AutomationClip(t);
-	a->addObject( _m, false );
+	a->addObject(_m);
 	return a;
 }
 
@@ -1001,27 +1001,27 @@ void AutomationClip::resolveAllIDs()
 					for (const auto& id : a->m_idsToResolve)
 					{
 						JournallingObject* o = Engine::projectJournal()->journallingObject(id);
-						if( o && dynamic_cast<AutomatableModel *>( o ) )
+						if(o && dynamic_cast<AutomatableModel*>(o))
 						{
-							a->addObject( dynamic_cast<AutomatableModel *>( o ), false );
+							a->addObject(dynamic_cast<AutomatableModel*>(o));
 						}
 						else
 						{
 							// FIXME: Remove this block once the automation system gets fixed
 							// This is a temporary fix for https://github.com/LMMS/lmms/issues/3781
 							o = Engine::projectJournal()->journallingObject(ProjectJournal::idFromSave(id));
-							if( o && dynamic_cast<AutomatableModel *>( o ) )
+							if(o && dynamic_cast<AutomatableModel*>(o))
 							{
-								a->addObject( dynamic_cast<AutomatableModel *>( o ), false );
+								a->addObject(dynamic_cast<AutomatableModel*>(o));
 							}
 							else
 							{
 								// FIXME: Remove this block once the automation system gets fixed
 								// This is a temporary fix for https://github.com/LMMS/lmms/issues/4781
 								o = Engine::projectJournal()->journallingObject(ProjectJournal::idToSave(id));
-								if( o && dynamic_cast<AutomatableModel *>( o ) )
+								if(o && dynamic_cast<AutomatableModel*>(o))
 								{
-									a->addObject( dynamic_cast<AutomatableModel *>( o ), false );
+									a->addObject(dynamic_cast<AutomatableModel*>(o));
 								}
 							}
 						}
