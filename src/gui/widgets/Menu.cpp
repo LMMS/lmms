@@ -32,7 +32,17 @@ namespace lmms::gui
 
 void Menu::keyReleaseEvent(QKeyEvent* event)
 {
-	QKeyEvent e(*event);
+	QKeyEvent e(
+		event->type(),
+		event->key(),
+		event->modifiers(),
+		event->nativeScanCode(),
+		event->nativeVirtualKey(),
+		event->nativeModifiers(),
+		event->text(),
+		event->isAutoRepeat(),
+		event->count()
+	);
 	QApplication::sendEvent(parentWidget(), &e);
 }
 
