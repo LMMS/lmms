@@ -47,6 +47,8 @@ namespace lmms
 
 #ifdef LMMS_BUILD_WIN32
 	QStringList nameFilters("*.dll");
+#elif defined(LMMS_BUILD_CYGWIN)
+	QStringList nameFilters("cyg*.dll");
 #else
 	QStringList nameFilters("lib*.so");
 #endif
@@ -177,7 +179,11 @@ void PluginFactory::discoverPlugins()
 		if (library->resolve("lmms_plugin_main"))
 		{
 			QString descriptorName = file.baseName() + "_plugin_descriptor";
-			if( descriptorName.left(3) == "lib" )
+#ifdef LMMS_BUILD_CYGWIN
+			if (descriptorName.startsWith("cyg"))
+#else
+			if (descriptorName.startsWith("lib"))
+#endif
 			{
 				descriptorName = descriptorName.mid(3);
 			}
