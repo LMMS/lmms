@@ -110,6 +110,7 @@ void AutomatableSlider::wheelEvent( QWheelEvent * _me )
 	m_showStatus = true;
 	QSlider::wheelEvent( _me );
 	m_showStatus = old_status;
+	emit manualChange();
 }
 
 void AutomatableSlider::mouseDoubleClickEvent(QMouseEvent*) { enterValue(); }
@@ -127,7 +128,11 @@ void AutomatableSlider::enterValue()
 		model()->maxValue(),
 		model()->step<int>(), &ok);
 
-	if (ok) { model()->setValue(newVal); }
+	if (ok)
+	{
+		model()->setValue(newVal);
+		emit manualChange();
+	}
 }
 
 
@@ -155,6 +160,7 @@ void AutomatableSlider::moveSlider( int _value )
 {
 	model()->setValue( _value );
 	emit logicSliderMoved( model()->value() );
+	emit manualChange();
 }
 
 
