@@ -683,7 +683,6 @@ void DataFile::mapSrcAttributeInElementsWithResources(const QMap<QString, QStrin
 
 void DataFile::upgrade_0_2_1_20070501()
 {
-	// Upgrade to version 0.2.1-20070501
 	QDomNodeList list = elementsByTagName( "arpandchords" );
 	for( int i = 0; !list.item( i ).isNull(); ++i )
 	{
@@ -801,7 +800,6 @@ void DataFile::upgrade_0_2_1_20070501()
 
 void DataFile::upgrade_0_2_1_20070508()
 {
-	// Upgrade to version 0.2.1-20070508 from some version greater than or equal to 0.2.1-20070501
 	QDomNodeList list = elementsByTagName( "arpandchords" );
 	for( int i = 0; !list.item( i ).isNull(); ++i )
 	{
@@ -863,7 +861,6 @@ void DataFile::upgrade_0_2_1_20070508()
 
 void DataFile::upgrade_0_3_0_rc2()
 {
-	// Upgrade to version 0.3.0-rc2 from some version greater than or equal to 0.2.1-20070508
 	QDomNodeList list = elementsByTagName( "arpandchords" );
 	for( int i = 0; !list.item( i ).isNull(); ++i )
 	{
@@ -879,7 +876,6 @@ void DataFile::upgrade_0_3_0_rc2()
 
 void DataFile::upgrade_0_3_0()
 {
-	// Upgrade to version 0.3.0 (final) from some version greater than or equal to 0.3.0-rc2
 	QDomNodeList list;
 	while( !( list = elementsByTagName(
 				"pluckedstringsynth" ) ).isEmpty() )
@@ -906,7 +902,6 @@ void DataFile::upgrade_0_3_0()
 
 void DataFile::upgrade_0_4_0_20080104()
 {
-	// Upgrade to version 0.4.0-20080104 from some version greater than or equal to 0.3.0 (final)
 	QDomNodeList list = elementsByTagName( "fx" );
 	for( int i = 0; !list.item( i ).isNull(); ++i )
 	{
@@ -922,7 +917,6 @@ void DataFile::upgrade_0_4_0_20080104()
 
 void DataFile::upgrade_0_4_0_20080118()
 {
-	// Upgrade to version 0.4.0-20080118 from some version greater than or equal to 0.4.0-20080104
 	QDomNodeList list;
 	while( !( list = elementsByTagName( "fx" ) ).isEmpty() )
 	{
@@ -944,7 +938,6 @@ void DataFile::upgrade_0_4_0_20080118()
 
 void DataFile::upgrade_0_4_0_20080129()
 {
-	// Upgrade to version 0.4.0-20080129 from some version greater than or equal to 0.4.0-20080118
 	QDomNodeList list;
 	while( !( list =
 		elementsByTagName( "arpandchords" ) ).isEmpty() )
@@ -960,7 +953,6 @@ void DataFile::upgrade_0_4_0_20080129()
 
 void DataFile::upgrade_0_4_0_20080409()
 {
-	// Upgrade to version 0.4.0-20080409 from some version greater than or equal to 0.4.0-20080129
 	QStringList s;
 	s << "note" << "pattern" << "bbtco" << "sampletco" << "time";
 	for( QStringList::iterator it = s.begin(); it < s.end(); ++it )
@@ -989,7 +981,6 @@ void DataFile::upgrade_0_4_0_20080409()
 
 void DataFile::upgrade_0_4_0_20080607()
 {
-	// Upgrade to version 0.4.0-20080607 from some version greater than or equal to 0.3.0-20080409
 	QDomNodeList list;
 	while( !( list = elementsByTagName( "midi" ) ).isEmpty() )
 	{
@@ -1001,7 +992,6 @@ void DataFile::upgrade_0_4_0_20080607()
 
 void DataFile::upgrade_0_4_0_20080622()
 {
-	// Upgrade to version 0.4.0-20080622 from some version greater than or equal to 0.3.0-20080607
 	QDomNodeList list;
 	while( !( list = elementsByTagName(
 				"automation-pattern" ) ).isEmpty() )
@@ -1023,7 +1013,6 @@ void DataFile::upgrade_0_4_0_20080622()
 
 void DataFile::upgrade_0_4_0_beta1()
 {
-	// Upgrade to version 0.4.0-beta1 from some version greater than or equal to 0.4.0-20080622
 	// convert binary effect-key-blobs to XML
 	QDomNodeList list;
 	list = elementsByTagName( "effect" );
@@ -1077,7 +1066,6 @@ void DataFile::upgrade_0_4_0_beta1()
 
 void DataFile::upgrade_0_4_0_rc2()
 {
-	// Upgrade to version 0.4.0-rc2 from some version greater than or equal to 0.4.0-beta1
 	QDomNodeList list = elementsByTagName( "audiofileprocessor" );
 	for( int i = 0; !list.item( i ).isNull(); ++i )
 	{
@@ -1158,7 +1146,6 @@ void DataFile::upgrade_1_1_0()
 
 void DataFile::upgrade_1_1_91()
 {
-	// Upgrade to version 1.1.91 from some version less than 1.1.91
 	QDomNodeList list = elementsByTagName( "audiofileprocessor" );
 	for( int i = 0; !list.item( i ).isNull(); ++i )
 	{
@@ -1239,8 +1226,6 @@ static void upgradeElement_1_2_0_rc2_42( QDomElement & el )
 
 void DataFile::upgrade_1_2_0_rc3()
 {
-	// Upgrade from earlier bbtrack beat note behaviour of adding
-	// steps if a note is placed after the last step.
 	QDomNodeList bbtracks = elementsByTagName( "bbtrack" );
 	for( int i = 0; !bbtracks.item( i ).isNull(); ++i )
 	{

@@ -114,27 +114,34 @@ private:
 	void mapSrcAttributeInElementsWithResources(const QMap<QString, QString>& map);
 
 	// helper upgrade routines
-	void upgrade_0_2_1_20070501();
-	void upgrade_0_2_1_20070508();
-	void upgrade_0_3_0_rc2();
-	void upgrade_0_3_0();
-	void upgrade_0_4_0_20080104();
-	void upgrade_0_4_0_20080118();
-	void upgrade_0_4_0_20080129();
-	void upgrade_0_4_0_20080409();
-	void upgrade_0_4_0_20080607();
-	void upgrade_0_4_0_20080622();
+	void upgrade_0_2_1_20070501(); //!< @brief Upgrade to version 0.2.1-20070501
+	void upgrade_0_2_1_20070508(); //!< @brief Upgrade to version 0.2.1-20070508
+	void upgrade_0_3_0_rc2(); //!< @brief Upgrade to version 0.3.0-rc2
+	void upgrade_0_3_0(); //!< @brief Upgrade to version 0.3.0 (release)
+	void upgrade_0_4_0_20080104(); //!< @brief Upgrade to version 0.4.0-20080104
+	void upgrade_0_4_0_20080118(); //!< @brief Upgrade to version 0.4.0-20080118
+	void upgrade_0_4_0_20080129(); //!< @brief Upgrade to version 0.4.0-20080129
+	void upgrade_0_4_0_20080409(); //!< @brief Upgrade to version 0.4.0-20080409
+	void upgrade_0_4_0_20080607(); //!< @brief Upgrade to version 0.4.0-20080607
+	void upgrade_0_4_0_20080622(); //!< @brief Upgrade to version 0.4.0-20080622
+
+	//! @brief Upgrade to version 0.4.0-beta1
+	//!
+	//! Converts binary effect-key-blobs to XML, and hoists `<track>`
+	//! names from child `<*track>` tags
 	void upgrade_0_4_0_beta1();
-	void upgrade_0_4_0_rc2();
+
+	void upgrade_0_4_0_rc2(); //!< @brief Upgrade to version 0.4.0-rc2
 	void upgrade_1_0_99();
 	void upgrade_1_1_0();
-	void upgrade_1_1_91();
+	void upgrade_1_1_91(); //!< @brief Upgrade to version 1.1.91 from some version less than 1.1.91
+
+	//! @brief Upgrade from earlier bbtrack beat note behaviour of
+	//! adding steps if a note is placed after the last step.
 	void upgrade_1_2_0_rc3();
+
 	void upgrade_1_3_0();
-
-	//! @brief Clear clips names that are identical to their track's name
-	void upgrade_noHiddenClipNames();
-
+	void upgrade_noHiddenClipNames(); //!< @brief Clear clips names that are identical to their track's name
 	void upgrade_automationNodes();
 
 	//! @brief Note range has been extended to match MIDI specification
