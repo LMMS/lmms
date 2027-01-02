@@ -547,20 +547,8 @@ void ClipView::mousePressEvent( QMouseEvent * me )
 				}
 				// s_textFloat->reparent( this );
 				// setup text-float as if Clip was already moved/resized
-				switch (m_action)
-				{
-					case Action::Move:
-						s_textFloat->moveGlobal(this, QPoint(pos.x(), height() + 2));
-						break;						
-					case Action::ResizeLeft:
-						s_textFloat->moveGlobal(this, QPoint(2, height() + 2));
-						break;
-					case Action::Resize:
-						s_textFloat->moveGlobal(this, QPoint(width() + 2, height() + 2));
-						break;
-					default:
-						break;
-				}
+				const int x = m_action == Action::Resize ? width() : pos.x();
+				s_textFloat->moveGlobal(this, QPoint(x, height() + 2));
 				
 				if ( m_action != Action::Split) { s_textFloat->show(); }
 			}
