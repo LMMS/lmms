@@ -995,11 +995,34 @@ void AutomationClip::resolveAllIDs()
 		{
 			for (const auto& clip : track->getClips())
 			{
-				auto a = dynamic_cast<AutomationClip*>(clip);
-				if( a )
+				const auto a = dynamic_cast<AutomationClip*>(clip);
+				if(!a) { continue; }
+
+				const auto findAutomatableModel = [](const auto& id) -> AutomatableModel*
 				{
-					for (const auto& id : a->m_idsToResolve)
+					auto* o1 = dynamic_cast<AutomatableModel*>(Engine::projectJournal()->journallingObject(id));
+					if (o1) { return o1; }
+
+					// FIXME: Remove this once the automation system gets fixed
+					// This is a temporary fix for https://github.com/LMMS/lmms/issues/3781
+					auto* o2 = dynamic_cast<AutomatableModel*>(
+						Engine::projectJournal()->journallingObject(ProjectJournal::idFromSave(id)));
+					if (o2) { return o2; }
+
+					// FIXME: Remove this once the automation system gets fixed
+					// This is a temporary fix for https://github.com/LMMS/lmms/issues/4781
+					auto* o3 = dynamic_cast<AutomatableModel*>(
+						Engine::projectJournal()->journallingObject(ProjectJournal::idToSave(id)));
+					if (o3) { return o3; }
+
+					return nullptr;
+				};
+
+				for (const auto& id : a->m_idsToResolve)
+				{
+					if (auto* o = findAutomatableModel(id); o)
 					{
+<<<<<<< Updated upstream
 						JournallingObject* o = Engine::projectJournal()->journallingObject(id);
 						if (o && dynamic_cast<AutomatableModel*>(o))
 						{
@@ -1025,10 +1048,13 @@ void AutomationClip::resolveAllIDs()
 								}
 							}
 						}
+=======
+						a->addObject(o);
+>>>>>>> Stashed changes
 					}
-					a->m_idsToResolve.clear();
-					a->dataChanged();
 				}
+				a->m_idsToResolve.clear();
+				a->dataChanged();
 			}
 		}
 	}
