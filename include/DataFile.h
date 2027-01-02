@@ -114,24 +114,34 @@ private:
 	void mapSrcAttributeInElementsWithResources(const QMap<QString, QString>& map);
 
 	// helper upgrade routines
-	void upgrade_0_2_1_20070501();
-	void upgrade_0_2_1_20070508();
-	void upgrade_0_3_0_rc2();
-	void upgrade_0_3_0();
-	void upgrade_0_4_0_20080104();
-	void upgrade_0_4_0_20080118();
-	void upgrade_0_4_0_20080129();
-	void upgrade_0_4_0_20080409();
-	void upgrade_0_4_0_20080607();
-	void upgrade_0_4_0_20080622();
+	void upgrade_0_2_1_20070501(); //!< @brief Upgrade to version 0.2.1-20070501
+	void upgrade_0_2_1_20070508(); //!< @brief Upgrade to version 0.2.1-20070508
+	void upgrade_0_3_0_rc2(); //!< @brief Upgrade to version 0.3.0-rc2
+	void upgrade_0_3_0(); //!< @brief Upgrade to version 0.3.0 (release)
+	void upgrade_0_4_0_20080104(); //!< @brief Upgrade to version 0.4.0-20080104
+	void upgrade_0_4_0_20080118(); //!< @brief Upgrade to version 0.4.0-20080118
+	void upgrade_0_4_0_20080129(); //!< @brief Upgrade to version 0.4.0-20080129
+	void upgrade_0_4_0_20080409(); //!< @brief Upgrade to version 0.4.0-20080409
+	void upgrade_0_4_0_20080607(); //!< @brief Upgrade to version 0.4.0-20080607
+	void upgrade_0_4_0_20080622(); //!< @brief Upgrade to version 0.4.0-20080622
+
+	//! @brief Upgrade to version 0.4.0-beta1
+	//!
+	//! Converts binary effect-key-blobs to XML, and hoists `<track>`
+	//! names from child `<*track>` tags
 	void upgrade_0_4_0_beta1();
-	void upgrade_0_4_0_rc2();
+
+	void upgrade_0_4_0_rc2(); //!< @brief Upgrade to version 0.4.0-rc2
 	void upgrade_1_0_99();
 	void upgrade_1_1_0();
-	void upgrade_1_1_91();
+	void upgrade_1_1_91(); //!< @brief Upgrade to version 1.1.91 from some version less than 1.1.91
+
+	//! @brief Upgrade from earlier bbtrack beat note behaviour of
+	//! adding steps if a note is placed after the last step.
 	void upgrade_1_2_0_rc3();
+
 	void upgrade_1_3_0();
-	void upgrade_noHiddenClipNames();
+	void upgrade_noHiddenClipNames(); //!< @brief Clear clips names that are identical to their track's name
 	void upgrade_automationNodes();
 
 	//! @brief Note range has been extended to match MIDI specification
@@ -146,11 +156,30 @@ private:
 	//! with the new default setting. This upgrade routine preserves their old behavior.
 	void upgrade_defaultTripleOscillatorHQ();
 
+	//! @brief Renames mixer channel things
+	//!
+	//! Performs the following renames:
+	//! - `<fxmixer>` => `<mixer>`
+	//! - `<fxchannel>` => `<mixerchannel>`
+	//! - `<instrumenttrack fxch="…">` => `<instrumenttrack mixch="…">`
+	//! - `<sampletrack fxch="…">` => `<sampletrack mixch="…">`
 	void upgrade_mixerRename();
+
+	//! @brief Renames all clip types
+	//!
+	//! Performs the following renames:
+	//! - `<automationpattern>` => `<automationclip>`
+	//! - `<bbtco>` => `<patternclip>`
+	//! - `<pattern>` => `<midiclip>`
+	//! - `<sampletco>` => `<sampleclip>`
+	//! - `<bbtrack>` => `<patterntrack>`
+	//! - `<bbtrackcontainer>` => `<patternstore>`
 	void upgrade_bbTcoRename();
+
 	void upgrade_sampleAndHold();
 
-	//! Update MIDI CC indexes, so that they are counted from 0. Older releases of LMMS count the CCs from 1.
+	//! @brief Update MIDI CC indexes, so that they are counted from 0.
+	//! @details Older releases of LMMS count the CCs from 1.
 	void upgrade_midiCCIndexing();
 
 	void upgrade_loopsRename();
@@ -160,25 +189,19 @@ private:
 	void findProblematicLadspaPlugins();
 	void upgrade_noHiddenAutomationTracks();
 
-	//! @brief Hoists name attributes from `<*track>`s to their parent
-	//!`<track>`
-	//!
-	//! Older versions of LMMS stored the name in the track type rather
-	//! than the track itself. This upgrade routine hoists those name
-	//! attributes.
-	//!
-	//! @note Must be run after @ref DataFile::upgrade_bbTcoRename()
-	void upgrade_hoistTrackName();
-
-	// List of all upgrade methods
+	//! @brief List of all the upgrade methods
 	static const std::vector<UpgradeMethod> UPGRADE_METHODS;
-	// List of ProjectVersions for the legacyFileVersion method
+
+	//! @brief List of ProjectVersions for the legacyFileVersion method
+	//! @see @ref DataFile::legacyFileVersion()
 	static const std::vector<ProjectVersion> UPGRADE_VERSIONS;
 
-	// Map with DOM elements that access resources (for making bundles)
 	using ResourcesMap = std::map<QString, std::vector<QString>>;
+	//! @brief Map with DOM elements that access resources (for making bundles)
 	static const ResourcesMap ELEMENTS_WITH_RESOURCES;
 
+	//! @brief Runs all necessary upgrade methods, bumps project file
+	//! version, and updates project file metadata
 	void upgrade();
 
 	void loadData( const QByteArray & _data, const QString & _sourceFile );
