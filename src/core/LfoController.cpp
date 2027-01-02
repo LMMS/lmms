@@ -94,10 +94,10 @@ void LfoController::updateValueBuffer()
 		currentPhase = m_currentPhase;
 		// roll phase up until we're in sync with period counter
 		m_bufferLastUpdated++;
-		if( m_bufferLastUpdated < s_periods )
+		if (m_bufferLastUpdated < s_periods)
 		{
 			int diff = s_periods - m_bufferLastUpdated;
-			currentPhase += static_cast<double>( Engine::audioEngine()->framesPerPeriod() ) * diff / m_duration;
+			currentPhase += static_cast<double>(Engine::audioEngine()->framesPerPeriod()) * diff / m_duration;
 			m_bufferLastUpdated += diff;
 		}
 	}
@@ -129,10 +129,7 @@ void LfoController::updateValueBuffer()
 				currentSample = Oscillator::userWaveSample(m_userDefSampleBuffer.get(), phase);
 				break;
 			default:
-				if (m_sampleFunction != nullptr)
-				{
-					currentSample = m_sampleFunction(phase);
-				}
+				if (m_sampleFunction != nullptr) { currentSample = m_sampleFunction(phase); }
 		}
 
 		f = std::clamp(m_baseModel.value() + (*amountPtr * currentSample / 2.0f), 0.0f, 1.0f);

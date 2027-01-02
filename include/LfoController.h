@@ -66,7 +66,7 @@ public slots:
 
 
 protected:
-	//! The internal per-controller value updating function
+	//! @brief The internal per-controller value updating function
 	void updateValueBuffer() override;
 
 	FloatModel m_baseModel;
