@@ -28,6 +28,7 @@
 #include "ConfigManager.h"
 #include "ControllerConnection.h"
 #include "DataFile.h"
+#include "DummyInstrument.h"
 #include "GuiApplication.h"
 #include "Mixer.h"
 #include "InstrumentTrackView.h"
@@ -833,7 +834,11 @@ void InstrumentTrack::saveTrackSpecificSettings(QDomDocument& doc, QDomElement& 
 		m_midiCCModel[i]->saveSettings(doc, midiCC, "cc" + QString::number(i));
 	}
 
-	if( m_instrument != nullptr )
+	if (auto* dummy = dynamic_cast<DummyInstrument*>(m_instrument); dummy && !dummy->originalPluginData().isNull())
+	{
+		thisElement.appendChild(doc.importNode(dummy->originalPluginData(), true));
+	}
+	else if (m_instrument != nullptr)
 	{
 		QDomElement i = doc.createElement( "instrument" );
 		i.setAttribute( "name", m_instrument->descriptor()->name );
@@ -945,6 +950,10 @@ void InstrumentTrack::loadTrackSpecificSettings( const QDomElement & thisElement
 					m_instrument = Instrument::instantiate(
 						node.toElement().attribute("name"), this, &key);
 					m_instrument->restoreState(node.firstChildElement());
+					if (auto* dummy = dynamic_cast<DummyInstrument*>(m_instrument))
+					{
+						dummy->setOriginalPluginData(node.toElement());
+					}
 					emit instrumentChanged();
 				}
 			}
@@ -969,6 +978,10 @@ void InstrumentTrack::loadTrackSpecificSettings( const QDomElement & thisElement
 				if (m_instrument->nodeName() == node.nodeName())
 				{
 					m_instrument->restoreState(node.toElement());
+				}
+				else if (auto* dummy = dynamic_cast<DummyInstrument*>(m_instrument))
+				{
+					dummy->setOriginalPluginData(node.toElement());
 				}
 				emit instrumentChanged();
 			}
