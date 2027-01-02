@@ -540,6 +540,33 @@ void AudioEngine::removePlayHandle(PlayHandle * ph)
 void AudioEngine::removePlayHandlesOfTypes(Track * track, PlayHandle::Types types)
 {
 	requestChangeInModel();
+
+	// Also purge queued-but-not-yet-active handles in m_newPlayHandles (e.g. an
+	// InstrumentPlayHandle for a track deleted before the next audio period) to
+	// prevent a dangling PlayHandle use-after-free in renderStageNoteSetup().
+	for (LocklessListElement* e = m_newPlayHandles.first(), *ePrev = nullptr; e; )
+	{
+		LocklessListElement* next = e->next;
+		PlayHandle* ph = e->value;
+		if (ph && ph->isFromTrack(track) && (ph->type() & types))
+		{
+			ph->audioBusHandle()->removePlayHandle(ph);
+			if (ePrev) { ePrev->next = next; }
+			else { m_newPlayHandles.setFirst(next); }
+			m_newPlayHandles.free(e);
+			if (ph->type() == PlayHandle::Type::NotePlayHandle)
+			{
+				NotePlayHandleManager::release(static_cast<NotePlayHandle*>(ph));
+			}
+			else { delete ph; }
+		}
+		else
+		{
+			ePrev = e;
+		}
+		e = next;
+	}
+
 	PlayHandleList::Iterator it = m_playHandles.begin();
 	while( it != m_playHandles.end() )
 	{
