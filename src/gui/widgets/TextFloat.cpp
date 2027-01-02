@@ -114,8 +114,7 @@ TextFloat* TextFloat::displayMessage(const QString& title,
 	else
 	{
 		// If no parent is given move the window to the lower left area of the main window
-		QWidget* const mw = getGUI()->mainWindow();
-		tf->moveGlobal(mw, QPoint(32, mw->height() - tf->height() - 8));
+		tf->moveGlobal(getGUI()->mainWindow(), QPoint(32, getGUI()->mainWindow()->height() - tf->height() - 8));
 	}
 
 	if (timeout > 0)
