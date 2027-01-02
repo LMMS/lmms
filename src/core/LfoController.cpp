@@ -63,11 +63,6 @@ LfoController::LfoController( Model * _parent ) :
 	connect( Engine::audioEngine(), SIGNAL(sampleRateChanged()),
 			this, SLOT(updateDuration()));
 
-	connect( Engine::getSong(), SIGNAL(playbackStateChanged()),
-			this, SLOT(updatePhase()));
-	connect(Engine::getSong(), &Song::playbackPositionJumped,
-			this, &LfoController::updatePhase);
-
 	updateDuration();
 }
 
@@ -87,18 +82,29 @@ LfoController::~LfoController()
 
 void LfoController::updateValueBuffer()
 {
-	m_phaseOffset = m_phaseModel.value() / 360.0;
-	float phase = m_currentPhase + m_phaseOffset;
-	float phasePrev = 0.0f;
-
-	// roll phase up until we're in sync with period counter
-	m_bufferLastUpdated++;
-	if( m_bufferLastUpdated < s_periods )
+	double currentPhase;
+	if (Engine::getSong()->isPlaying() || Engine::getSong()->isExporting())
 	{
-		int diff = s_periods - m_bufferLastUpdated;
-		phase += static_cast<float>( Engine::audioEngine()->framesPerPeriod() * diff ) / m_duration;
-		m_bufferLastUpdated += diff;
+		const double periodsFrac = Engine::getSong()->getFrames() / m_duration;
+		currentPhase = absFraction(periodsFrac);
 	}
+	else
+	{
+		// we dont have an absolute position, so we calculate from the current phase
+		currentPhase = m_currentPhase;
+		// roll phase up until we're in sync with period counter
+		m_bufferLastUpdated++;
+		if (m_bufferLastUpdated < s_periods)
+		{
+			int diff = s_periods - m_bufferLastUpdated;
+			currentPhase += static_cast<double>(Engine::audioEngine()->framesPerPeriod()) * diff / m_duration;
+			m_bufferLastUpdated += diff;
+		}
+	}
+
+	m_phaseOffset = m_phaseModel.value() / 360.0;
+	double phase =  currentPhase + m_phaseOffset;
+	double phasePrev = phase - 1.0 / m_duration;
 
 	float amount = m_amountModel.value();
 	ValueBuffer *amountBuffer = m_amountModel.valueBuffer();
@@ -111,29 +117,20 @@ void LfoController::updateValueBuffer()
 		float currentSample = 0;
 		switch (waveshape)
 		{
-		case Oscillator::WaveShape::WhiteNoise:
-		{
-			if (absFraction(phase) < absFraction(phasePrev))
-			{
-				// Resample when phase period has completed
-				m_heldSample = m_sampleFunction(phase);
-			}
-			currentSample = m_heldSample;
-			break;
+			case Oscillator::WaveShape::WhiteNoise:
+				if (absFraction(phase) < absFraction(phasePrev))
+				{
+					// Resample when phase period has completed
+					m_heldSample = m_sampleFunction(phase);
+				}
+				currentSample = m_heldSample;
+				break;
+			case Oscillator::WaveShape::UserDefined:
+				currentSample = Oscillator::userWaveSample(m_userDefSampleBuffer.get(), phase);
+				break;
+			default:
+				if (m_sampleFunction != nullptr) { currentSample = m_sampleFunction(phase); }
 		}
-		case Oscillator::WaveShape::UserDefined:
-		{
-			currentSample = Oscillator::userWaveSample(m_userDefSampleBuffer.get(), phase);
-			break;
-		}
-		default:
-		{
-			if (m_sampleFunction != nullptr)
-			{
-				currentSample = m_sampleFunction(phase);
-			}
-		}
-	}
 
 		f = std::clamp(m_baseModel.value() + (*amountPtr * currentSample / 2.0f), 0.0f, 1.0f);
 
@@ -145,13 +142,6 @@ void LfoController::updateValueBuffer()
 	m_currentPhase = absFraction(phase - m_phaseOffset);
 	m_bufferLastUpdated = s_periods;
 }
-
-void LfoController::updatePhase()
-{
-	m_currentPhase = ( Engine::getSong()->getFrames() ) / m_duration;
-	m_bufferLastUpdated = s_periods - 1;
-}
-
 
 void LfoController::updateDuration()
 {

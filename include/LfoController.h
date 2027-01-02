@@ -66,7 +66,7 @@ public slots:
 
 
 protected:
-	// The internal per-controller value updating function
+	//! @brief The internal per-controller value updating function
 	void updateValueBuffer() override;
 
 	FloatModel m_baseModel;
@@ -76,9 +76,9 @@ protected:
 	IntModel m_waveModel;
 	IntModel m_multiplierModel;
 
-	float m_duration;
-	float m_phaseOffset;
-	float m_currentPhase;
+	double m_duration;
+	double m_phaseOffset;
+	double m_currentPhase;
 
 	sample_t (*m_sampleFunction)( const float );
 
@@ -87,7 +87,6 @@ private:
 	std::shared_ptr<const SampleBuffer> m_userDefSampleBuffer = SampleBuffer::emptyBuffer();
 
 protected slots:
-	void updatePhase();
 	void updateSampleFunction();
 	void updateDuration();
 
