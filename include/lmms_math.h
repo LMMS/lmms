@@ -26,12 +26,12 @@
 #define LMMS_MATH_H
 
 #include <algorithm>
-#include <bit>
 #include <cassert>
 #include <cmath>
 #include <concepts>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <numbers>
 #include <type_traits>
 
@@ -99,24 +99,27 @@ inline T wrap(T x) noexcept
 //! @tparam Period The exclusive upper bound of the range in which to wrap @p x.
 //! @returns A value greater than or equal to 0 and less than Period.
 template<std::integral auto Period, std::integral T>
-requires (1 < Period)
+requires (1 < Period) && (Period < std::numeric_limits<T>::max())
 constexpr T wrap(T x) noexcept
 {
-	// HACK: `std::unsigned_integral auto Period` would require
-	// unsigned literal suffixes at the callsite (no fun), but
-	// std::has_single_bit() only operates on unsigned types.
-	//
-	// If Period is not a power of 2, it ought to share signedness of T
-	// to prevent evil type promotions. If it is a power of 2, force it
-	// to be an unsigned type regardless, and the compiler will
-	// optimize `x % p` down to `x & (p - 1)`, which is significantly
-	// faster.
-	using U = std::make_unsigned_t<T>;
-	constexpr auto u = static_cast<U>(Period);
-	constexpr auto p = static_cast<std::conditional_t<std::has_single_bit(u), U, T>>(Period);
-	const auto m = x % p;
-	// Ternary gets optimized away when T is an unsigned type
-	return m + (m < 0 ? p : 0);
+	// When Period is a power of 2, `x & (Period - 1)` is equivalent to
+	// `x % Period`, and bitmasking is *much* faster than integer
+	// division. std::has_single_bit() only works on unsigned types,
+	// so check for power of 2 manually with bitwise ops instead
+	if constexpr (0 == (Period & (Period - 1)))
+	{
+		constexpr auto mask = static_cast<T>(Period - 1);
+		return x & mask;
+	}
+	else
+	{
+		// Period ought to share signedness of T to prevent evil
+		// implicit cast of x from a signed type to an unsigned one
+		constexpr auto p = static_cast<T>(Period);
+		const auto m = x % p;
+		// Ternary gets optimized away when T is an unsigned type
+		return m + (m < 0 ? p : 0);
+	}
 }
 
 
