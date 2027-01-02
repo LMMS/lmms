@@ -683,6 +683,9 @@ void Mixer::clearChannel(mix_ch_t index)
 {
 	MixerChannel * ch = m_mixerChannels[index];
 	ch->m_fxChain.clear();
+	ch->m_volumeModel.removeControllerConnection();
+	ch->m_muteModel.removeControllerConnection();
+	ch->m_soloModel.removeControllerConnection();
 	ch->m_volumeModel.setValue( 1.0f );
 	ch->m_muteModel.setValue( false );
 	ch->m_soloModel.setValue( false );

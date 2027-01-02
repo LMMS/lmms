@@ -41,6 +41,8 @@ MidiController::MidiController( Model * _parent ) :
 	setSampleExact( true );
 	connect( &m_midiPort, SIGNAL(modeChanged()),
 			this, SLOT(updateName()));
+
+	updateValueBuffer();
 }
 
 

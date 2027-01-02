@@ -237,13 +237,7 @@ void AutomatableModelViewSlots::execConnectionDialog()
 
 void AutomatableModelViewSlots::removeConnection()
 {
-	AutomatableModel* m = m_amv->modelUntyped();
-
-	if( m->controllerConnection() )
-	{
-		delete m->controllerConnection();
-		m->setControllerConnection( nullptr );
-	}
+	m_amv->modelUntyped()->removeControllerConnection();
 }
 
 
