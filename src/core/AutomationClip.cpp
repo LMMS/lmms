@@ -1001,7 +1001,7 @@ void AutomationClip::resolveAllIDs()
 					for (const auto& id : a->m_idsToResolve)
 					{
 						JournallingObject* o = Engine::projectJournal()->journallingObject(id);
-						if(o && dynamic_cast<AutomatableModel*>(o))
+						if (o && dynamic_cast<AutomatableModel*>(o))
 						{
 							a->addObject(dynamic_cast<AutomatableModel*>(o));
 						}
@@ -1010,7 +1010,7 @@ void AutomationClip::resolveAllIDs()
 							// FIXME: Remove this block once the automation system gets fixed
 							// This is a temporary fix for https://github.com/LMMS/lmms/issues/3781
 							o = Engine::projectJournal()->journallingObject(ProjectJournal::idFromSave(id));
-							if(o && dynamic_cast<AutomatableModel*>(o))
+							if (o && dynamic_cast<AutomatableModel*>(o))
 							{
 								a->addObject(dynamic_cast<AutomatableModel*>(o));
 							}
@@ -1019,7 +1019,7 @@ void AutomationClip::resolveAllIDs()
 								// FIXME: Remove this block once the automation system gets fixed
 								// This is a temporary fix for https://github.com/LMMS/lmms/issues/4781
 								o = Engine::projectJournal()->journallingObject(ProjectJournal::idToSave(id));
-								if(o && dynamic_cast<AutomatableModel*>(o))
+								if (o && dynamic_cast<AutomatableModel*>(o))
 								{
 									a->addObject(dynamic_cast<AutomatableModel*>(o));
 								}
