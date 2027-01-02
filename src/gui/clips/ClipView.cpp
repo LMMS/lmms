@@ -680,7 +680,6 @@ void ClipView::mouseMoveEvent( QMouseEvent * me )
 				arg( newPos.getBar() + 1 ).
 				arg( newPos.getTicks() %
 						TimePos::ticksPerBar() ) );
-		s_textFloat->moveGlobal(this, QPoint(m_initialMousePos.x(), height() + 2));
 	}
 	else if( m_action == Action::MoveSelection )
 	{
@@ -836,15 +835,6 @@ void ClipView::mouseMoveEvent( QMouseEvent * me )
 				arg( m_clip->endPosition().getBar() + 1 ).
 				arg( m_clip->endPosition().getTicks() %
 						TimePos::ticksPerBar() ) );
-		
-		if (m_action == Action::ResizeLeft) 
-		{
-			s_textFloat->moveGlobal(this, QPoint(2, height() + 2));
-		}
-		else 
-		{
-			s_textFloat->moveGlobal(this, QPoint(width() + 2, height() + 2));
-		}
 	}
 	else if( m_action == Action::Split )
 	{
@@ -854,6 +844,12 @@ void ClipView::mouseMoveEvent( QMouseEvent * me )
 	}
 	// None of the actions above, we will just handle the cursor
 	else { updateCursor(me); }
+
+	if (s_textFloat->isVisible())
+	{
+		const int x = m_action == Action::Resize ? width() : m_initialMousePos.x();
+		s_textFloat->moveGlobal(this, {x, height() + 2});
+	}
 }
 
 
