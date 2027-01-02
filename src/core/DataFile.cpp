@@ -107,7 +107,6 @@ const std::vector<DataFile::UpgradeMethod> DataFile::UPGRADE_METHODS = {
 	&DataFile::upgrade_fixBassLoopsTypo,
 	&DataFile::findProblematicLadspaPlugins,
 	&DataFile::upgrade_noHiddenAutomationTracks,
-	&DataFile::upgrade_hoistTrackName,
 };
 
 // WARN: This list is complete. Do not modify. See #8777.
@@ -1057,6 +1056,21 @@ void DataFile::upgrade_0_4_0_beta1()
 				el.appendChild( key.saveXML( *this ) );
 			}
 		}
+	}
+
+	// Prior to 1f6f51a5, a <track>'s name was stored in the <*track>
+	// child tag rather than the <track> itself. If a <track> has no
+	// name but has a child <*track> who does, steal it.
+	auto tracks = elementsByTagName("track");
+	for (auto i = 0; i < tracks.length(); ++i)
+	{
+		auto track = tracks.item(i).toElement();
+		if (!track.attribute("name", "").isEmpty()) continue;
+		auto child = tracks.item(i).firstChild().toElement();
+		// First child should always be a <*track>; see Track::saveTrack()
+		if (!child.hasAttribute("name")) continue;
+		track.setAttribute("name", child.attribute("name"));
+		child.removeAttribute("name");
 	}
 }
 
@@ -2093,40 +2107,6 @@ void DataFile::upgrade_fixBassLoopsTypo()
 	};
 
 	mapSrcAttributeInElementsWithResources(replacementMap);
-}
-
-void DataFile::upgrade_hoistTrackName()
-{
-	// HACK: See DataFile::upgrade_noHiddenClipNames()
-	// Must be re-run here (but with updated tag names) because upgrade
-	// methods can't be reordered. Fun! See #8777.
-	constexpr auto clearDefaultNames = [](QDomNodeList clips, QString trackName)
-	{
-		for (int j = 0; j < clips.size(); ++j)
-		{
-			QDomElement clip = clips.item(j).toElement();
-			QString clipName = clip.attribute("name", "");
-			if (clipName == trackName) { clip.setAttribute("name", ""); }
-		}
-	};
-
-	auto tracks = elementsByTagName("track");
-	for (auto i = 0; i < tracks.length(); ++i)
-	{
-		auto track = tracks.item(i).toElement();
-		if (!track.attribute("name", "").isEmpty()) continue;
-		auto child = tracks.item(i).firstChild().toElement();
-		// First child should always be a <*track>; see Track::saveTrack()
-		if (!child.hasAttribute("name")) continue;
-		track.setAttribute("name", child.attribute("name"));
-		child.removeAttribute("name");
-		// Clear clip names matching the new track name that would have
-		// been missed by DataFile::upgrade_noHiddenClipNames()
-		const auto trackName = track.attribute("name", "");
-		clearDefaultNames(track.elementsByTagName("midiclip"), trackName);
-		clearDefaultNames(track.elementsByTagName("automationclip"), trackName);
-		clearDefaultNames(track.elementsByTagName("patternclip"), trackName);
-	}
 }
 
 void DataFile::upgrade()
