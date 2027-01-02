@@ -61,17 +61,27 @@ Piano::Piano(InstrumentTrack* track)
 	: Model(nullptr)
 	, m_instrumentTrack(track)
 	, m_midiEvProc(track)
-{}
-
-
-void Piano::setKeyState(int key, bool state)
 {
-	if (isValidKey(key))
-	{
-		m_pressedKeys[key] = state;
+	connect(m_instrumentTrack, &InstrumentTrack::transposeChanged, this, &Piano::dataChanged);
+}
 
-		emit dataChanged();
-	}
+
+void Piano::processInEvent(const MidiEvent& event, const TimePos& time, f_cnt_t offset)
+{
+	const int key = event.key();
+	if (!isValidKey(key)) { return; }
+
+	if (event.type() == MidiNoteOn) { m_pressedKeys[key] = true; }
+	else if (event.type() == MidiNoteOff) { m_pressedKeys[key] = false; }
+
+	emit dataChanged();
+}
+
+
+bool Piano::isKeyPressed(int key) const
+{
+	int transposedKey = key + m_instrumentTrack->transposeAmount();
+	return isValidKey(transposedKey) && m_pressedKeys[transposedKey];
 }
 
 
@@ -83,8 +93,7 @@ void Piano::handleKeyPress(int key, int midiVelocity)
 	}
 	if (isValidKey(key))
 	{
-		m_midiEvProc->processInEvent(MidiEvent(MidiNoteOn, -1, key, midiVelocity));
-		m_pressedKeys[key] = true;
+		m_midiEvProc->processInEvent(MidiEvent(MidiNoteOn, 0, key, midiVelocity));
 	}
 }
 
@@ -93,8 +102,7 @@ void Piano::handleKeyRelease(int key)
 {
 	if (isValidKey(key))
 	{
-		m_midiEvProc->processInEvent(MidiEvent(MidiNoteOff, -1, key, 0));
-		m_pressedKeys[key] = false;
+		m_midiEvProc->processInEvent(MidiEvent(MidiNoteOff, 0, key, 0));
 	}
 }
 
