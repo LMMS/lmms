@@ -38,7 +38,7 @@ BaseTextFloat::BaseTextFloat() :
     QWidget(getGUI()->mainWindow(), Qt::ToolTip)
 {}
 
-void BaseTextFloat::moveGlobal(QWidget* w, const QPoint& offset)
+void BaseTextFloat::moveGlobal(const QWidget* w, const QPoint& offset)
 {
 	auto position = w->mapToGlobal(QPoint(0, 0)) + offset;
 	

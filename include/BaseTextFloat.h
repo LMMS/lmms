@@ -41,7 +41,7 @@ public:
 	~BaseTextFloat() override = default;
 
 	//! Positions the text float at @p w with an offset of @p offset.
-	void moveGlobal(QWidget* w, const QPoint& offset);
+	void moveGlobal(const QWidget* w, const QPoint& offset);
 };
 
 } // namespace lmms::gui
