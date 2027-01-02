@@ -227,8 +227,15 @@ void TrackView::mousePressEvent( QMouseEvent * me )
 		}
 		else if (me->modifiers() & Qt::ShiftModifier || (me->y() > height() - ResizeGripWidth && me->x() <= widgetTotal))
 		{
+			// A press may land on either side of the boundary between two tracks. When the
+			// cursor is within the resize grip of a bottom edge, resize the track that edge
+			// belongs to; otherwise keep resizing this track as before.
+			const QPoint globalPos = globalPosition(me);
+			TrackView* target =
+				m_trackContainerView->trackViewClosestToBottomEdge(globalPos.y(), ResizeGripWidth);
+			m_resizeTarget = (target != nullptr) ? target : this;
 			m_action = Action::ResizeVertical;
-			QCursor::setPos(mapToGlobal(QPoint(pos.x(), height())));
+			m_resizeTarget->moveCursorToBottomEdge(globalPos);
 			QApplication::setOverrideCursor(Qt::SizeVerCursor);
 		}
 
@@ -279,8 +286,11 @@ void TrackView::mouseMoveEvent( QMouseEvent * me )
 	}
 	else if (m_action == Action::ResizeVertical)
 	{
-		resizeToHeight(pos.y());
-		setCursor(Qt::SizeVerCursor);
+		// The resize target may be a different track than this one when the press landed on the
+		// boundary between two tracks; resize that track using the cursor offset from its edge.
+		TrackView* target = resizeTarget();
+		target->resizeToHeight(target->mapFromGlobal(globalPosition(me)).y());
+		target->setCursor(Qt::SizeVerCursor);
 	}
 	else if (m_action == Action::ResizeHorizontal)
 	{
@@ -311,6 +321,7 @@ void TrackView::mouseMoveEvent( QMouseEvent * me )
 void TrackView::mouseReleaseEvent( QMouseEvent * me )
 {
 	m_action = Action::None;
+	m_resizeTarget = this;
 	while( QApplication::overrideCursor() != nullptr )
 	{
 		QApplication::restoreOverrideCursor();
@@ -402,6 +413,23 @@ void TrackView::resizeToHeight(int h)
 	setFixedHeight(qMax<int>(h, MINIMAL_TRACK_HEIGHT));
 	m_trackContainerView->realignTracks();
 	m_track->setHeight(height());
+}
+
+
+
+
+TrackView* TrackView::resizeTarget()
+{
+	return (m_resizeTarget != nullptr) ? m_resizeTarget : this;
+}
+
+
+
+
+void TrackView::moveCursorToBottomEdge(const QPoint& globalPos)
+{
+	// Keep the cursor's x position and only pull it onto this track's bottom edge.
+	QCursor::setPos(globalPos.x(), mapToGlobal(QPoint(0, height())).y());
 }
 
 void TrackView::updateWidth(int width)
