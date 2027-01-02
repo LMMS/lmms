@@ -231,20 +231,17 @@ void ProjectJournal::stopAllJournalling()
 JournallingObject* ProjectJournal::journallingObject(const jo_id_t _id)
 {
 	std::shared_lock lock{m_joIdMutex};
-	if(m_joIDs.contains(_id))
-	{
-		return m_joIDs[_id];
-	}
-	return nullptr;
+	return m_joIDs.value(_id, nullptr);
 }
 
 
 JournallingObject* ProjectJournal::tryChangeID(JournallingObject* obj, const jo_id_t _id)
 {
 	std::unique_lock lock{m_joIdMutex};
-	if(m_joIDs.contains(_id))
+	// m_joIDs[_id] may contain nullptr, don't return it in that case.
+	if (const auto o = m_joIDs.value(_id, nullptr); o)
 	{
-		return m_joIDs[_id];
+		return o;
 	}
 	m_unregisteredIds.erase(obj->id());
 	m_joIDs[obj->id()] = nullptr;
