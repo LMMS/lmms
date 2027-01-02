@@ -447,6 +447,7 @@ void ClipView::paintTextLabel(QString const & text, QPainter & painter)
 
 void ClipView::mousePressEvent( QMouseEvent * me )
 {
+	// Get the click position relative to the widget
 	const auto pos = position(me);
 
 	// Right now, active is only used on right/mid clicks actions, so we use a ternary operator
@@ -546,7 +547,9 @@ void ClipView::mousePressEvent( QMouseEvent * me )
 				}
 				// s_textFloat->reparent( this );
 				// setup text-float as if Clip was already moved/resized
-				s_textFloat->moveGlobal( this, QPoint( width() + 2, height() + 2) );
+				const int x = m_action == Action::Resize ? width() : pos.x();
+				s_textFloat->moveGlobal(this, QPoint(x, height() + 2));
+				
 				if ( m_action != Action::Split) { s_textFloat->show(); }
 			}
 
@@ -665,7 +668,6 @@ void ClipView::mouseMoveEvent( QMouseEvent * me )
 				arg( newPos.getBar() + 1 ).
 				arg( newPos.getTicks() %
 						TimePos::ticksPerBar() ) );
-		s_textFloat->moveGlobal( this, QPoint( width() + 2, height() + 2 ) );
 	}
 	else if( m_action == Action::MoveSelection )
 	{
@@ -821,7 +823,6 @@ void ClipView::mouseMoveEvent( QMouseEvent * me )
 				arg( m_clip->endPosition().getBar() + 1 ).
 				arg( m_clip->endPosition().getTicks() %
 						TimePos::ticksPerBar() ) );
-		s_textFloat->moveGlobal( this, QPoint( width() + 2, height() + 2) );
 	}
 	else if( m_action == Action::Split )
 	{
@@ -831,6 +832,12 @@ void ClipView::mouseMoveEvent( QMouseEvent * me )
 	}
 	// None of the actions above, we will just handle the cursor
 	else { updateCursor(me); }
+
+	if (s_textFloat->isVisible())
+	{
+		const int x = m_action == Action::Resize ? width() : m_initialMousePos.x();
+		s_textFloat->moveGlobal(this, {x, height() + 2});
+	}
 }
 
 
