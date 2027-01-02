@@ -29,15 +29,12 @@ html {
 	&>img { max-height: 44px } /* 2 * 22px to match height of title & brief */
 }
 
-code.param, table.params td.paramname {
-	color: var(--memdef-param-name-color);
-	background-color: var(--fragment-background-color);
-}
-
-code.param, span.tt, table.params td.paramname {
-	font: normal normal 95%/pow(sqrt(2), -0.5) var(--font-family-monospace);
+code.param { background-color: var(--fragment-background-color) }
+code.param, table:where(.params, .tparams) td.paramname { color: var(--memdef-param-name-color) }
+code.param, span.tt, table:where(.params, .tparams) td.paramname {
+	font: normal normal 90%/1 var(--font-family-monospace);
 	vertical-align: baseline;
 	display: inline-block;
-	border-radius: calc(pow(sqrt(2), -3.0) * 1rem);
-	padding: calc(pow(sqrt(2), -4.0) * 1rem) calc(pow(sqrt(2), -3.5) * 1rem);
+	border-radius: 0.375em;
+	padding: 0.15em 0.5ch;
 }
